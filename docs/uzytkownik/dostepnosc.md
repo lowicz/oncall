@@ -92,8 +92,9 @@ generatora. Nie są obietnicą.
 ### Prywatność powodu
 
 Powód widzą wyłącznie: Ty, koordynatorzy i administratorzy. Inni członkowie
-zespołu widzą tylko, że dany dzień jest u Ciebie zajęty. Konta podglądowe nie
-widzą dostępności w ogóle.
+zespołu widzą w macierzy i w panelu dnia, co zgłosiłeś („nie mogę”, „wolę
+nie” albo „chętnie”), ale bez powodu, i nie mogą tego zmienić. Konta
+podglądowe nie widzą dostępności w ogóle.
 
 ## Zgłoszenie w imieniu innej osoby
 

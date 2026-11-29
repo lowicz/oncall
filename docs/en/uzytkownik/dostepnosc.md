@@ -94,8 +94,9 @@ in the generator settings. They are not a promise.
 ### Privacy of the reason
 
 The reason is seen only by: you, coordinators and administrators. Other team
-members only see that the day is taken for you. Viewer accounts do not see
-availability at all.
+members see in the matrix and in the day panel what you reported
+(“Unavailable”, “Prefer not” or “Willing”), but not the reason, and cannot
+change it. Viewer accounts do not see availability at all.
 
 ## Filing on behalf of another person
 

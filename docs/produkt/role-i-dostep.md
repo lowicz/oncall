@@ -5,7 +5,7 @@
 | Rola | Etykieta w aplikacji | Zakres |
 | --- | --- | --- |
 | `viewer` | Podgląd | wyłącznie opublikowany grafik |
-| `member` | Członek zespołu | podgląd oraz własna dostępność, zamiany i bilans |
+| `member` | Członek zespołu | podgląd z dostępnością zespołu oraz własna dostępność, zamiany i bilans |
 | `coordinator` | Koordynator | generowanie, korekty, publikacja, zatwierdzanie zamian, raporty, import |
 | `admin` | Administrator | wszystko powyżej oraz konta, eligibility, wydarzenia, udostępnienia, przełączanie numeru i audyt |
 
@@ -64,8 +64,10 @@ zrobić tego sama.
 - ustawień generowania i audytu,
 - adresów e-mail dyżurnych (telefon dyżurnego widzi, żeby móc zadzwonić).
 
-Powód niedostępności jest prywatny również między członkami zespołu: widzi go
-autor wpisu oraz koordynator i administrator.
+Dostępność zgłoszoną przez innych członek zespołu tylko ogląda: zmienia ją
+autor wpisu albo koordynator i administrator. Powód niedostępności jest
+prywatny również między członkami zespołu: widzi go autor wpisu oraz
+koordynator i administrator.
 
 ## Konta i logowanie
 

@@ -43,10 +43,11 @@ class Audience:
         return self.role in (UserRole.coordinator, UserRole.admin)
 
     @property
-    def sees_contact_email(self) -> bool:
-        """E-mail addresses stay inside the team. A viewer or a share link
-        still gets the on-call phone numbers: calling whoever is on duty is
-        what they open the dashboard for."""
+    def inside_team(self) -> bool:
+        """A signed-in member, coordinator or admin. E-mail addresses and
+        everyone's availability stay inside the team; a viewer or a share
+        link still gets the on-call phone numbers, because calling whoever is
+        on duty is what they open the dashboard for."""
         return (
             self.share_range is None
             and self.account_id is not None
