@@ -140,12 +140,13 @@ async def calendar_matrix(
                 kind=entry.kind,
                 starts_on=max(entry.starts_on, starts_on),
                 ends_on=min(entry.ends_on, ends_on),
-                # Notes are the member's own; coordinators read everyone's.
+                # The team reads who reported what; the reason stays the
+                # author's and the coordinators'.
                 note=entry.note if coordinates or member.id == own_member_id else None,
             ),
         )
         for member in members
-        if coordinates or member.id == own_member_id
+        if audience.inside_team or member.id == own_member_id
         for entry in member.availability
         if entry.starts_on <= ends_on and entry.ends_on >= starts_on
     ]
@@ -255,7 +256,7 @@ async def _current_duties(
             CurrentDuty(
                 duty=duty,
                 member_id=contact.member_id if contact else None,
-                contact_email=contact.email if contact and audience.sees_contact_email else None,
+                contact_email=contact.email if contact and audience.inside_team else None,
                 contact_phone=contact.phone if contact else None,
                 coverage_starts_at=starts_at,
                 coverage_ends_at=ends_at,

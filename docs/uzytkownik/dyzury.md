@@ -285,7 +285,8 @@ obsadą dnia ramkę „Kolizja: Jan Wiśniewski ma PRIMARY 14 mar mimo zgłoszen
 „Nie mogę””, z powodem zgłoszenia i przyciskiem **Zmień osobę…**, który otwiera
 zmianę obsady tej roli. Czytnik ekranu czyta ten sam tekst przy wierszu roli.
 
-Powody niedostępności pozostają prywatne: koordynator widzi je w szczegółach,
+Zgłoszoną dostępność każdej osoby widzi w macierzy i w panelu dnia cały
+zespół. Powody niedostępności pozostają prywatne: koordynator widzi je w szczegółach,
 członek zespołu tylko przy własnych wpisach, a konto podglądowe nie dostaje
 danych o dostępności w ogóle.
 

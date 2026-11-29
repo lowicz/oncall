@@ -295,7 +295,8 @@ holds PRIMARY on 14 Mar despite reporting “Unavailable””, with the reason 
 and a **Change person…** button that opens the staffing change of that
 role. A screen reader reads the same text with the role row.
 
-Reasons for unavailability stay private: a coordinator sees them in the
+The whole team sees everyone's reported availability in the matrix and in
+the day panel. Reasons for unavailability stay private: a coordinator sees them in the
 details, a team member only on their own entries, and a viewer account gets
 no availability data at all.
 

@@ -5,7 +5,7 @@
 | Role | Label in the application | Scope |
 | --- | --- | --- |
 | `viewer` | Viewer | only the published schedule |
-| `member` | Team member | viewing plus own availability, swaps and balance |
+| `member` | Team member | viewing with the team's availability plus own availability, swaps and balance |
 | `coordinator` | Coordinator | generation, corrections, publication, swap approval, reports, import |
 | `admin` | Administrator | everything above plus accounts, eligibility, events, share links, number forwarding and audit |
 
@@ -64,7 +64,9 @@ availability on behalf of a person who cannot do it themselves.
 - generation settings and the audit,
 - the e-mail addresses of the people on duty (they see the phone of the person on duty, to be able to call).
 
-The reason for unavailability is private between team members too: it is seen
+A team member only views the availability others reported: it is changed by
+the author of the entry or by the coordinator and the administrator. The
+reason for unavailability is private between team members too: it is seen
 by the author of the entry and by the coordinator and the administrator.
 
 ## Accounts and sign-in
