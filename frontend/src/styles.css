@@ -676,6 +676,8 @@ button.rank-c.rank-blocked { cursor: not-allowed; }
 .avail-day-ch { background: var(--ch-bg); color: var(--ch); }
 .avail-day-ur { color: var(--ur); background: linear-gradient(var(--ur), var(--ur)) bottom / 100% 2px no-repeat, var(--ur-bg); }
 .avail-day-today { box-shadow: inset 0 0 0 2px var(--sig-line); }
+/* Today's ring is drawn over the day's edge, so the leave strip lies just inside it. */
+.avail-day-ur.avail-day-today { background-size: calc(100% - 12px) 2px, auto; background-position: center calc(100% - 2px), 0 0; }
 .avail-day-conflict { box-shadow: 0 0 0 2px var(--warn); }
 /* Today and in collision: both rings, one inside and one outside. */
 .avail-day-today.avail-day-conflict { box-shadow: inset 0 0 0 2px var(--sig-line), 0 0 0 2px var(--warn); }

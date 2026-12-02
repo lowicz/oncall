@@ -298,7 +298,8 @@ light-theme counterpart under the same variable name.
   calendar day and the wash `--ur-wash` (10 %, light 20 %) under a band in
   the matrix. Gold means leave and nothing else. Leave never rests on the
   tint alone: every mark, day and band of it carries the **leave strip**, 2 px
-  of `--ur` along the bottom edge, and its letter.
+  of `--ur` along the bottom edge, and its letter. On today's calendar day
+  the strip lies just inside the today ring, so the ring does not cover it.
 - Light theme: background `#F4F6FA`, panels `#FFFFFF`, ink `#303030`,
   headings in navy `#0B1F42` (`--hd`), lines `#E4EAF0`/`#A3B5C9`, muted text
   `#4B6592` and dim text `#4E6A88` (both at least 4.5:1 on `s3` and on the

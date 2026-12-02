@@ -234,6 +234,7 @@ describe('shared interaction styles', () => {
         <span className="am am-ur">U</span>
         <button className="avail-day avail-day-ur">7</button>
         <button className="avail-day avail-day-today avail-day-conflict">10</button>
+        <button className="avail-day avail-day-ur avail-day-today">2</button>
         <table className="m"><tbody><tr>
           <td className="lv"><button className="cell"><span className="am am-ur">U</span></button></td>
           <td className="lv td"><button className="cell" /></td>
@@ -256,6 +257,9 @@ describe('shared interaction styles', () => {
     // Today's wash wins in its column: the strip alone crosses it.
     expect(style('td.lv.td .cell').backgroundImage).toBe(strip)
     expect(style('td:not(.lv) .cell').backgroundImage).toBe('none')
+    // Today's 2 px inset ring paints over the edge: the strip lies inside it, not under it.
+    expect(style('.avail-day-ur.avail-day-today').backgroundPosition).toBe('50% calc(100% - 2px), 0px 0px')
+    expect(style('.avail-day-today.avail-day-ur').boxShadow).toBe(`${tokenColor('--sig-line')} 0px 0px 0px 2px inset`)
     // A day that is today and in collision keeps the today ring inside the collision ring.
     expect(style('.avail-day-today.avail-day-conflict').boxShadow)
       .toBe(`${tokenColor('--sig-line')} 0px 0px 0px 2px inset, ${tokenColor('--warn')} 0px 0px 0px 2px`)
