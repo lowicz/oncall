@@ -7,6 +7,7 @@ from oncall.workdays import (
     next_working_day,
     polish_holiday_names,
     polish_holidays,
+    polish_working_days,
     previous_working_day,
 )
 
@@ -55,3 +56,20 @@ def test_neighbouring_working_days_skip_weekends_and_holidays(
     assert next_working_day(day) == following
     assert is_polish_working_day(previous)
     assert is_polish_working_day(following)
+
+
+@pytest.mark.parametrize(
+    ("starts_on", "ends_on", "working_days"),
+    [
+        (date(2026, 12, 7), date(2026, 12, 11), 5),
+        # Christmas Eve and Christmas Day are holidays, then a weekend.
+        (date(2026, 12, 23), date(2026, 12, 31), 5),
+        # Across the year: New Year's Day and a weekend lie between.
+        (date(2026, 12, 31), date(2027, 1, 4), 2),
+        (date(2026, 12, 12), date(2026, 12, 13), 0),
+    ],
+)
+def test_working_days_of_a_range_leave_out_weekends_and_holidays(
+    starts_on: date, ends_on: date, working_days: int
+) -> None:
+    assert polish_working_days(starts_on, ends_on) == working_days

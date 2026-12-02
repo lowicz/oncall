@@ -505,6 +505,8 @@ export interface CalendarData {
     /** The whole entry, which may begin before the range or end after it. */
     entry_starts_on: string
     entry_ends_on: string
+    /** The Polish working days of the whole entry; the holiday calendar is the API's. */
+    entry_working_days: number
     note: string | null
   }>
 }

@@ -127,6 +127,9 @@ class MemberAvailability:
     #: The whole entry, which may begin before the range or end after it.
     entry_starts_on: date
     entry_ends_on: date
+    #: The Polish working days of the whole entry: what a leave takes out of
+    #: the person's working time, which only the holiday calendar here can count.
+    entry_working_days: int
 
 
 @dataclass(frozen=True)

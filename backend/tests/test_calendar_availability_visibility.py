@@ -106,6 +106,8 @@ async def test_an_entry_past_the_range_is_cut_to_it_and_keeps_its_whole_dates(cl
             "ends_on": "2026-12-16",
             "entry_starts_on": "2026-12-07",
             "entry_ends_on": "2026-12-18",
+            # Two working weeks: the count is of the whole entry, not of the window.
+            "entry_working_days": 10,
             "note": None,
         }
     ]

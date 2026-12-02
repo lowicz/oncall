@@ -31,7 +31,7 @@ from oncall.domain.calendar.models import (
 from oncall.domain.calendar.ports import CalendarPorts
 from oncall.domain.roster import Duty
 from oncall.domain.vocabulary import AssignmentRole
-from oncall.workdays import polish_holiday_names, polish_holidays
+from oncall.workdays import polish_holiday_names, polish_holidays, polish_working_days
 
 
 def _sorted(duties: Iterable[Duty]) -> list[Duty]:
@@ -146,6 +146,7 @@ async def calendar_matrix(
             ),
             entry_starts_on=entry.starts_on,
             entry_ends_on=entry.ends_on,
+            entry_working_days=polish_working_days(entry.starts_on, entry.ends_on),
         )
         for member in members
         if audience.inside_team or member.id == own_member_id

@@ -49,6 +49,15 @@ def is_working_day(day: date, holidays: Container[date]) -> bool:
     return day.weekday() < 5 and day not in holidays
 
 
+def polish_working_days(starts_on: date, ends_on: date) -> int:
+    """How many Polish working days the range holds, both ends included."""
+    holidays = polish_holidays(starts_on, ends_on)
+    return sum(
+        is_working_day(starts_on + timedelta(days=offset), holidays)
+        for offset in range((ends_on - starts_on).days + 1)
+    )
+
+
 def is_polish_working_day(day: date) -> bool:
     """`is_working_day` against the Polish calendar of that day's year."""
     return is_working_day(day, polish_holidays(day, day))

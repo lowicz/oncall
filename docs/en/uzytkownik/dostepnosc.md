@@ -104,8 +104,8 @@ days.
   example a busy afternoon.
 - **Leave** - the same **hard** rule. Use it when you are away from work the
   whole day, whatever the reason. The team sees the leave in the schedule as a
-  band along your row; the application asks for no reason and runs no
-  approval of leave.
+  band along your row and in the **Leave** panel on the Now screen; the
+  application asks for no reason and runs no approval of leave.
 - **Prefer not** - a **soft** preference. The generator will avoid these days,
   but may assign them if the schedule cannot be staffed otherwise or if it
   would cost too much equal share.

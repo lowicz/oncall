@@ -137,7 +137,7 @@ describe('blocksDuty', () => {
 describe('availabilityDutyConflicts', () => {
   const on = (kind: CalendarData['availability'][number]['kind']) => data({
     assignments: [assignment('2026-09-01', 'primary', 'Anna')],
-    availability: [{ member_id: 'm1', kind, starts_on: '2026-09-01', ends_on: '2026-09-02', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-02', note: null }],
+    availability: [{ member_id: 'm1', kind, starts_on: '2026-09-01', ends_on: '2026-09-02', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-02', entry_working_days: 1, note: null }],
   })
 
   it.each(['unavailable', 'leave'] as const)('finds a duty on a day its holder marked "%s", with the entry it collides with', (kind) => {
@@ -223,6 +223,7 @@ describe('staffingCandidates (MED6-03)', () => {
         ends_on: '2026-09-01',
         entry_starts_on: '2026-09-01',
         entry_ends_on: '2026-09-01',
+        entry_working_days: 1,
         note: null,
       }],
     })
@@ -355,7 +356,7 @@ describe('availabilityDutyConflicts beyond the roster', () => {
         { ...assignment('2026-09-01', 'secondary', 'Były'), member_id: 'gone' },
       ],
       availability: [{
-        member_id: 'gone', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null,
+        member_id: 'gone', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', entry_working_days: 1, note: null,
       }],
     })
     expect(availabilityDutyConflicts(calendar)).toEqual([])
@@ -365,8 +366,8 @@ describe('availabilityDutyConflicts beyond the roster', () => {
     const calendar = data({
       assignments: [assignment('2026-09-01', 'primary', 'Anna'), assignment('2026-09-02', 'primary', 'Anna')],
       availability: [
-        { member_id: 'm1', kind: 'prefer_not', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null },
-        { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-03', ends_on: '2026-09-04', entry_starts_on: '2026-09-03', entry_ends_on: '2026-09-04', note: null },
+        { member_id: 'm1', kind: 'prefer_not', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', entry_working_days: 1, note: null },
+        { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-03', ends_on: '2026-09-04', entry_starts_on: '2026-09-03', entry_ends_on: '2026-09-04', entry_working_days: 1, note: null },
       ],
     })
     expect(availabilityDutyConflicts(calendar)).toEqual([])
@@ -452,7 +453,7 @@ describe('roleSwapOf (P6)', () => {
     expect(roleSwapOf(pair({ members: [members[0], { ...members[1], eligibility: expired }] }), '2026-09-01', 'secondary')?.refused).toEqual({ primary: 'notEligible' })
 
     const away = (member_id: string, kind: 'unavailable' | 'prefer_not', starts_on: string, ends_on: string) =>
-      ({ member_id, kind, starts_on, ends_on, entry_starts_on: starts_on, entry_ends_on: ends_on, note: null })
+      ({ member_id, kind, starts_on, ends_on, entry_starts_on: starts_on, entry_ends_on: ends_on, entry_working_days: 1, note: null })
     expect(roleSwapOf(pair({ availability: [away('m2', 'unavailable', '2026-08-31', '2026-09-01')] }), '2026-09-01', 'secondary')?.refused)
       .toEqual({ primary: 'unavailable' })
     // Ineligibility is what the API refuses first.
@@ -553,7 +554,7 @@ describe('staffChanges', () => {
         { ...assignment('2026-09-01', 'secondary', 'Bartek'), member_id: 'm2' },
         { ...assignment('2026-09-01', 'late_shift', 'Celina'), member_id: 'm3' },
       ],
-      availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null }],
+      availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', entry_working_days: 1, note: null }],
     })
     expect(staffChanges(calendar, '2026-09-01', ['primary', 'secondary', 'late_shift'])).toEqual([
       { role: 'primary', from: 'Anna', restoreTo: 'm1' },

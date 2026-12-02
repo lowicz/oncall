@@ -485,6 +485,12 @@ circle. A 3 px accent on the left is the signature of information frames
 - **Label and value rows** (`.roles-text`): rows whose labels are words
   rather than role marks share one label column as wide as the longest
   label (a subgrid), so a value never runs under its label.
+- **Leave list** (`.leaves`): a panel headed by the list band (`.list-h`,
+  here the section's heading), one row per leave: the leave mark and the
+  name (cut with an ellipsis), the dates in mono under it, tags and one
+  small button on the right. The row wraps by its own room, not by the
+  viewport: when the name and the tags do not fit side by side, the tags go
+  under the name.
 
 ### Inputs / Fields
 - **Style:** 40 px tall, 1 px border `line2`, 8 px radius, background `s1`,

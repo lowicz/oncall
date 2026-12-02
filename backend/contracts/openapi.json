@@ -832,6 +832,10 @@
             "title": "Entry Starts On",
             "type": "string"
           },
+          "entry_working_days": {
+            "title": "Entry Working Days",
+            "type": "integer"
+          },
           "kind": {
             "$ref": "#/components/schemas/AvailabilityKind"
           },
@@ -864,6 +868,7 @@
           "ends_on",
           "entry_starts_on",
           "entry_ends_on",
+          "entry_working_days",
           "note"
         ],
         "title": "CalendarAvailabilityResponse",

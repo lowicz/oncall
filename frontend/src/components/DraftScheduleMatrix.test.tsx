@@ -141,7 +141,7 @@ describe('DraftScheduleMatrix grid', () => {
       starts_on: '2026-09-28',
       ends_on: '2026-10-31',
       days,
-      availability: [{ member_id: 'm2', kind: 'prefer_not', starts_on: '2026-10-01', ends_on: '2026-10-01', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-01', note: null }],
+      availability: [{ member_id: 'm2', kind: 'prefer_not', starts_on: '2026-10-01', ends_on: '2026-10-01', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-01', entry_working_days: 1, note: null }],
     })
     vi.spyOn(api, 'draftFairnessImpact').mockResolvedValue(impact)
     renderScreen(
@@ -221,7 +221,7 @@ describe('DraftScheduleMatrix grid', () => {
   it('looks every cell up instead of searching the draft for it', async () => {
     const days = range('2026-09-07', '2026-11-01')
     const people = Array.from({ length: 12 }, (_, index) => ({ id: `p${index}`, display_name: `Osoba ${index}` }))
-    const availability = people.map((person, index) => ({ member_id: person.id, kind: 'prefer_not' as const, starts_on: days[index].service_date, ends_on: days[index + 3].service_date, entry_starts_on: days[index].service_date, entry_ends_on: days[index + 3].service_date, note: null }))
+    const availability = people.map((person, index) => ({ member_id: person.id, kind: 'prefer_not' as const, starts_on: days[index].service_date, ends_on: days[index + 3].service_date, entry_starts_on: days[index].service_date, entry_ends_on: days[index + 3].service_date, entry_working_days: 1, note: null }))
     const assignments = days.flatMap(({ service_date }, index) => [
       { service_date, role: 'primary' as const, assignee_name: people[index % 12].display_name, is_override: false },
       { service_date, role: 'secondary' as const, assignee_name: people[(index + 1) % 12].display_name, is_override: false },
@@ -256,8 +256,8 @@ describe('DraftScheduleMatrix inspector', () => {
     ends_on: '2026-09-27',
     days: range('2026-09-26', '2026-09-27', { '2026-09-27': { holiday_name: 'Święto testowe' } }),
     availability: [
-      { member_id: 'm2', kind: 'unavailable', starts_on: '2026-09-26', ends_on: '2026-09-26', entry_starts_on: '2026-09-26', entry_ends_on: '2026-09-26', note: 'wyjazd' },
-      { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-27', ends_on: '2026-09-27', entry_starts_on: '2026-09-27', entry_ends_on: '2026-09-27', note: null },
+      { member_id: 'm2', kind: 'unavailable', starts_on: '2026-09-26', ends_on: '2026-09-26', entry_starts_on: '2026-09-26', entry_ends_on: '2026-09-26', entry_working_days: 1, note: 'wyjazd' },
+      { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-27', ends_on: '2026-09-27', entry_starts_on: '2026-09-27', entry_ends_on: '2026-09-27', entry_working_days: 1, note: null },
     ],
   }
   const weekendDraft: DraftSchedule = {
@@ -299,7 +299,7 @@ describe('DraftScheduleMatrix inspector', () => {
   })
 
   it('draws a leave as a band and refuses a duty on it like "nie mogę"', async () => {
-    vi.spyOn(api, 'calendar').mockResolvedValue({ ...weekend, availability: [{ member_id: 'm2', kind: 'leave', starts_on: '2026-09-26', ends_on: '2026-09-26', entry_starts_on: '2026-09-26', entry_ends_on: '2026-09-26', note: null }] })
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...weekend, availability: [{ member_id: 'm2', kind: 'leave', starts_on: '2026-09-26', ends_on: '2026-09-26', entry_starts_on: '2026-09-26', entry_ends_on: '2026-09-26', entry_working_days: 1, note: null }] })
     vi.spyOn(api, 'draftFairnessImpact').mockResolvedValue(impact)
     renderScreen(<DraftScheduleMatrix result={weekendDraft} onChange={() => {}} />)
 
@@ -484,7 +484,7 @@ describe('DraftScheduleMatrix inspector', () => {
   })
 
   it('offers no Undo when the person replaced is unavailable that day', async () => {
-    vi.spyOn(api, 'calendar').mockResolvedValue({ ...calendar, availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-21', ends_on: '2026-09-21', entry_starts_on: '2026-09-21', entry_ends_on: '2026-09-21', note: null }] })
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...calendar, availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-21', ends_on: '2026-09-21', entry_starts_on: '2026-09-21', entry_ends_on: '2026-09-21', entry_working_days: 1, note: null }] })
     vi.spyOn(api, 'draftFairnessImpact').mockResolvedValue(impact)
     const save = vi.spyOn(api, 'overrideDraft').mockResolvedValue({ ...draft, version: 2, assignments: [{ ...draft.assignments[0], assignee_name: 'Marek Nowak', is_override: true }, draft.assignments[1]] })
     renderScreen(<DraftScheduleMatrix result={draft} onChange={() => {}} />)

@@ -89,6 +89,7 @@ class CalendarAvailabilityResponse(BaseModel):
     ends_on: date
     entry_starts_on: date
     entry_ends_on: date
+    entry_working_days: int
     note: str | None
 
 
@@ -159,6 +160,7 @@ def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
                 ends_on=item.entry.ends_on,
                 entry_starts_on=item.entry_starts_on,
                 entry_ends_on=item.entry_ends_on,
+                entry_working_days=item.entry_working_days,
                 note=item.entry.note,
             )
             for item in matrix.availability

@@ -39,6 +39,28 @@ people but none of them is in the rotation in the visible range, the section
 also says so plainly, but keeps the controls so you can move to a range with
 duties.
 
+Under the matrix is the **Leave** panel for today and the next 30 days,
+whatever range the matrix shows. The first row answers the question about
+today: “Nobody is on leave today” or “On leave today: Marek Nowak (until Fri
+11 Dec)”, and when that person holds a duty today that nobody took over, also
+“holds SECONDARY and 11–19 with no cover”. Below, every leave has one row: the
+name, the whole dates of the leave, also when it began earlier or ends after
+those 30 days, and the number of working days, that is without Saturdays,
+Sundays and holidays (“Mon 7 – Fri 11 Dec · 5 working days”). Days entered
+separately that touch are one leave; leaves with a weekend between them are
+two rows, because the generator may assign a duty on that weekend. A leave
+that is already running has the **ongoing** tag. When the person holds duties
+during the leave, the row says how many (“4 duties with no cover”), and the
+**Show the first conflict** button opens the panel of the first such day on
+the Schedule screen. Running leaves come first, then the coming ones, and in
+each of the two groups those with duties without cover lead. With more than
+five leaves the panel shows five and a **Show all** button. When nobody has
+leave, the panel says so in one sentence: “Nobody has leave in the next 30
+days.” The panel knows leave only: it gives no reason and no note, does not
+show “Unavailable” entries and never claims that everybody is at work.
+Signed-in team members, coordinators and administrators see it; a viewer
+account and a share link do not have it.
+
 On a phone the screen replaces the “On duty now” strip with three cards -
 `PRIMARY`, `SECONDARY` and `11–19` - with the name, the coverage window, the
 **Call**, **SMS** and **E-mail** buttons (when the contact details are filled

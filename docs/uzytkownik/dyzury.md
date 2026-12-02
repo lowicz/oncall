@@ -37,6 +37,27 @@ Gdy zespół ma osoby, ale żadna nie jest w rotacji w widocznym zakresie,
 sekcja też mówi to wprost, lecz zostawia kontrolki, żeby przejść do zakresu
 z dyżurami.
 
+Pod macierzą jest panel **Urlopy** na dziś i najbliższe 30 dni, niezależnie
+od zakresu, który pokazuje macierz. Pierwszy wiersz odpowiada na pytanie o
+dziś: „Dziś nikt nie jest na urlopie” albo „Dziś na urlopie: Marek Nowak (do
+pt 11 gru)”, a gdy ta osoba ma dziś dyżur, którego nikt nie przejął, także „ma
+SECONDARY i 11–19 bez zastępstwa”. Niżej każdy urlop ma jeden wiersz:
+nazwisko, całe daty urlopu, także gdy zaczął się wcześniej albo kończy się po
+tych 30 dniach, i liczbę dni roboczych, czyli bez sobót, niedziel i świąt
+(„pon 7 – pt 11 gru · 5 dni roboczych”). Dni wpisane osobno, ale stykające
+się, to jeden urlop; urlopy przedzielone weekendem to dwa wiersze, bo w ten
+weekend generator może przydzielić dyżur. Urlop, który już trwa, ma znacznik
+**trwa**. Gdy osoba ma w czasie urlopu dyżury, wiersz mówi ile („4 dyżury bez
+zastępstwa”), a przycisk **Pokaż pierwszą kolizję** otwiera panel pierwszego
+takiego dnia na ekranie Grafik. Najpierw stoją urlopy, które trwają, potem
+nadchodzące, a w każdej z tych grup na początku te z dyżurami bez zastępstwa.
+Przy więcej niż pięciu urlopach panel pokazuje pięć i przycisk **Pokaż
+wszystkie**. Gdy nikt nie ma urlopu, panel mówi to jednym zdaniem: „Nikt nie
+ma urlopu w najbliższych 30 dniach.” Panel zna tylko urlopy: nie podaje powodu
+ani notatki, nie pokazuje wpisów „nie mogę” i nigdy nie twierdzi, że wszyscy
+są w pracy. Widzą go zalogowani członkowie zespołu, koordynatorzy i
+administratorzy; konto podglądowe i link go nie mają.
+
 Na telefonie ekran zamienia pasek „Dyżur teraz” na trzy karty - `PRIMARY`,
 `SECONDARY` i `11–19` - z nazwiskiem, oknem pokrycia, przyciskami **Zadzwoń**,
 **SMS** i **E-mail** (gdy dane kontaktowe są uzupełnione; na własnej karcie

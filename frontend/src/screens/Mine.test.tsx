@@ -100,7 +100,7 @@ describe('MineScreen duties', () => {
       members: [{ id: 'm1', display_name: 'Julia Nowak' }],
       team_has_members: true,
       assignments: [{ schedule_id: 's1', schedule_version: 1, service_date: '2026-09-19', role: 'primary', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null }],
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', entry_working_days: 1, note: null }],
     })
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
     await screen.findByRole('grid', { name: 'Kalendarz dostępności, wrzesień 2026' })
@@ -123,7 +123,7 @@ describe('MineScreen duties', () => {
       members: [{ id: 'm-adam', display_name: 'Adam Nowicki' }],
       team_has_members: true,
       assignments: [{ schedule_id: 's1', schedule_version: 1, service_date: '2026-09-19', role: 'primary', assignee_name: 'Adam Nowicki', member_id: 'm-adam', is_override: false, change_kind: null }],
-      availability: [{ member_id: 'm-adam', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm-adam', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', entry_working_days: 1, note: null }],
     })
     renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
     const picker = await screen.findByRole('combobox', { name: 'Osoba' })
@@ -152,7 +152,7 @@ describe('MineScreen duties', () => {
         { schedule_id: 's1', schedule_version: 1, service_date: '2026-09-21', role: 'secondary', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null },
         { schedule_id: 's1', schedule_version: 1, service_date: '2026-09-21', role: 'late_shift', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null },
       ],
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', entry_working_days: 1, note: null }],
     })
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
     // Saturday: round-the-clock cover (coverage.py), 2X, the SECONDARY partner named.

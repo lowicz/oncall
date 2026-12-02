@@ -444,6 +444,32 @@ describe('DutyScreen with nobody in the rotation', () => {
   })
 })
 
+describe('DutyScreen leaves', () => {
+  it('lists the leaves of the team under the schedule, and gives a viewer none', async () => {
+    vi.spyOn(api, 'publishedSchedule').mockResolvedValue(publication())
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    const load = vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => ({
+      ...calendar(a, b),
+      availability: [{ member_id: 'm1', kind: 'leave', starts_on: TODAY, ends_on: TODAY, entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', entry_working_days: 5, note: null }],
+    }))
+    const { unmount } = renderScreen(<DutyScreen role="member" displayName="Marek Nowak" hasTeamMember />)
+
+    const leaves = await screen.findByRole('region', { name: 'Urlopy · najbliższe 30 dni' })
+    expect(await within(leaves).findByText('Dziś na urlopie: Anna Kowalska (do pt 11 wrz)')).toBeInTheDocument()
+    // Its own read of today and 30 days, whatever range the matrix shows.
+    expect(load).toHaveBeenCalledWith(TODAY, '2026-10-10')
+    // Under the schedule, not above it.
+    expect(screen.getByRole('region', { name: 'Macierz grafiku' }).compareDocumentPosition(leaves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+
+    load.mockClear()
+    renderScreen(<DutyScreen role="viewer" displayName="Podgląd" hasTeamMember={false} />)
+    await screen.findByRole('region', { name: 'Macierz grafiku' })
+    expect(screen.queryByRole('region', { name: /Urlopy/ })).not.toBeInTheDocument()
+    expect(load).not.toHaveBeenCalledWith(TODAY, '2026-10-10')
+  })
+})
+
 describe('DutyScreen in a share-link session', () => {
   const link = (startsOn: string, endsOn: string): ShareSession => ({
     label: 'Dla serwisu', starts_on: startsOn, ends_on: endsOn, expires_at: '2026-09-30T12:00:00Z',

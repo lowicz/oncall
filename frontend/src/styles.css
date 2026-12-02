@@ -317,6 +317,15 @@ small, .small { font-size: 12px; line-height: 16px; }
 .list-row-hl { background: var(--today); }
 .list-row-warn { box-shadow: inset 3px 0 0 var(--warn); }
 .list-h { padding: 6px 12px; font: 600 12px/16px var(--label); color: var(--muted); background: var(--s2); border-bottom: 1px solid var(--line); }
+/* The team's leaves under the schedule on "Teraz": a list in a panel, headed
+   by the list's own band. A long name is cut, and the tags with the button
+   go under the name whenever the row is too narrow to hold both, whatever
+   the window's width: the room is the panel's, not the viewport's. */
+.leaves { overflow: hidden; }
+.leaves-window { font-weight: 400; }
+.leaves .list-row { display: flex; flex-wrap: wrap; }
+.leaves .list-main { flex: 1 1 260px; }
+.leaves-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 table.lg { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 21px; }
 table.lg thead th { text-align: left; font: 600 12px/16px var(--label); color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line2); white-space: nowrap; }

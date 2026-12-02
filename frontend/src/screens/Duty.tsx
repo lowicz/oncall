@@ -9,6 +9,7 @@ import { useMessages } from '../i18n'
 import { useNarrow } from '../hooks/useMediaQuery'
 import { CalendarMatrix, CalendarRange, MatrixSummary, MatrixZoom } from '../components/CalendarMatrix'
 import { MatrixControls } from '../components/MatrixControls'
+import { LeavePanel } from '../components/LeavePanel'
 import { ONLY_ON_DUTY, VIEW_KEY, VIEW_SLUGS, WEEKS, isZoom, viewOf } from '../lib/matrixView'
 import { useUrlParams } from '../hooks/useUrlParams'
 import { HandoverActions, HandoverViewer, NumberPill } from '../components/NumberHandover'
@@ -302,6 +303,8 @@ export function DutyScreen({ role, displayName, hasTeamMember, share = null }: {
           />
         )}
       />
+      {/* Availability stays inside the team: a viewer account or a share link gets none to list. */}
+      {role !== 'viewer' && <LeavePanel />}
     </div>
   )
 }

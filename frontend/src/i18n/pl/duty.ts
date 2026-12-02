@@ -55,6 +55,23 @@ export const duty = {
   /** "Najbliższe 4 tygodnie": the heading of the schedule section while it starts today. */
   upcoming: (weeks: string) => `Najbliższe ${weeks}`,
   linkRange: 'zakres linku',
+  /** The panel under the schedule: who of the team is on leave today and in
+   *  the next 30 days. It names leave only, never a reason, and never says
+   *  that everybody is present: the app knows leave, not presence. */
+  leaves: {
+    heading: 'Urlopy',
+    window: 'najbliższe 30 dni',
+    loading: 'Wczytywanie urlopów…',
+    todayNobody: 'Dziś nikt nie jest na urlopie',
+    today: (people: string[]) => `Dziś na urlopie: ${people.join(', ')}`,
+    /** One person of today's line; `roles` are today's duties nobody took over, or empty. */
+    person: (name: string, until: string, roles: string) => `${name} (do ${until})${roles && ` · ma ${roles} bez zastępstwa`}`,
+    when: (range: string, workingDays: number) => `${range} · ${pluralPl(workingDays, ['dzień roboczy', 'dni robocze', 'dni roboczych'])}`,
+    uncovered: (count: number) => `${pluralPl(count, ['dyżur', 'dyżury', 'dyżurów'])} bez zastępstwa`,
+    showCollision: 'Pokaż pierwszą kolizję',
+    showCollisionOf: (name: string, day: string) => `Pokaż pierwszą kolizję: ${name}, ${day}`,
+    empty: 'Nikt nie ma urlopu w najbliższych 30 dniach.',
+  },
   /** Where the on-call number rings and how the day's pair hands it over. */
   handover: {
     /** The pill beside whoever the number rings at: "numer on-call · do 13:40". */

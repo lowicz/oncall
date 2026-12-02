@@ -535,6 +535,7 @@ describe('CalendarMatrix hard unavailability', () => {
         ends_on: day(6),
         entry_starts_on: day(0),
         entry_ends_on: day(6),
+        entry_working_days: 5,
         note: 'Urlop',
       },
     ],
@@ -678,7 +679,7 @@ describe('CalendarMatrix risk chips', () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({
       // Only Monday is staffed; the weekend is not published yet.
       assignments: covered(['2026-09-07']),
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-07', ends_on: '2026-09-07', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-07', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-07', ends_on: '2026-09-07', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-07', entry_working_days: 1, note: null }],
     }, { '2026-09-12': { published: false }, '2026-09-13': { published: false } }))
     renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
 
@@ -706,7 +707,7 @@ describe('CalendarMatrix risk chips', () => {
 
   it('tells a member the coordinator has not published yet and keeps clashes to coordinators', async () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-07', ends_on: '2026-09-07', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-07', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-07', ends_on: '2026-09-07', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-07', entry_working_days: 1, note: null }],
     }, { '2026-09-13': { published: false } }))
     renderScreen(<CalendarMatrix role="member" displayName="Anna Kowalska" range={WEEK_OF_TODAY} />)
 
@@ -724,7 +725,7 @@ describe('CalendarMatrix risk chips', () => {
 
   it('shows a coordinator full coverage only when nobody holds a duty on a day they cannot', async () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({
-      availability: [{ member_id: 'm2', kind: 'unavailable', starts_on: '2026-09-09', ends_on: '2026-09-09', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-09', note: null }],
+      availability: [{ member_id: 'm2', kind: 'unavailable', starts_on: '2026-09-09', ends_on: '2026-09-09', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-09', entry_working_days: 1, note: null }],
     }))
     renderScreen(<CalendarMatrix role="admin" displayName="Administrator" range={WEEK_OF_TODAY} />)
     expect(await screen.findByRole('button', { name: /1 dyżur mimo „nie mogę”/ })).toBeInTheDocument()
@@ -732,11 +733,11 @@ describe('CalendarMatrix risk chips', () => {
   })
 
   it.each([
-    ['one duty during a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-09', ends_on: '2026-09-09', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-09', note: null }], '1 dyżur osoby na urlopie'],
-    ['the duties of a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', note: null }], '5 dyżurów osób na urlopie'],
+    ['one duty during a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-09', ends_on: '2026-09-09', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-09', entry_working_days: 1, note: null }], '1 dyżur osoby na urlopie'],
+    ['the duties of a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null }], '5 dyżurów osób na urlopie'],
     ['leave and "unavailable" together', [
-      { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-08', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-08', note: null },
-      { member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-10', ends_on: '2026-09-10', entry_starts_on: '2026-09-10', entry_ends_on: '2026-09-10', note: null },
+      { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-08', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-08', entry_working_days: 1, note: null },
+      { member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-10', ends_on: '2026-09-10', entry_starts_on: '2026-09-10', entry_ends_on: '2026-09-10', entry_working_days: 1, note: null },
     ], '3 dyżury mimo „nie mogę” lub urlopu'],
   ])('counts duties, not people, for %s', async (_, availability, chip) => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability }))
@@ -991,8 +992,8 @@ describe('CalendarMatrix day inspector', () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({
       assignments: [...covered(), duty('2026-09-11', 'late_shift', 'Marek Nowak', 'm2', { change_kind: 'manual_override' })],
       availability: [
-        { member_id: 'm3', kind: 'prefer', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: null },
-        { member_id: 'gone', kind: 'prefer_not', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: 'stary wpis' },
+        { member_id: 'm3', kind: 'prefer', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null },
+        { member_id: 'gone', kind: 'prefer_not', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: 'stary wpis' },
       ],
     }))
     renderScreen(<CalendarMatrix role="viewer" displayName="Marek Nowak" range={WEEK_OF_TODAY} />)
@@ -1288,7 +1289,7 @@ describe('CalendarMatrix staffing form', () => {
     fireEvent.change(within(dialog).getByRole('combobox', { name: 'Osoba na PRIMARY' }), { target: { value: 'm3' } })
 
     // Meanwhile Ola marks the day as one she cannot take; the screen refreshes when the window regains focus.
-    load.mockResolvedValue(week({ availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: null }] }))
+    load.mockResolvedValue(week({ availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null }] }))
     act(() => { focusManager.setFocused(false); focusManager.setFocused(true) })
     expect(await within(dialog).findByText('Wybrana osoba niedostępna tego dnia.')).toBeInTheDocument()
     expectBlocked(saveButton())
@@ -1304,7 +1305,7 @@ describe('CalendarMatrix staffing form', () => {
 })
 
 describe('CalendarMatrix day correction', () => {
-  const urlop = { member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: 'urlop' }
+  const urlop = { member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: 'urlop' }
   const openFriday = async () => {
     fireEvent.click((await screen.findAllByRole('button', { name: /^Marek Nowak, pt 11-09-2026/ }))[0])
     return screen.findByRole('dialog')
@@ -1360,7 +1361,7 @@ describe('CalendarMatrix day correction', () => {
   })
 
   describe('during a leave', () => {
-    const leave = { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', note: null }
+    const leave = { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null }
     // Marek holds SECONDARY on Wednesday and Friday of his leave, and 11–19 with it on Friday.
     const duties = [
       ...covered(['2026-09-09', '2026-09-11']),
@@ -1540,7 +1541,7 @@ describe('CalendarMatrix day correction', () => {
         { id: 'm4', display_name: 'Piotr Zieliński' },
         { id: 'm5', display_name: 'Celina Dąbrowska', eligibility: [{ role: 'secondary', starts_on: '2026-01-01', ends_on: null }] },
       ],
-      availability: [{ member_id: 'm3', kind: 'prefer', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: null }],
+      availability: [{ member_id: 'm3', kind: 'prefer', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null }],
     }))
     vi.spyOn(api, 'batchOverrideCheck').mockResolvedValue(checked())
     renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
@@ -1572,7 +1573,7 @@ describe('CalendarMatrix day correction', () => {
         duty(date, 'primary', people[index % 12].display_name, people[index % 12].id),
         duty(date, 'secondary', people[(index + 1) % 12].display_name, people[(index + 1) % 12].id),
       ]),
-      availability: people.map((person, index) => ({ member_id: person.id, kind: 'prefer_not' as const, starts_on: dates[index], ends_on: dates[index + 3], entry_starts_on: dates[index], entry_ends_on: dates[index + 3], note: null })),
+      availability: people.map((person, index) => ({ member_id: person.id, kind: 'prefer_not' as const, starts_on: dates[index], ends_on: dates[index + 3], entry_starts_on: dates[index], entry_ends_on: dates[index + 3], entry_working_days: 1, note: null })),
     })
     data.days = dates.map((service_date) => ({ service_date, weekday: '', is_day_off: false, holiday_name: null, published: true, events: [] }))
     // Count the searches of the payload's own lists, wherever they come from.
@@ -1977,7 +1978,7 @@ describe('CalendarMatrix roles to change (P7)', () => {
   it('names three people in the toast of a change Undo cannot take back', async () => {
     policy('secondary')
     vi.spyOn(api, 'calendar').mockResolvedValue(friday('m1', {
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-11', ends_on: '2026-09-11', entry_starts_on: '2026-09-11', entry_ends_on: '2026-09-11', entry_working_days: 1, note: null }],
     }))
     vi.spyOn(api, 'batchOverrideCheck').mockResolvedValue(checked())
     vi.spyOn(api, 'batchOverride').mockResolvedValue([])
@@ -2197,7 +2198,7 @@ describe('CalendarMatrix role swap (P6)', () => {
       { id: 'm1', display_name: 'Anna Kowalska' },
       { id: 'm2', display_name: 'Marek Nowak', eligibility: [{ role: 'secondary' as const, starts_on: '2026-01-01', ends_on: null }] },
     ]
-    const availability = [{ member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-10', ends_on: '2026-09-11', entry_starts_on: '2026-09-10', entry_ends_on: '2026-09-11', note: 'Urlop' }]
+    const availability = [{ member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-10', ends_on: '2026-09-11', entry_starts_on: '2026-09-10', entry_ends_on: '2026-09-11', entry_working_days: 1, note: 'Urlop' }]
     vi.spyOn(api, 'calendar').mockResolvedValue(pairWeek({ members, availability }))
     const check = vi.spyOn(api, 'batchOverrideCheck').mockResolvedValue(checked())
     const save = vi.spyOn(api, 'batchOverride').mockResolvedValue([])

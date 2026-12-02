@@ -229,9 +229,9 @@ describe('OffboardingDialog', () => {
         { id: 'm9', display_name: 'Iza Niedostępna', eligibility: everyRole },
       ],
       availability: startsOn === '2026-09-21' ? [
-        { member_id: 'm9', kind: 'unavailable' as const, starts_on: '2026-10-01', ends_on: '2026-10-10', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-10', note: null },
-        { member_id: 'm4', kind: 'prefer_not' as const, starts_on: '2026-10-05', ends_on: '2026-10-05', entry_starts_on: '2026-10-05', entry_ends_on: '2026-10-05', note: null },
-        { member_id: 'm3', kind: 'unavailable' as const, starts_on: '2026-11-01', ends_on: '2026-11-02', entry_starts_on: '2026-11-01', entry_ends_on: '2026-11-02', note: null },
+        { member_id: 'm9', kind: 'unavailable' as const, starts_on: '2026-10-01', ends_on: '2026-10-10', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-10', entry_working_days: 1, note: null },
+        { member_id: 'm4', kind: 'prefer_not' as const, starts_on: '2026-10-05', ends_on: '2026-10-05', entry_starts_on: '2026-10-05', entry_ends_on: '2026-10-05', entry_working_days: 1, note: null },
+        { member_id: 'm3', kind: 'unavailable' as const, starts_on: '2026-11-01', ends_on: '2026-11-02', entry_starts_on: '2026-11-01', entry_ends_on: '2026-11-02', entry_working_days: 1, note: null },
       ] : [],
     }))
     const check = vi.spyOn(api, 'batchOverrideCheck').mockResolvedValue({ violations: [], ends_handover: null })
@@ -304,7 +304,7 @@ describe('OffboardingDialog', () => {
         { id: 'm4', display_name: 'Adam Wolski', eligibility: everyRole },
       ],
       availability: startsOn === '2026-09-21'
-        ? [{ member_id: 'm4', kind: 'unavailable' as const, starts_on: '2026-10-01', ends_on: '2026-10-06', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-06', note: null }]
+        ? [{ member_id: 'm4', kind: 'unavailable' as const, starts_on: '2026-10-01', ends_on: '2026-10-06', entry_starts_on: '2026-10-01', entry_ends_on: '2026-10-06', entry_working_days: 1, note: null }]
         : [],
     }))
     renderScreen(<OffboardingDialog open member={leaving} activeUntil="2026-09-20" onClose={() => {}} onDone={vi.fn()} onChanged={() => {}} />)

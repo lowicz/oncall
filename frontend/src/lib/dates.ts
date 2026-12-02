@@ -186,6 +186,20 @@ export function formatRange(startsOn: string, endsOn: string) {
   return `${formatShortDate(startsOn)} – ${formatShortDate(endsOn)}`
 }
 
+/**
+ * "pon 7 – pt 11 gru", "pon 30 lis – pt 11 gru": a range with the weekday of
+ * each end, for a stretch of days whose weekdays matter (a leave). One day
+ * for a single-day range, and the years only when it crosses one.
+ */
+export function formatWeekdayRange(startsOn: string, endsOn: string) {
+  if (startsOn === endsOn) return formatDayShort(startsOn)
+  const [startYear, startMonth] = startsOn.split('-')
+  const [endYear, endMonth] = endsOn.split('-')
+  if (startYear !== endYear) return `${formatDayShort(startsOn)} ${startYear} – ${formatDayShort(endsOn)} ${endYear}`
+  const from = startMonth === endMonth ? `${formatWeekday(startsOn)} ${Number(startsOn.slice(8))}` : formatDayShort(startsOn)
+  return `${from} – ${formatDayShort(endsOn)}`
+}
+
 /** "7, 10 i 11 gru" - several days in running text; each with its month when they span more than one. */
 export function formatDayList(dates: string[]) {
   const list = new Intl.ListFormat(locale(), { type: 'conjunction' })

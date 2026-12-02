@@ -49,6 +49,7 @@ import { PeoplePanel } from '../screens/admin/People'
 import { MonthlyReportsPanel } from '../screens/admin/Reports'
 import { ShareLinksPanel } from '../screens/admin/ShareLinks'
 import { CalendarEventsPanel } from '../screens/admin/CalendarEvents'
+import { LeavePanel } from '../components/LeavePanel'
 import { ForwardingPanel } from '../screens/admin/Forwarding'
 import { HistoryImportPanel } from '../screens/admin/HistoryImport'
 import { AuditPanel } from '../screens/admin/Audit'
@@ -222,9 +223,9 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
     { service_date: '2026-09-12', role: 'primary', assignee_name: 'Ola Wiśniewska', is_override: false, schedule_id: 's1', schedule_version: 7, member_id: 'm3', change_kind: null },
   ],
   availability: [
-    { member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-16', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-16', note: 'urlop' },
-    { member_id: 'm2', kind: 'prefer_not', starts_on: '2026-09-13', ends_on: '2026-09-13', entry_starts_on: '2026-09-13', entry_ends_on: '2026-09-13', note: null },
-    { member_id: 'm1', kind: 'prefer', starts_on: '2026-09-19', ends_on: '2026-09-20', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-20', note: null },
+    { member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-16', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-16', entry_working_days: 1, note: 'urlop' },
+    { member_id: 'm2', kind: 'prefer_not', starts_on: '2026-09-13', ends_on: '2026-09-13', entry_starts_on: '2026-09-13', entry_ends_on: '2026-09-13', entry_working_days: 1, note: null },
+    { member_id: 'm1', kind: 'prefer', starts_on: '2026-09-19', ends_on: '2026-09-20', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-20', entry_working_days: 1, note: null },
   ],
 })
 
@@ -545,6 +546,24 @@ describe('the Polish interface', () => {
     await screen.findByText('Anna Kowalska', { exact: false })
     await waitFor(() => expect(api.fairness).toHaveBeenCalled())
     await snapshotOf('duty-coordinator-day-off')
+  })
+
+  it('leaves of the team under the dashboard', async () => {
+    const entry = (member_id: string, starts: string, ends: string, working: number): CalendarData['availability'][number] => ({
+      member_id, kind: 'leave', starts_on: starts < TODAY ? TODAY : starts, ends_on: ends, entry_starts_on: starts, entry_ends_on: ends, entry_working_days: working, note: null,
+    })
+    vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => ({
+      ...calendar(a, b),
+      availability: [
+        // Marek holds SECONDARY and 11–19 today, inside his leave.
+        entry('m2', '2026-09-07', '2026-09-11', 5),
+        entry('m3', '2026-09-23', '2026-10-01', 7),
+        ...['14', '16', '18', '22'].map((day) => entry('m1', `2026-09-${day}`, `2026-09-${day}`, 1)),
+      ],
+    }))
+    renderScreen(<LeavePanel />)
+    await screen.findByText(/Dziś na urlopie/)
+    await snapshotOf('duty-leaves')
   })
 
   it('handing the on-call number over from the dashboard of the PRIMARY', async () => {
