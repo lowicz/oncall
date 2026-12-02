@@ -31,8 +31,9 @@
   .fx-egg-a { stroke: var(--p-fill); }
   .fx-egg-b { stroke: var(--late-fill); }
   /* On a phone the mark is white on the action band, so what was drawn in
-     white or pale gold for the blue square takes the band's colour. */
-  .mob-top .fx-sparkle, .mob-top .fx-egg ellipse { fill: var(--act); }
+     white or pale gold for the blue square (the sparkle, the doughnut's icing
+     and the egg's shell) takes the band's colour. */
+  .mob-top :is(.fx-sparkle, .fx-icing, .fx-egg ellipse) { fill: var(--act); }
 
   .fx-flake { position: absolute; top: var(--y); left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--fx-snow); opacity: var(--o); }
 
@@ -88,6 +89,9 @@
 /* Everything that moves. Without motion the snow is a still scatter. */
 @media screen and (prefers-reduced-motion: no-preference) {
   .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1; }
+  /* The load nod stays first in the list: were its name dropped here, it would
+     start again when the pointer leaves. */
+  .brand:hover .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1, fx-nod-again 0.9s ease-in-out 1; }
   .fx-sparkle path { animation: fx-spark 1.2s ease-in-out 0.4s 1; }
 
   .fx-flake { top: -6px; animation: fx-fall var(--d) linear var(--dl) infinite, fx-sway var(--sd) ease-in-out var(--dl) infinite alternate; }
@@ -112,6 +116,7 @@
   .fx-rider g { animation: fx-bob 0.9s ease-in-out infinite; }
 
   @keyframes fx-nod { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+  @keyframes fx-nod-again { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
   @keyframes fx-spark { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.35) rotate(40deg); } 75% { transform: scale(0.9) rotate(80deg); } }
   @keyframes fx-fall { from { translate: 0 -10px; } to { translate: 0 calc(100cqh + 12px); } }
   @keyframes fx-sway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)); } }

@@ -10,8 +10,14 @@ import { ComponentType, ReactNode, Suspense, lazy } from 'react'
  * of the application, so it never reshapes the bundles everybody downloads:
  * what a drawing needs from there, its caller hands in.
  */
+
+// A function of its own on purpose: the production build wraps the import,
+// with every `.then` chained straight onto it, in the loader of the chunk's
+// stylesheet, so a handler written there would miss a stylesheet that fails.
+const loadArt = () => import('./art')
+
 function deferred<P extends object>(pick: (art: typeof import('./art')) => ComponentType<P>) {
-  const Art = lazy<ComponentType<P>>(() => import('./art').then(
+  const Art = lazy<ComponentType<P>>(() => loadArt().then(
     (art) => ({ default: pick(art) }),
     () => ({ default: () => null }),
   ))

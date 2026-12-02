@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, waitFor } from '@testing-library/react'
 import { applyAccent } from '../accent'
-import { loadAccentStylesheet } from '../test/stylesheet'
+import { HOVERED, loadAccentStylesheet } from '../test/stylesheet'
 import { Mark, RoleMark } from '../ui'
 import { LoginCap, LoginNight, ProgressRider, StripDecor } from '.'
 
@@ -141,6 +141,21 @@ const moves = (element: Element) => {
   return !['', 'none'].includes(animationName) || !['', '0s'].includes(transitionDuration)
 }
 
+const nods = (hat: Element) => getComputedStyle(hat).animationName.split(', ')
+
+/** The hat on the logo of the rail, with the pointer still elsewhere. */
+async function brandHat() {
+  act(() => applyAccent('winter'))
+  const { container } = render(<a className="brand" href="/"><Mark /></a>)
+  await waitFor(() => expect(container.querySelector('.fx-hat')).not.toBeNull())
+  const brand = container.querySelector('.brand')!
+  return {
+    hat: container.querySelector('.fx-hat')!,
+    enter: () => brand.classList.add(HOVERED),
+    leave: () => brand.classList.remove(HOVERED),
+  }
+}
+
 describe('the accent as the stylesheet draws it', () => {
   it.each([
     ['sparkle', '.fx-sparkle', { '.mark-dot': 'none', '.mark-line': 'inline' }],
@@ -197,6 +212,50 @@ describe('the accent as the stylesheet draws it', () => {
     for (const element of container.querySelectorAll('.fx-night, .fx-night *')) {
       expect(getComputedStyle(element).animationIterationCount).not.toContain('infinite')
     }
+  })
+
+  it('nods the hat once more when the pointer comes over the logo, and not when it leaves', async () => {
+    loadAccentStylesheet()
+    const { hat, enter, leave } = await brandHat()
+    const atRest = nods(hat)
+    expect(atRest).toHaveLength(1)
+
+    for (let pass = 0; pass < 2; pass += 1) {
+      enter()
+      // A browser starts the animations whose names join the list, so hover
+      // adds exactly one, played once, while the one from the load stays: if
+      // it left the list it would start again when the pointer goes.
+      expect(nods(hat)).toHaveLength(2)
+      expect(nods(hat)[0]).toBe(atRest[0])
+      expect(nods(hat)[1]).not.toBe(atRest[0])
+      expect(getComputedStyle(hat).animationIterationCount.split(', ')).toEqual(['1', '1'])
+
+      leave()
+      expect(nods(hat)).toEqual(atRest)
+    }
+  })
+
+  it('keeps the hat still under reduced motion when the pointer comes over the logo', async () => {
+    loadAccentStylesheet({ reducedMotion: true })
+    const { hat, enter } = await brandHat()
+
+    enter()
+    expect(moves(hat)).toBe(false)
+  })
+
+  it.each([
+    ['sparkle', '.fx-sparkle'],
+    ['doughnut', '.fx-icing'],
+    ['egg', '.fx-egg ellipse'],
+  ])('draws the %s in the blue of the bar on the white mark of a phone', async (doodle, drawn) => {
+    loadAccentStylesheet()
+    act(() => applyAccent(doodle))
+    const { container } = render(<header className="mob-top"><Mark /></header>)
+    await waitFor(() => expect(container.querySelector(drawn)).not.toBeNull())
+    const fill = (selector: string) => getComputedStyle(container.querySelector(selector)!).fill
+
+    expect(fill(drawn)).not.toBe(fill('.mark-box'))
+    expect(fill(drawn)).toBe(fill('.mark-dot'))
   })
 
   it('stands still under reduced motion, the snow as a scatter of flakes', async () => {
