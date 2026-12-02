@@ -724,11 +724,18 @@ describe('GeneratorPanel resuming a generation', () => {
   })
 
   it('counts the seconds and names the per-pass budget', async () => {
+    // The counter reads this clock; a slow machine must not move it past 12 s.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now())
     stub([], [run({ id: 'r1' })])
     vi.spyOn(api, 'followRun').mockImplementation((_id, onProgress) => {
       onProgress?.(run({ id: 'r1' }))
       return new Promise(() => {})
     })
+    const shown = new Set<string>()
+    const watcher = new MutationObserver(() => {
+      for (const [text] of document.body.textContent.matchAll(/solver \d+ s \/ 15 s/g)) shown.add(text)
+    })
+    watcher.observe(document.body, { childList: true, characterData: true, subtree: true })
     renderScreen(<GeneratorPanel />)
 
     // Not „budżet do 15 s": a hard model is solved several times over, so the
@@ -736,6 +743,9 @@ describe('GeneratorPanel resuming a generation', () => {
     expect(await screen.findByText(/jedna próba trwa do 15 s/)).toBeInTheDocument()
     // Counted from the claim (12 s ago), not from the request (64 s ago).
     expect(screen.getByText('solver 12 s / 15 s')).toBeInTheDocument()
+    watcher.disconnect()
+    // No frame shows another number first, not even 0 s.
+    expect([...shown]).toEqual(['solver 12 s / 15 s'])
   })
 
   it('counts nothing while the run still waits in the queue', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DraftSchedule, LateShiftAnchor, RotationMode, ScheduleRun, ScheduleSummary, SchedulingPolicy, api } from '../api'
@@ -281,7 +281,8 @@ export function GeneratorPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeRuns.data, generating])
   const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
+  // Before the paint, so a run joined midway never shows 0 s first.
+  useLayoutEffect(() => {
     // From the claim, not the request: the wait in the queue is not solver time.
     if (!generating || !runProgress?.started_at) {
       setElapsed(0)
