@@ -72,8 +72,9 @@ function RailLink({ path, label, icon, badge }: { path: string; label: string; i
 
 /**
  * The account menu behind the avatar: who is logged in, the theme, the
- * matrix density and the language as radio groups (Base UI keeps the menu open while they
- * change), the seasonal decorations on the days there are any, the documentation, the palette and the way out. The release
+ * matrix density, the language and, on the days there are any, the seasonal
+ * decorations as radio groups (Base UI keeps the menu open while they change),
+ * the documentation, the palette and the way out. The release
  * running closes the menu as a dim footer: this menu is the one place every
  * layout has (a phone, the collapsed rail, a share-link session), so it is
  * where the version can always be found. The avatar is the person's photo

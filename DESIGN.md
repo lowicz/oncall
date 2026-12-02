@@ -578,13 +578,15 @@ rail, the strip, the sign-in screen, a progress bar. It never draws on the
 duty matrix, never covers text or a control, and never borrows a role or
 state colour as a state.
 **The Decoration Only Rule.** Every drawing carries the class `fx`, is
-`aria-hidden`, takes no pointer events and has its own `--fx-*` colours in
-`tokens.css`. `decor.css` styles it on a screen only, so a printout, the
+`aria-hidden`, takes no pointer events and takes its colours from
+`tokens.css`: the accent's own `--fx-*` ones, and the palette where they
+already match. `decor.css` styles it on a screen only, so a printout, the
 e-mails and the exports are the plain interface.
 **The Stillness Rule.** Nothing of it moves under `prefers-reduced-motion`
-(the snow is a still scatter of flakes), and what moves without end (the snow and the lights of the strip) can be
-turned off by each person in the account menu. The sign-in screen, which
-has no such switch yet, stops moving by itself.
+(the snow is a still scatter of flakes), and what moves without end (the
+snow and the lights of the strip) can be turned off by each person in the
+account menu. The sign-in screen, which has no such switch yet, stops moving
+by itself.
 **The Insiders Rule.** A share-link session, opened by people outside the
 team, is never decorated.
 

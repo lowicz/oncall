@@ -1,9 +1,9 @@
 /* The seasonal accent (src/accent.ts, drawn by ./art.tsx). It is decoration
  * only and stays out of the way: every rule here applies on a screen and
  * nowhere else, so a printout is the plain interface; nothing takes a click;
- * nothing moves unless the person allows motion. Colours are the --fx-*
- * tokens. Loaded with the chunk that draws it, so a deployment that set no
- * ONCALL_ACCENT never downloads it. */
+ * nothing moves unless the person allows motion. Colours come from
+ * tokens.css, most of them its --fx-* ones. Loaded with the chunk that draws
+ * it, so a deployment that set no ONCALL_ACCENT never downloads it. */
 @media not screen {
   .fx { display: none; }
 }
