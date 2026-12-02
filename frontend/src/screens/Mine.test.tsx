@@ -1954,3 +1954,150 @@ describe('MineScreen leave', () => {
     expect(weekend).toHaveTextContent('Generator może wtedy przydzielić dyżur: Beata Lis.')
   })
 })
+
+describe('MineScreen leave after the fact', () => {
+  const cell = (label: RegExp) => screen.getByRole('gridcell', { name: label })
+  const leave = (starts_on: string, ends_on: string) => ({ id: `leave-${starts_on}`, kind: 'leave' as const, starts_on, ends_on, note: null, created_at: '2026-09-10T10:00:00Z' })
+  const coordinatorLine = 'Urlop można dopisać także wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.'
+  const pickBeata = async () => fireEvent.change(await screen.findByRole('combobox', { name: 'Osoba' }), { target: { value: (await screen.findByRole('option', { name: 'Beata Lis' })).getAttribute('value') } })
+
+  it('keeps a member\'s own past closed for every brush and says who corrects it', async () => {
+    stub()
+    renderScreen(<MineScreen displayName="Julia Nowak" />)
+    await idleCalendar()
+
+    expect(screen.getByText('Dni, które minęły, poprawia koordynator.')).toBeInTheDocument()
+    expect(screen.queryByText(coordinatorLine)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    expect(cell(/wt 01-09-2026/)).toBeDisabled()
+  })
+
+  it('opens the past to a coordinator\'s leave brush only, at full opacity, also for themself', async () => {
+    loadRealStylesheet()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const list = vi.spyOn(api, 'availability').mockResolvedValue([leave('2026-09-02', '2026-09-02')])
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async (input: AvailabilityRangeInput) => {
+      list.mockResolvedValue([leave('2026-09-02', '2026-09-02'), leave(input.starts_on, input.ends_on)])
+      return null
+    })
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+
+    expect(screen.getByText(coordinatorLine)).toBeInTheDocument()
+    expect(screen.queryByText('Dni, które minęły, poprawia koordynator.')).not.toBeInTheDocument()
+    // "nie mogę" is the brush: the leave of 2 September has passed and is dimmed with its day.
+    const passed = await screen.findByRole('gridcell', { name: /śr 02-09-2026, Urlop/ })
+    expect(passed).toBeDisabled()
+    expect(getComputedStyle(passed).opacity).toBe('0.4')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    expect(passed).toBeEnabled()
+    expect(getComputedStyle(passed).opacity).toBe('1')
+    fireEvent.click(cell(/wt 01-09-2026/))
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith({ kind: 'leave', starts_on: '2026-09-01', ends_on: '2026-09-01', note: undefined, undo_id: expect.any(String) }))
+    // Once it is saved, the frame says what a leave in the past changes.
+    const frame = (await screen.findByText('Zapisano: wt 1 wrz „urlop”', { selector: '.box b' })).closest('.box') as HTMLElement
+    expect(frame).toHaveAttribute('role', 'status')
+    expect(frame).toHaveTextContent('Zmieni to Twój oczekiwany udział w oknie 12 miesięcy.')
+    expect(screen.queryByText(/nie jest objęty urlopem/)).not.toBeInTheDocument()
+
+    // Every other brush closes the past again.
+    fireEvent.click(screen.getByRole('radio', { name: 'wolę nie' }))
+    expect(cell(/wt 01-09-2026/)).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+    expect(cell(/wt 01-09-2026/)).toBeDisabled()
+  })
+
+  it('says nothing about the share after a leave that begins today', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const list = vi.spyOn(api, 'availability').mockResolvedValue([])
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async (input: AvailabilityRangeInput) => {
+      list.mockResolvedValue([leave(input.starts_on, input.ends_on)])
+      return null
+    })
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/czw 10-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenCalled())
+    await screen.findByRole('gridcell', { name: /czw 10-09-2026, Urlop/ })
+    expect(screen.queryByText(/oczekiwany udział/)).not.toBeInTheDocument()
+  })
+
+  it('reaches twelve months back and no further, and turns the month into the past', async () => {
+    const user = userEvent.setup()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const { router } = renderScreen(<MineScreen role="admin" hasTeamMember displayName="Adam Nowicki" />, { route: '/moje?miesiac=2025-09' })
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    // Today is 10 September 2026: the fairness window opens on 10 September 2025.
+    expect(cell(/wt 09-09-2025/)).toBeDisabled()
+    expect(cell(/śr 10-09-2025/)).toBeEnabled()
+
+    // August 2025 is wholly closed, so PageUp stays; PageDown lands on the same day of October.
+    cell(/śr 10-09-2025/).focus()
+    await user.keyboard('{PageUp}')
+    expect(router.state.location.search).toBe('?miesiac=2025-09')
+    await user.keyboard('{PageDown}')
+    await waitFor(() => expect(cell(/pt 10-10-2025/)).toHaveFocus())
+    // Back in September the 5th is closed: the focus lands on the first open day.
+    cell(/niedz 05-10-2025/).focus()
+    await user.keyboard('{PageUp}')
+    await waitFor(() => expect(cell(/śr 10-09-2025/)).toHaveFocus())
+  })
+
+  it('says in an alert why a leave was refused on a day with a served duty, until the next stroke', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const list = vi.spyOn(api, 'memberAvailability').mockResolvedValue([])
+    const reason = '02-09-2026: w tym dniu jest odbyty dyżur (PRIMARY). Urlopu nie da się tu dopisać. Najpierw popraw obsadę tego dnia w grafiku.'
+    const replace = vi.spyOn(api, 'replaceMemberAvailabilityRange')
+      .mockRejectedValueOnce(new ApiError(reason, 409))
+      .mockImplementation(async (_member, input) => {
+        list.mockResolvedValue([leave(input.starts_on, input.ends_on)])
+        return null
+      })
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await pickBeata()
+    await idleCalendar()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+
+    fireEvent.click(cell(/śr 02-09-2026/))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveClass('box-bad')
+    expect(alert).toHaveTextContent('Nie dopisano urlopu: śr 2 wrz')
+    expect(alert).toHaveTextContent(reason)
+    // Trying again would not help, so the toast that asks for it stays away.
+    expect(screen.queryByText(/Spróbuj ponownie/)).not.toBeInTheDocument()
+    // The refusal is about Beata's calendar; the coordinator's own does not show it.
+    fireEvent.change(screen.getByRole('combobox', { name: 'Osoba' }), { target: { value: '' } })
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    await pickBeata()
+    expect(await screen.findByRole('alert')).toHaveTextContent(reason)
+
+    await idleCalendar()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/czw 03-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    const frame = (await screen.findByText('Zapisano: czw 3 wrz „urlop”', { selector: '.box b' })).closest('.box') as HTMLElement
+    expect(frame).toHaveTextContent('Zmieni to oczekiwany udział tej osoby w oknie 12 miesięcy.')
+  })
+
+  it('keeps a conflict on any other brush in the toast, where every failed save is said', async () => {
+    stub()
+    vi.spyOn(api, 'replaceAvailabilityRange').mockRejectedValue(new ApiError('Zakres nakłada się na istniejący wpis dostępności', 409))
+    renderScreen(<MineScreen displayName="Julia Nowak" />)
+    await idleCalendar()
+
+    fireEvent.click(cell(/niedz 20-09-2026/))
+    expect(await screen.findByText('Nie zapisano: niedz 20 wrz. Spróbuj ponownie.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})

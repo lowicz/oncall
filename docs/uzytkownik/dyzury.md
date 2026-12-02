@@ -327,7 +327,8 @@ dniu ma w nazwie słowo „kolizja”.
 
 Zgłoszoną dostępność każdej osoby widzi w macierzy i w panelu dnia cały
 zespół; urlop jest w panelu dnia podany z całym zakresem („Marek Nowak: Urlop
-(7 – 11 gru)”). Powody niedostępności i notatki do urlopu pozostają prywatne: koordynator widzi je w szczegółach,
+(7 – 11 gru)”), a urlop dopisany po fakcie także ze znacznikiem, kto go
+wpisał i kiedy („dopisany po fakcie · Anna Kowalska, 2 gru”). Powody niedostępności i notatki do urlopu pozostają prywatne: koordynator widzi je w szczegółach,
 członek zespołu tylko przy własnych wpisach, a konto podglądowe nie dostaje
 danych o dostępności w ogóle.
 

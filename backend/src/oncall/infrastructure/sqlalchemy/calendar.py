@@ -122,7 +122,10 @@ class SqlAlchemyCalendarRoster:
     ) -> list[CalendarMember]:
         rows = await self._session.scalars(
             select(TeamMember)
-            .options(joinedload(TeamMember.availability), joinedload(TeamMember.eligibility))
+            .options(
+                joinedload(TeamMember.availability).joinedload(Availability.created_by),
+                joinedload(TeamMember.eligibility),
+            )
             .where(
                 TeamMember.active_from <= ends_on,
                 (
@@ -144,7 +147,14 @@ class SqlAlchemyCalendarRoster:
                     RolePeriod(item.role, item.starts_on, item.ends_on) for item in row.eligibility
                 ),
                 availability=tuple(
-                    AvailabilityNote(item.kind, item.starts_on, item.ends_on, item.note)
+                    AvailabilityNote(
+                        kind=item.kind,
+                        starts_on=item.starts_on,
+                        ends_on=item.ends_on,
+                        note=item.note,
+                        created_at=item.created_at,
+                        created_by_name=item.created_by.display_name if item.created_by else None,
+                    )
                     for item in row.availability
                 ),
             )

@@ -10,6 +10,8 @@ from oncall.domain.availability.errors import (
     AvailabilityRangeReversed,
     AvailabilityRangeTooLong,
     AvailabilityUndoNotFound,
+    LeaveOnServedDuty,
+    PastLeaveTooOld,
     TeamMemberNotFound,
 )
 from oncall.domain.availability.models import (
@@ -32,6 +34,8 @@ from oncall.domain.clock import business_today
 from oncall.domain.errors import NotATeamMember
 from oncall.domain.ports import TeamDirectory
 from oncall.domain.team import Actor, Member
+from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
+from oncall.fairness import window
 from oncall.i18n import translate
 
 
@@ -55,13 +59,21 @@ async def list_availability(
     return MemberAvailability(member=member, entries=tuple(entries))
 
 
-def _validate_range(starts_on: date, ends_on: date, today: date) -> None:
+def _validate_range(
+    starts_on: date, ends_on: date, today: date, *, kind: AvailabilityKind | None, actor: Actor
+) -> None:
+    """Days that have passed are closed, with one exception: a coordinator or
+    an admin may record a leave after the fact, for anyone, as far back as
+    the fairness window whose expected share it changes."""
     if ends_on < starts_on:
         raise AvailabilityRangeReversed()
     if (ends_on - starts_on).days > MAX_ENTRY_DAYS:
         raise AvailabilityRangeTooLong()
     if ends_on < today:
-        raise AvailabilityInThePast()
+        if kind != AvailabilityKind.leave or not actor.coordinates:
+            raise AvailabilityInThePast()
+        if starts_on < window(today)[0]:
+            raise PastLeaveTooOld()
 
 
 async def declare_availability(
@@ -73,7 +85,14 @@ async def declare_availability(
 ) -> AvailabilityDeclared:
     """One write path for a member's own entry and a coordinator's entry on
     their behalf, so the rules cannot drift between the two."""
-    _validate_range(declaration.starts_on, declaration.ends_on, today or business_today())
+    today = today or business_today()
+    _validate_range(
+        declaration.starts_on,
+        declaration.ends_on,
+        today,
+        kind=declaration.kind,
+        actor=declaration.actor,
+    )
     member = await _resolve(declaration.member, declaration.actor, ports.team)
     on_behalf = member.user_id != declaration.actor.user_id
     overlapping_entries = await ports.ledger.overlapping_entries(
@@ -88,6 +107,19 @@ async def declare_availability(
         ):
             raise AvailabilityAlreadyExists()
         raise AvailabilityOverlaps()
+    # A duty on a day that has passed was served: nobody can take it over any
+    # more, so it is never a collision to announce, and a leave is refused there.
+    duty_conflicts = []
+    if declaration.kind.blocks_duty:
+        duties = await ports.roster.duties_in_force(declaration.starts_on, declaration.ends_on)
+        held = [duty for duty in duties.values() if duty.held_by(member.id, member.display_name)]
+        served = {duty.slot for duty in held if duty.service_date < today}
+        if served and declaration.kind == AvailabilityKind.leave:
+            first_day = min(day for day, _ in served)
+            raise LeaveOnServedDuty(
+                first_day, [role for role in AssignmentRole if (first_day, role) in served]
+            )
+        duty_conflicts = [duty for duty in held if duty.service_date >= today]
     new_entry = NewAvailabilityEntry(
         member_id=member.id,
         created_by_user_id=declaration.actor.user_id,
@@ -97,17 +129,14 @@ async def declare_availability(
         note=declaration.note,
     )
     await ports.ledger.record(new_entry)
-    duty_conflicts = []
-    if declaration.kind.blocks_duty:
-        duties = await ports.roster.duties_in_force(declaration.starts_on, declaration.ends_on)
-        duty_conflicts = [
-            duty for duty in duties.values() if duty.held_by(member.id, member.display_name)
-        ]
     await ports.journal.declared(
         member=member,
         entry=new_entry,
         on_behalf=on_behalf,
         duty_conflicts=duty_conflicts,
+        after_the_fact=(
+            declaration.kind == AvailabilityKind.leave and declaration.starts_on < today
+        ),
         undo_id=undo_id,
     )
     warning: str | None = None
@@ -127,7 +156,9 @@ async def declare_availability(
 
 
 def _inside(entry: AvailabilityEntry, starts_on: date, ends_on: date) -> NewAvailabilityEntry:
-    """The part of the entry within the range, with its author and note."""
+    """The part of the entry within the range, with its author, its note and
+    the moment it was written: cutting an entry never makes what is left of
+    it look written later."""
     return NewAvailabilityEntry(
         member_id=entry.member_id,
         created_by_user_id=entry.created_by_user_id,
@@ -135,6 +166,7 @@ def _inside(entry: AvailabilityEntry, starts_on: date, ends_on: date) -> NewAvai
         starts_on=max(entry.starts_on, starts_on),
         ends_on=min(entry.ends_on, ends_on),
         note=entry.note,
+        created_at=entry.created_at,
     )
 
 
@@ -182,7 +214,13 @@ async def replace_availability_range(
     back on any failure.
     """
     today = today or business_today()
-    _validate_range(replacement.starts_on, replacement.ends_on, today)
+    _validate_range(
+        replacement.starts_on,
+        replacement.ends_on,
+        today,
+        kind=replacement.kind,
+        actor=replacement.actor,
+    )
     member = await _resolve(replacement.member, replacement.actor, ports.team)
     on_behalf = member.user_id != replacement.actor.user_id
     overlapping = await _cut_range(

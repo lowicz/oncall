@@ -506,6 +506,9 @@ export interface CalendarData {
     entry_starts_on: string
     entry_ends_on: string
     note: string | null
+    /** A leave written after its first day: the day it was written and who wrote it. */
+    backfilled_on?: string | null
+    backfilled_by?: string | null
   }>
   /** The leaves that touch the range, each whole: entries on consecutive days
    *  are one leave, wherever it begins and ends. */

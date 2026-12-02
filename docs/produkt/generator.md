@@ -68,6 +68,14 @@ szkicu, na soczewkach `PRIMARY`, `SECONDARY`, weekendy i święta:
 - **kryterium odbioru: 3 punkty** rozpiętości odchylenia,
 - **cel optymalizacyjny: 2 punkty**.
 
+Dni „nie mogę” i dni urlopu obniżają oczekiwany udział osoby w tym oknie.
+Urlop może dopisać po fakcie koordynator albo administrator, najwyżej 12
+miesięcy wstecz, czyli w granicach okna: taki wpis zmienia oczekiwany udział
+osoby w raporcie sprawiedliwości i przy kolejnym generowaniu. Dnia z odbytym
+dyżurem tej osoby urlopem oznaczyć się nie da, a zespół widzi przy wpisie
+znacznik „dopisany po fakcie” z autorem i datą
+(patrz [Urlop dopisany po fakcie](../uzytkownik/dostepnosc.md#urlop-dopisany-po-fakcie)).
+
 Granica 3 uwzględnia niepodzielne bloki weekendowe 2X. Soczewka `11–19` podlega
 kryterium wyłącznie przy powiązaniu „Niezależnie od on-call”; przy kotwiczeniu
 jej rozkład jest w celu jedynie rozstrzygaczem remisów.

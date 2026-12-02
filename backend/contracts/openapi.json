@@ -817,6 +817,29 @@
       },
       "CalendarAvailabilityResponse": {
         "properties": {
+          "backfilled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfilled By"
+          },
+          "backfilled_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backfilled On"
+          },
           "ends_on": {
             "format": "date",
             "title": "Ends On",

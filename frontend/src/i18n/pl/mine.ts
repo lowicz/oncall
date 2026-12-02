@@ -129,6 +129,17 @@ export const mine = {
       bodyFor: (name: string) => `Generator może wtedy przydzielić dyżur: ${name}.`,
       add: 'Dodaj weekend do urlopu',
     },
+    /** Days that have passed: closed, except for a leave a coordinator or an
+     *  admin writes after the fact. */
+    past: {
+      coordinator: 'Urlop można dopisać także wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.',
+      member: 'Dni, które minęły, poprawia koordynator.',
+      /** Under a saved leave that began before today: what it changes. */
+      share: 'Zmieni to Twój oczekiwany udział w oknie 12 miesięcy.',
+      shareFor: 'Zmieni to oczekiwany udział tej osoby w oknie 12 miesięcy.',
+      /** The title over the server's reason, e.g. a duty served on one of the days. */
+      refused: (range: string) => `Nie dopisano urlopu: ${range}`,
+    },
     /** "Wpisujesz w imieniu: <b>name</b> · dostanie o tym powiadomienie…" - the name sits between the two parts. */
     onBehalfBefore: 'Wpisujesz w imieniu:',
     onBehalfAfter: 'dostanie o tym powiadomienie i może wpis usunąć.',

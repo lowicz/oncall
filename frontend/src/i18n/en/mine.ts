@@ -116,6 +116,13 @@ export const mine: Messages['mine'] = {
       bodyFor: (name: string) => `The generator may then assign a duty to ${name}.`,
       add: 'Add the weekend to the leave',
     },
+    past: {
+      coordinator: 'Leave can also be added for past days, up to 12 months back. Other entries only from today.',
+      member: 'Days that have passed are corrected by a coordinator.',
+      share: 'This changes your expected share in the 12-month window.',
+      shareFor: "This changes this person's expected share in the 12-month window.",
+      refused: (range: string) => `Leave not added: ${range}`,
+    },
     onBehalfBefore: 'Filing on behalf of:',
     onBehalfAfter: 'they will be notified and can remove the entry.',
     notInRotation: 'Your account is not in the rotation - pick the person you are filing for.',

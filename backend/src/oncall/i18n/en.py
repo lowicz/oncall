@@ -86,6 +86,11 @@ MESSAGES: dict[str, str] = {
     "availability.range_reversed": "The end date cannot precede the start date",
     "availability.range_too_long": "One availability entry can cover at most 366 days",
     "availability.in_the_past": "An availability entry cannot lie entirely in the past",
+    "availability.past_leave_too_old": "Leave can be added at most 12 months back",
+    "availability.leave_on_served_duty": (
+        "{day}: a duty was served on this day ({roles}). Leave cannot be added here. "
+        "Correct who held this day in the schedule first."
+    ),
     "availability.already_exists": "This availability entry already exists",
     "availability.overlaps": "The range overlaps an existing availability entry",
     "availability.entry_not_found": "Entry not found",

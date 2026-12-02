@@ -354,7 +354,7 @@ class FakeLedger:
                 starts_on=entry.starts_on,
                 ends_on=entry.ends_on,
                 note=entry.note,
-                created_at=datetime.now(UTC),
+                created_at=entry.created_at or datetime.now(UTC),
                 created_by_user_id=entry.created_by_user_id,
                 created_by_name="filer",
             )

@@ -339,7 +339,8 @@ the role row, and a matrix cell with a duty on such a day carries the word
 
 The whole team sees everyone's reported availability in the matrix and in
 the day panel; a leave is given there with its whole range (“Marek Nowak:
-Leave (7 – 11 Dec)”). Reasons for unavailability and notes for a leave stay private: a coordinator sees them in the
+Leave (7 – 11 Dec)”), and a leave added after the fact also with a tag that
+says who wrote it and when (“added after the fact · Anna Kowalska, 2 Dec”). Reasons for unavailability and notes for a leave stay private: a coordinator sees them in the
 details, a team member only on their own entries, and a viewer account gets
 no availability data at all.
 

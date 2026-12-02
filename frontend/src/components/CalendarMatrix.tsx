@@ -689,6 +689,8 @@ export function CalendarMatrix({
                     <AvailabilityMark kind={item.kind} />
                     {/* A leave is read with its whole range: the day alone does not say when the person is back. */}
                     <span>{item.display_name}: {availabilityLabels()[item.kind]}{item.kind === 'leave' ? ` (${formatRange(item.entry_starts_on, item.entry_ends_on)})` : ''}{item.note ? ` - ${item.note}` : ''}</span>
+                    {/* A leave written after its first day says so, with who wrote it and when. */}
+                    {item.backfilled_on && <Tag>{t.inspector.backfilled(item.backfilled_by, formatShortDate(item.backfilled_on))}</Tag>}
                   </div>
                 ))}
               </div>

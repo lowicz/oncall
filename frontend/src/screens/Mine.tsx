@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ApiError,
   AssignmentRole,
   AvailabilityEntry,
   AvailabilityKind,
@@ -64,6 +65,8 @@ import {
 
 /** Set once the line that announces the leave brush is closed or a leave is painted. */
 const LEAVE_INTRO_KEY = 'oncall-leave-intro'
+/** How far back a leave may be written after the fact: the fairness window, as the API counts it. */
+const PAST_LEAVE_DAYS = 365
 const roleDot: Record<AssignmentRole, string> = { primary: 'dot-p', secondary: 'dot-s', late_shift: 'dot-l' }
 const ROLE_ORDER: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
 
@@ -180,12 +183,14 @@ function DutyList({ duties, today, collides, onShowCollision }: {
  * before it is committed. On a phone, where a drag scrolls the page, the
  * first tap starts a range and the second closes and saves it.
  */
-function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, narrow, onPaint, onStepMonth }: {
+function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, disabled, narrow, onPaint, onStepMonth }: {
   month: string
   entries: AvailabilityEntry[]
   duties: Duty[]
   brush: Brush
   today: string
+  /** The first day the brush may paint: today, or earlier for a leave written after the fact. */
+  openFrom: string
   disabled: boolean
   narrow: boolean
   onPaint: (startsOn: string, endsOn: string) => void
@@ -207,7 +212,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
   const grid = useGridNavigation(weeks.length, 7, {
     isCellDisabled: (row, col) => {
       const date = weeks[row]?.[col]?.date
-      return !date || date < today
+      return !date || date < openFrom
     },
     wrap: true,
   })
@@ -254,7 +259,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
     if (!date?.startsWith(month)) return
     turnedTo.current = null
     const cells = weeks.flatMap((week, row) => week.map((cell, col) => ({ date: cell.date, row, col })))
-    const target = cells.find((cell) => cell.date === date && date >= today) ?? cells.find((cell) => cell.date && cell.date >= today)
+    const target = cells.find((cell) => cell.date === date && date >= openFrom) ?? cells.find((cell) => cell.date && cell.date >= openFrom)
     if (target) grid.focusCell(target.row, target.col)
     // Runs on a turn of the month only; the grid and the weeks belong to it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -263,8 +268,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
     event.preventDefault()
     const months = event.key === 'PageUp' ? -1 : 1
     const days = monthDays(shiftMonth(month, months))
-    // A month wholly passed has no day to land on.
-    if (days.at(-1)! < today) return
+    // A month wholly closed has no day to land on.
+    if (days.at(-1)! < openFrom) return
     turnedTo.current = days[Math.min(Number(date.slice(8)), days.length) - 1]
     onStepMonth(months)
   }
@@ -287,7 +292,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
               const entry = entryFor(date)
               const roles = dutiesByDate.get(date) ?? []
               const weekend = weekdayIndex(date) >= 5
-              const past = date < today
+              const closed = date < openFrom
               const preview = inPreview(date)
               const conflict = roles.length > 0 && (blocksDuty(entry?.kind) || (preview && blocksDuty(brush)))
               const label = [
@@ -316,7 +321,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                     date === today && 'avail-day-today',
                     conflict && 'avail-day-conflict',
                   )}
-                  disabled={past}
+                  disabled={closed}
                   {...cell}
                   onKeyDown={(event) => (event.key === 'PageUp' || event.key === 'PageDown' ? turnMonth(event, date) : cell.onKeyDown(event))}
                   onPointerDown={(event) => {
@@ -326,8 +331,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                     setDrag({ anchor, hover: date })
                   }}
                   onPointerEnter={() => {
-                    // A browser may report a pointer over a passed day, which is disabled.
-                    if (disabled || past) return
+                    // A browser may report a pointer over a closed day, which is disabled.
+                    if (disabled || closed) return
                     if (drag) setDrag({ anchor: drag.anchor, hover: date })
                     if (pick) setPick({ anchor: pick.anchor, hover: date })
                   }}
@@ -546,6 +551,12 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const duties = (calendar.data?.assignments ?? []).filter((item) => item.assignee_name === targetName)
   const [brush, setBrush] = useState<Brush>('unavailable')
   const [note, setNote] = useState('')
+  // Days that have passed open for one brush only: a leave a coordinator or an
+  // admin writes after the fact, as far back as the fairness window reaches.
+  const openFrom = canActOnBehalf && brush === 'leave' ? addDays(today, -PAST_LEAVE_DAYS) : today
+  // A leave the server refused to write on a passed day, said under the
+  // calendar until the next stroke: trying again would not help.
+  const [refusal, setRefusal] = useState<{ member: string; range: string; reason: string } | null>(null)
   // A reason typed for one kind never lands on another: the field empties with the brush.
   const pickBrush = (next: Brush) => {
     setBrush(next)
@@ -616,7 +627,11 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
         windowSeconds: config.data?.undo_window_seconds ?? DEFAULT_UNDO_WINDOW_SECONDS,
       })
     },
-    onError: (error, command) => toast.error(t.notSaved(rangeText(command.startsOn, command.endsOn)), { description: error.message }),
+    onError: (error, command) => {
+      const range = rangeText(command.startsOn, command.endsOn)
+      if (command.brush === 'leave' && error instanceof ApiError && error.status === 409) setRefusal({ member: command.member, range, reason: error.message })
+      else toast.error(t.notSaved(range), { description: error.message })
+    },
     onSettled: (_result, _error, command) => reload(command),
   })
   // Paints and Undo steps waiting to be saved are drawn over the list the
@@ -632,6 +647,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const shown = pending.flat().filter((command) => command.member === member).reduce(applyPaint, confirmed)
   const paintRange = (startsOn: string, endsOn: string, kind: Brush, reason: string | undefined) => {
     if (kind === 'leave') closeIntro()
+    setRefusal(null)
     setPaintedLeave(kind === 'leave' ? { member, startsOn, endsOn, note: reason } : null)
     paint.mutate({
       member,
@@ -678,6 +694,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
           <>
             {canActOnBehalf && (
               <Select
+                name="osoba"
                 aria-label={t.person}
                 value={target}
                 onChange={(event) => onTarget(event.target.value)}
@@ -740,6 +757,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
             duties={duties}
             brush={brush}
             today={today}
+            openFrom={openFrom}
             disabled={resolving || entries.isLoading}
             narrow={narrow}
             onStepMonth={onStepMonth}
@@ -764,11 +782,21 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               </div>
             </Popover>
           </span>
+          {/* Why the days that have passed are closed, or open for one brush only. */}
+          <div className="small muted">{canActOnBehalf ? t.past.coordinator : t.past.member}</div>
           {targetMember && (
             <div className="small muted">{t.onBehalfBefore} <b>{targetMember.display_name}</b> · {t.onBehalfAfter}</div>
           )}
           {canActOnBehalf && !onBehalf && !ownMember && team.data && (
             <div className="small muted">{t.notInRotation}</div>
+          )}
+          {refusal?.member === member && (
+            <Box tone="bad" role="alert" title={t.past.refused(refusal.range)}>{refusal.reason}</Box>
+          )}
+          {savedLeave && savedLeave.startsOn < today && (
+            <Box tone="sig" role="status" title={t.saved(rangeText(savedLeave.startsOn, savedLeave.endsOn), t.brushes.leave)}>
+              {targetMember ? t.past.shareFor : t.past.share}
+            </Box>
           )}
           {savedLeave && weekends.map(([saturday, sunday]) => {
             // One entry for the leave and its weekend, so it reads and is undone as one.

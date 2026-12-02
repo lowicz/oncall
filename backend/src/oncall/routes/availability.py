@@ -47,6 +47,8 @@ AVAILABILITY_ERROR_STATUSES = {
     errors.AvailabilityRangeReversed: status.HTTP_422_UNPROCESSABLE_CONTENT,
     errors.AvailabilityRangeTooLong: status.HTTP_422_UNPROCESSABLE_CONTENT,
     errors.AvailabilityInThePast: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    errors.PastLeaveTooOld: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    errors.LeaveOnServedDuty: status.HTTP_409_CONFLICT,
     errors.AvailabilityAlreadyExists: status.HTTP_409_CONFLICT,
     errors.AvailabilityOverlaps: status.HTTP_409_CONFLICT,
     errors.AvailabilityEntryNotFound: status.HTTP_404_NOT_FOUND,

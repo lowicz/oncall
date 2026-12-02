@@ -90,6 +90,9 @@ class CalendarAvailabilityResponse(BaseModel):
     entry_starts_on: date
     entry_ends_on: date
     note: str | None
+    #: A leave written after its first day: when, and by whom.
+    backfilled_on: date | None = None
+    backfilled_by: str | None = None
 
 
 class CalendarLeaveDutyResponse(BaseModel):
@@ -175,6 +178,8 @@ def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
                 entry_starts_on=item.entry_starts_on,
                 entry_ends_on=item.entry_ends_on,
                 note=item.entry.note,
+                backfilled_on=item.backfilled_on,
+                backfilled_by=item.backfilled_by,
             )
             for item in matrix.availability
         ],

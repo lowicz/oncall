@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
+from oncall.domain.clock import business_date
 from oncall.domain.roster import Duty
 from oncall.domain.team import Actor, RolePeriod
 from oncall.domain.vocabulary import (
@@ -89,6 +90,19 @@ class AvailabilityNote:
     starts_on: date
     ends_on: date
     note: str | None
+    created_at: datetime
+    #: Display name of the account that wrote the entry, while it exists.
+    created_by_name: str | None
+
+    @property
+    def backfilled_on(self) -> date | None:
+        """The day a leave was written, when it began before that day: it was
+        recorded after the fact. Read from the entry itself, which is kept
+        for ever, not from the audit trail."""
+        written_on = business_date(self.created_at)
+        if self.kind == AvailabilityKind.leave and written_on > self.starts_on:
+            return written_on
+        return None
 
 
 @dataclass(frozen=True)
@@ -127,6 +141,10 @@ class MemberAvailability:
     #: The whole entry, which may begin before the range or end after it.
     entry_starts_on: date
     entry_ends_on: date
+    #: The day a leave was written, when that is after its first day: it was
+    #: recorded after the fact, which the team is told, with who wrote it.
+    backfilled_on: date | None
+    backfilled_by: str | None
 
 
 @dataclass(frozen=True)

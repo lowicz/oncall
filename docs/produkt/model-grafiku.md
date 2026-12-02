@@ -60,6 +60,12 @@ mogę” to ograniczenie w dniu pracy, a urlop to dzień nieobecności, który
 zespół widzi w grafiku. Urlop to zawsze całe dni; aplikacja nie prowadzi
 akceptacji, limitów ani rodzajów urlopu.
 
+Dni, które minęły, są dla wpisów dostępności zamknięte. Jedyny wyjątek to
+urlop dopisany po fakcie: koordynator albo administrator może go wpisać
+dowolnej osobie i sobie, najwyżej 12 miesięcy wstecz, o ile osoba nie ma w
+tych dniach odbytego dyżuru. Zespół widzi przy takim urlopie, kto go dopisał
+i kiedy.
+
 Powód, a przy urlopie notatka, jest opcjonalny i prywatny: widzi go autor wpisu oraz koordynator i
 administrator. Koordynator i administrator mogą zgłosić dostępność w imieniu
 innej osoby; osoba dostaje o tym powiadomienie i może wpis usunąć.

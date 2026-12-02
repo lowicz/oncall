@@ -69,6 +69,14 @@ on the `PRIMARY`, `SECONDARY`, weekends and holidays lenses:
 - **acceptance criterion: 3 points** of deviation spread,
 - **optimisation target: 2 points**.
 
+“Unavailable” days and leave days lower a person's expected share in this
+window. A coordinator or an administrator can add a leave after the fact, at
+most 12 months back, that is within the window: such an entry changes the
+person's expected share in the fairness report and in the next generation. A
+day with a served duty of that person cannot be marked as leave, and the team
+sees the tag “added after the fact” on the entry, with its author and date
+(see [Leave added after the fact](../uzytkownik/dostepnosc.md#leave-added-after-the-fact)).
+
 The limit of 3 accounts for indivisible 2X weekend blocks. The `11–19` lens is
 subject to the criterion only with the “Independent of on-call” anchoring; with
 anchoring its distribution is only a tie-breaker in the objective.
