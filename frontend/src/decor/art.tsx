@@ -13,7 +13,7 @@ import './decor.css'
 function sequence(seed: number) {
   let state = seed
   return () => {
-    state = (state + 0x6d2b79f5) | 0
+    state = (state + 0x6d2b79f5) >>> 0
     let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
     mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
@@ -113,7 +113,7 @@ const STRIP_SNOW = flakes(34, 6, [2, 4.2], [4.5, 8])
 const BULBS = Array.from({ length: 24 }, (_, index) => index)
 /** One shallow scallop of wire per bulb, in a box as many units wide as
  *  there are bulbs and stretched to the strip's width. */
-const WIRE = `M0 1${BULBS.map((index) => `Q${index + 0.5} 15 ${index + 1} 1`).join('')}`
+const WIRE = ['M0 1', ...BULBS.map((index) => `Q${index + 0.5} 15 ${index + 1} 1`)].join('')
 
 export function StripDecor() {
   return (
@@ -130,27 +130,29 @@ export function StripDecor() {
 const NIGHT_STARS = stars(26, 9)
 const NIGHT_SNOW = flakes(30, 19, [2, 4.5], [8, 12])
 const TREE_STAR = 'M5 .6 6.12 3.76 9.47 3.85 6.81 5.89 7.76 9.1 5 7.2 2.24 9.1 3.19 5.89 .53 3.85 3.88 3.76Z'
-/** The tree, row by row, in the role marks of the schedule. */
-const TREE: AssignmentRole[][] = [
+const TREE_ROLES: AssignmentRole[][] = [
   ['primary'],
   ['secondary', 'primary'],
   ['late_shift', 'secondary', 'primary'],
   ['primary', 'late_shift', 'secondary', 'primary'],
   ['secondary', 'primary', 'secondary', 'late_shift', 'primary'],
 ]
+let lit = 0
+/** The tree, row by row, in the role marks of the schedule. Each light comes
+ *  on a moment after the one before it, top to bottom, and that moment names it. */
+const TREE = TREE_ROLES.map((row) => row.map((role) => ({ role, delay: `${(0.4 + 0.18 * lit++).toFixed(2)}s` })))
 
 /** `mark` draws one role mark of the schedule, the tree's only ornament. */
-export function LoginNight({ mark }: { mark: (role: AssignmentRole) => ReactNode }) {
-  let lit = 0
+export function LoginNight({ mark }: Readonly<{ mark: (role: AssignmentRole) => ReactNode }>) {
   return (
     <div className="fx fx-night" aria-hidden="true">
       <div className="fx-sky">{NIGHT_STARS}{NIGHT_SNOW}</div>
       <div className="fx-tree">
         <svg className="fx-tree-top" viewBox="0 0 10 10" focusable="false"><path d={TREE_STAR} /></svg>
-        {TREE.map((row, depth) => (
-          <div key={depth} className="fx-tree-row">
-            {row.map((role, index) => (
-              <span key={index} className="fx-tree-light" style={vars({ '--dl': `${(0.4 + 0.18 * lit++).toFixed(2)}s` })}>
+        {TREE.map((row) => (
+          <div key={row.length} className="fx-tree-row">
+            {row.map(({ role, delay }) => (
+              <span key={delay} className="fx-tree-light" style={vars({ '--dl': delay })}>
                 {mark(role)}
               </span>
             ))}
@@ -175,7 +177,7 @@ export function LoginCap() {
 
 /** `progress` is the bar's own 0-100; the sleigh keeps just ahead of it and
  *  stops at the end of the track. */
-export function ProgressRider({ progress }: { progress: number }) {
+export function ProgressRider({ progress }: Readonly<{ progress: number }>) {
   return (
     <div className="fx fx-ride" aria-hidden="true" style={vars({ '--p': String(progress) })}>
       <svg className="fx-rider" viewBox="0 0 46 24" focusable="false">

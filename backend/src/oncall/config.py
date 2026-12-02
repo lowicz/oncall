@@ -286,7 +286,7 @@ class Settings(BaseSettings):
         if not value.strip():
             return ""
         try:
-            if not re.fullmatch("[0-9]{2}-[0-9]{2}", value):
+            if not re.fullmatch(r"\d{2}-\d{2}", value, re.ASCII):
                 raise ValueError
             date.fromisoformat(f"2000-{value}")
         except ValueError:
