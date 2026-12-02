@@ -35,7 +35,7 @@ it possible to swap a single day without touching the rest of the week.
 | --- | --- |
 | **duty (on-call)** | the staffing of one role on one day |
 | **eligibility** | a person's entitlement to hold a given role over a given date range |
-| **availability** | a person's entry: “Unavailable”, “Prefer not”, “Willing” |
+| **availability** | a person's entry: “Unavailable”, “Leave”, “Prefer not”, “Willing” |
 | **draft** | the generator's result; binding on nobody |
 | **publication** | the moment from which the schedule is in force and visible to everyone |
 | **override** | a manual correction of one slot of a published schedule |

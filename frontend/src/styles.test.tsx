@@ -226,4 +226,42 @@ describe('shared interaction styles', () => {
     expect(getComputedStyle(outside).width).toBe('32px')
     delete document.documentElement.dataset.density
   })
+
+  it('closes leave with a strip wherever it is drawn and keeps both rings on a colliding today', () => {
+    loadRealStylesheet()
+    const { container } = render(
+      <>
+        <span className="am am-ur">U</span>
+        <button className="avail-day avail-day-ur">7</button>
+        <button className="avail-day avail-day-today avail-day-conflict">10</button>
+        <button className="avail-day avail-day-ur avail-day-today">2</button>
+        <table className="m"><tbody><tr>
+          <td className="lv"><button className="cell"><span className="am am-ur">U</span></button></td>
+          <td className="lv td"><button className="cell" /></td>
+          <td><button className="cell" /></td>
+        </tr></tbody></table>
+      </>,
+    )
+    const style = (selector: string) => getComputedStyle(container.querySelector(selector)!)
+    const gold = tokenColor('--ur')
+    const strip = `linear-gradient(${gold}, ${gold})`
+    const wash = tokenColor('--ur-wash')
+    // A mark and a calendar day: the letter in the leave colour on its fill, closed by 2 px of that colour.
+    for (const selector of ['.am-ur', '.avail-day-ur']) {
+      expect([style(selector).color, style(selector).backgroundImage, style(selector).backgroundSize]).toEqual([gold, `${strip}, none`, '100% 2px, auto'])
+    }
+    // The band in the matrix: the wash and the strip on the cell, square so the run joins, the letter unboxed.
+    const band = style('td.lv:not(.td) .cell')
+    expect([band.backgroundImage, band.backgroundSize, band.borderRadius]).toEqual([`${strip}, linear-gradient(${wash}, ${wash})`, '100% 2px, auto', '0px'])
+    expect(style('td.lv .am-ur').backgroundImage).toBe('none')
+    // Today's wash wins in its column: the strip alone crosses it.
+    expect(style('td.lv.td .cell').backgroundImage).toBe(strip)
+    expect(style('td:not(.lv) .cell').backgroundImage).toBe('none')
+    // Today's 2 px inset ring paints over the edge: the strip lies inside it, not under it.
+    expect(style('.avail-day-ur.avail-day-today').backgroundPosition).toBe('50% calc(100% - 2px), 0px 0px')
+    expect(style('.avail-day-today.avail-day-ur').boxShadow).toBe(`${tokenColor('--sig-line')} 0px 0px 0px 2px inset`)
+    // A day that is today and in collision keeps the today ring inside the collision ring.
+    expect(style('.avail-day-today.avail-day-conflict').boxShadow)
+      .toBe(`${tokenColor('--sig-line')} 0px 0px 0px 2px inset, ${tokenColor('--warn')} 0px 0px 0px 2px`)
+  })
 })

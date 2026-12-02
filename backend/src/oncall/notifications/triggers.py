@@ -57,6 +57,15 @@ def _inverse_undo_key(changes: Iterable[tuple[date, AssignmentRole, str, str]]) 
     )
 
 
+def _duty_conflict_key(
+    member_name: str, duties: Iterable[tuple[date, AssignmentRole]], *, leave: bool
+) -> str:
+    """A stable identity for one collision: whose entry, of which kind, on which duties."""
+    canonical = sorted((day.isoformat(), role.value) for day, role in duties)
+    news = f"oncall:availability-duty:{member_name}:{leave}:{canonical!r}"
+    return uuid.uuid5(uuid.NAMESPACE_URL, news).hex
+
+
 def _swap_undo_key(swap_id: uuid.UUID) -> str:
     """The request's mail to the replacement, which a withdrawal in time cancels."""
     return f"swap-requested:{swap_id}"
@@ -607,6 +616,7 @@ async def notify_availability_duty_conflict(
     *,
     member_name: str,
     duties: list[tuple[date, AssignmentRole]],
+    leave: bool = False,
     undo_id: uuid.UUID | None = None,
 ) -> None:
     settings = get_settings()
@@ -624,8 +634,10 @@ async def notify_availability_duty_conflict(
         member_name=member_name,
         duties=duties,
         app=Brand.from_settings(settings),
+        leave=leave,
     )
     first_day = min(day for day, _ in duties)
+    key = _duty_conflict_key(member_name, duties, leave=leave)
     for coordinator in coordinators:
         await enqueue_notification(
             db,
@@ -639,7 +651,7 @@ async def notify_availability_duty_conflict(
                     **held,
                 },
             ),
-            dedup_key=f"availability-duty:{member_name}:{first_day}:{coordinator.id}",
+            dedup_key=f"availability-duty:{key}:{coordinator.id}",
             send_after=send_after,
         )
 
@@ -653,6 +665,7 @@ async def notify_availability_created_on_behalf(
     starts_on: date,
     ends_on: date,
     note: str | None,
+    leave: bool = False,
     undo_id: uuid.UUID | None = None,
 ) -> None:
     """Tell the member that a coordinator filed availability in their name."""
@@ -670,6 +683,7 @@ async def notify_availability_created_on_behalf(
             ends_on=ends_on,
             note=note,
             app=Brand.from_settings(settings),
+            leave=leave,
         ),
         context={
             "event": "availability_created_on_behalf",

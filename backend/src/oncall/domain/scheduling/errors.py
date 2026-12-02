@@ -158,7 +158,7 @@ class SamePersonOnBothOnCallRoles(ScheduleConflict):
 
 
 class UnavailablePeopleInSchedule(ScheduleConflict):
-    """People with a hard `unavailable` entry hold duties in the schedule."""
+    """People with an entry that blocks duty hold duties in the schedule."""
 
     reason = "UNAVAILABLE"
 

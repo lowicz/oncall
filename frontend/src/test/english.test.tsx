@@ -9,6 +9,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { api } from '../api'
 import { renderScreen } from './render'
 import { Login } from '../screens/Login'
+import { AvailabilityMark } from '../ui'
 import { DEFAULT_LANGUAGE, applyLanguage, messages, setLanguage } from '../i18n'
 
 const en = messages('en')
@@ -46,6 +47,13 @@ describe('the English interface', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(en.auth.sso.errors.no_account.title)
     expect(screen.queryByText(pl.auth.sso.button)).not.toBeInTheDocument()
     expect(en.auth.sso.button).not.toBe(pl.auth.sso.button)
+  })
+
+  it('marks each kind of availability with its own letter, none of them a role letter', () => {
+    setLanguage('en')
+    renderScreen(<>{(['unavailable', 'leave', 'prefer_not', 'prefer'] as const).map((kind) => <AvailabilityMark key={kind} kind={kind} />)}</>)
+
+    expect(['Unavailable', 'Leave', 'Prefer not', 'Willing'].map((name) => screen.getByTitle(name).textContent)).toEqual(['N', 'L', 'W', 'C'])
   })
 
   it('switches back to Polish from the language control, live', () => {

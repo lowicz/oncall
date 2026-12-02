@@ -15,6 +15,7 @@ from oncall.domain.availability.models import (
 )
 from oncall.domain.roster import Duty
 from oncall.domain.team import Member
+from oncall.domain.vocabulary import AvailabilityKind
 from oncall.infrastructure.sqlalchemy.access_models import User
 from oncall.infrastructure.sqlalchemy.availability_model import (
     Availability,
@@ -144,6 +145,8 @@ class SqlAlchemyAvailability:
     ) -> None:
         actor = self._actor
         label = KIND_LABELS[entry.kind]
+        # The mails about a leave say "urlop" in their subject, not only inside.
+        leave = entry.kind == AvailabilityKind.leave
         record_audit(
             self._session,
             actor=actor,
@@ -166,6 +169,7 @@ class SqlAlchemyAvailability:
                 self._session,
                 member_name=member.display_name,
                 duties=[(duty.service_date, duty.role) for duty in duty_conflicts],
+                leave=leave,
                 undo_id=undo_id,
             )
         if on_behalf:
@@ -177,6 +181,7 @@ class SqlAlchemyAvailability:
                 starts_on=entry.starts_on,
                 ends_on=entry.ends_on,
                 note=entry.note,
+                leave=leave,
                 undo_id=undo_id,
             )
 

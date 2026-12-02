@@ -39,12 +39,13 @@ class SolverMember:
         )
 
     def preference(self, day: date) -> AvailabilityKind | None:
+        """The day's strongest entry as the solver reads it. Leave keeps a
+        person off duty exactly as `unavailable` does, so both are reported
+        as `unavailable` and the model holds one hard rule."""
         matches = [item.kind for item in self.preferences if item.contains(day)]
-        for kind in (
-            AvailabilityKind.unavailable,
-            AvailabilityKind.prefer_not,
-            AvailabilityKind.prefer,
-        ):
+        if any(kind.blocks_duty for kind in matches):
+            return AvailabilityKind.unavailable
+        for kind in (AvailabilityKind.prefer_not, AvailabilityKind.prefer):
             if kind in matches:
                 return kind
         return None

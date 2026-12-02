@@ -64,20 +64,21 @@ class Member:
         )
 
     def is_unavailable(self, day: date) -> bool:
+        """Whether an entry keeps the person off duty that day: `unavailable` or `leave`."""
         return any(
-            item.kind == AvailabilityKind.unavailable and item.starts_on <= day <= item.ends_on
+            item.kind.blocks_duty and item.starts_on <= day <= item.ends_on
             for item in self.availability
         )
 
     def soft_preference(self, day: date) -> AvailabilityKind | None:
-        """`prefer_not` / `prefer` for that day. Hard `unavailable` is never
-        returned: nobody unavailable is offered as a replacement at all."""
+        """`prefer_not` / `prefer` for that day. An entry that blocks duty is
+        never returned: nobody unavailable or on leave is offered as a
+        replacement at all."""
         return next(
             (
                 item.kind
                 for item in self.availability
-                if item.starts_on <= day <= item.ends_on
-                and item.kind != AvailabilityKind.unavailable
+                if item.starts_on <= day <= item.ends_on and not item.kind.blocks_duty
             ),
             None,
         )

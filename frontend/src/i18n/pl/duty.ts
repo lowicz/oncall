@@ -16,6 +16,9 @@ export const duty = {
     holiday: (name: string) => `święto · ${name}`,
     dayOff: 'dzień wolny · 2X',
     offline: 'brak połączenia',
+    /** The holder has a leave entry today and nobody took the duty over; the duty card says the same. */
+    onLeave: 'na urlopie',
+    uncovered: 'bez zastępstwa',
   },
   /** One role's duty as a card on a phone: who, until when, how to reach them, who is next. */
   card: {

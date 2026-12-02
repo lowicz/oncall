@@ -15,9 +15,10 @@ from oncall.domain.calendar.models import (
     NewCalendarEvent,
 )
 from oncall.domain.team import RolePeriod
-from oncall.domain.vocabulary import AssignmentRole, ScheduleStatus, SwapStatus
+from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind, ScheduleStatus, SwapStatus
 from oncall.fairness_data import latest_publish_end
 from oncall.infrastructure.sqlalchemy.access_models import User
+from oncall.infrastructure.sqlalchemy.availability_model import Availability
 from oncall.infrastructure.sqlalchemy.calendar_model import CalendarEvent as CalendarEventRow
 from oncall.infrastructure.sqlalchemy.scheduling_models import Schedule
 from oncall.infrastructure.sqlalchemy.swap_models import SwapRequest, SwapRequestSlot
@@ -149,6 +150,17 @@ class SqlAlchemyCalendarRoster:
             )
             for row in rows.unique()
         ]
+
+    async def on_leave(self, member_ids: Iterable[uuid.UUID], day: date) -> set[uuid.UUID]:
+        rows = await self._session.scalars(
+            select(Availability.member_id).where(
+                Availability.member_id.in_(set(member_ids)),
+                Availability.kind == AvailabilityKind.leave,
+                Availability.starts_on <= day,
+                Availability.ends_on >= day,
+            )
+        )
+        return set(rows)
 
     async def has_any_members(self) -> bool:
         return (await self._session.scalar(select(TeamMember.id).limit(1))) is not None

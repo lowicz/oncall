@@ -32,7 +32,6 @@ from oncall.domain.clock import business_today
 from oncall.domain.errors import NotATeamMember
 from oncall.domain.ports import TeamDirectory
 from oncall.domain.team import Actor, Member
-from oncall.domain.vocabulary import AvailabilityKind
 from oncall.i18n import translate
 
 
@@ -99,7 +98,7 @@ async def declare_availability(
     )
     await ports.ledger.record(new_entry)
     duty_conflicts = []
-    if declaration.kind == AvailabilityKind.unavailable:
+    if declaration.kind.blocks_duty:
         duties = await ports.roster.duties_in_force(declaration.starts_on, declaration.ends_on)
         duty_conflicts = [
             duty for duty in duties.values() if duty.held_by(member.id, member.display_name)

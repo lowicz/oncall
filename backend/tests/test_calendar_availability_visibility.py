@@ -5,7 +5,7 @@ the author's and the coordinators'. Viewers see no availability, and seeing a
 colleague's entry gives a member no way to change it.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,3 +77,35 @@ async def test_seeing_a_colleagues_availability_does_not_let_a_member_change_it(
     beata = f"/api/v1/availability/members/{ids['Beata']}"
     assert (await client.post(beata, json=entry)).status_code == 403
     assert (await client.put(f"{beata}/range", json=entry)).status_code == 403
+
+
+async def test_an_entry_past_the_range_is_cut_to_it_and_keeps_its_whole_dates(client, db) -> None:
+    """Leave of 7 - 18 December read from a 10 - 16 December window."""
+    member = await create_member(db, await create_user(db, "anna"), display_name="Anna")
+    db.add(
+        Availability(
+            member_id=member.id,
+            kind=AvailabilityKind.leave,
+            starts_on=date(2026, 12, 7),
+            ends_on=date(2026, 12, 18),
+        )
+    )
+    await db.commit()
+    await login(client, "anna")
+
+    response = await client.get(
+        "/api/v1/calendar", params={"starts_on": "2026-12-10", "ends_on": "2026-12-16"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["availability"] == [
+        {
+            "member_id": str(member.id),
+            "kind": "leave",
+            "starts_on": "2026-12-10",
+            "ends_on": "2026-12-16",
+            "entry_starts_on": "2026-12-07",
+            "entry_ends_on": "2026-12-18",
+            "note": None,
+        }
+    ]

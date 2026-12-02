@@ -80,7 +80,7 @@ Reguły twarde są sprzeczne z obsadą. Ekran podaje konkretne konflikty. Typowe
 przyczyny:
 
 - za mało osób eligible do roli w danym dniu,
-- nakładające się wpisy „nie mogę”,
+- nakładające się wpisy „nie mogę” i urlopy,
 - blok weekendowy, którego nikt nie może objąć w całości,
 - `11–19` wymagane od osoby bez eligibility przy twardym powiązaniu.
 

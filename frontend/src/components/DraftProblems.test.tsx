@@ -86,11 +86,11 @@ describe('DraftProblems', () => {
     const anna = within(table).getByRole('rowheader', { name: 'Anna Kowalska' })
     expect(anna).toHaveAttribute('rowspan', '2')
     expect(within(table).getByRole('rowheader', { name: 'Cały szkic' })).toHaveAttribute('rowspan', '3')
-    expect(within(table).getAllByText('Dyżur w dniu „nie mogę”')).toHaveLength(2)
+    expect(within(table).getAllByText('Dyżur w dniu „nie mogę” lub urlopu')).toHaveLength(2)
     expect(within(table).getByText('Limit czasu solvera').parentElement).toHaveTextContent('miękka')
     expect(within(table).getAllByText('twarda · blokuje publikację')).toHaveLength(2)
     expect(within(table).getByText('Przerwa między dyżurami krótsza niż 24 h').parentElement).toHaveTextContent('twarda · wymaga zgody przy publikacji')
-    expect(within(table).getByText('Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę”): 3 naruszenia.', { exact: false })).toBeInTheDocument()
+    expect(within(table).getByText('Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę” i urlop): 3 naruszenia.', { exact: false })).toBeInTheDocument()
     expect(within(table).getByRole('link', { name: 'Pełna lista reguł w dokumentacji' })).toHaveAttribute('href', '/docs/produkt/generator.html')
 
     fireEvent.click(within(table).getAllByRole('button', { name: 'Popraw' })[1])
@@ -137,12 +137,12 @@ describe('DraftProblems', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     const cards = within(screen.getByRole('list', { name: 'Problemy szkicu' })).getAllByRole('listitem')
     expect(cards).toHaveLength(5)
-    expect(cards[1]).toHaveTextContent('Dyżur w dniu „nie mogę”Anna Kowalskapt 18 wrz · SECONDARY')
+    expect(cards[1]).toHaveTextContent('Dyżur w dniu „nie mogę” lub urlopuAnna Kowalskapt 18 wrz · SECONDARY')
     expect(cards[4]).toHaveTextContent('Szkic nieaktualnyCały szkic')
     expect(within(cards[4]).queryByRole('button')).not.toBeInTheDocument()
     fireEvent.click(within(cards[1]).getByRole('button', { name: 'Popraw' }))
     expect(onFocus).toHaveBeenCalledWith({ service_date: '2026-09-18', assignee_name: 'Anna Kowalska', role: 'secondary' })
-    expect(screen.getByText('Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę”): 3 naruszenia.', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę” i urlop): 3 naruszenia.', { exact: false })).toBeInTheDocument()
   })
 
   it('groups the blocking problems by rule and only shows the day of a read-only draft', () => {
@@ -150,7 +150,7 @@ describe('DraftProblems', () => {
 
     const table = screen.getByRole('table', { name: 'Problemy szkicu' })
     expect(within(table).getByRole('columnheader', { name: 'Kogo · kiedy' })).toBeInTheDocument()
-    expect(within(table).getByRole('rowheader', { name: 'Dyżur w dniu „nie mogę”' })).toHaveAttribute('rowspan', '2')
+    expect(within(table).getByRole('rowheader', { name: 'Dyżur w dniu „nie mogę” lub urlopu' })).toHaveAttribute('rowspan', '2')
     expect(within(table).getByRole('rowheader', { name: 'Złamana reguła twarda' })).toBeInTheDocument()
     expect(within(table).queryByText('Szkic nieaktualny')).not.toBeInTheDocument()
     expect(within(table).getByText('czw 17 wrz · PRIMARY')).toBeInTheDocument()

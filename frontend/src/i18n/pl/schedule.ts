@@ -1,3 +1,4 @@
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralFormPl, pluralPl } from '../../lib/plural'
 
 /**
@@ -46,6 +47,7 @@ export const schedule = {
     unstaffedDay: 'dzień bez obsady',
     weekendHoliday: 'weekend / święto (2X)',
     event: 'wydarzenie (kropka w komórce)',
+    leaveBand: 'Pasmo w wierszu osoby: urlop',
     keys: 'Klawisze',
     keysText: 'Strzałki przechodzą po siatce, PageUp i PageDown przeskakują o tydzień.',
   },
@@ -57,6 +59,8 @@ export const schedule = {
     missing: (roles: string) => `brak: ${roles}`,
     outsidePublication: 'poza publikacją',
     yourAvailability: (kind: string) => `Twoja dostępność: ${kind}`,
+    /** The colleagues on leave that day, so the phone says what the band says in the matrix. */
+    onLeave: (names: string) => `Na urlopie: ${names}`,
   },
   /** The clock window of an on-call duty on a day off; the other windows are times. */
   allDay: 'całodobowo',
@@ -94,7 +98,13 @@ export const schedule = {
     outsideNotPublished: 'Koordynator jeszcze nie opublikował tego okresu',
     outsideDays: (count: number) => pluralPl(count, ['dzień poza opublikowanym grafikiem', 'dni poza opublikowanym grafikiem', 'dni poza opublikowanym grafikiem']),
     showFirstConflict: 'Pokaż pierwszy taki dzień',
-    conflictPeople: (count: number) => count === 1 ? '1 osoba z dyżurem w dniu niedostępności' : `${count} osób z dyżurem w dniu niedostępności`,
+    /** Duties held on a day their holder cannot take one, counted as duties:
+     *  during a leave, on "nie mogę" days, or both in the range. */
+    conflictDuties: (entry: CollidingEntries, count: number) => {
+      const duties = pluralPl(count, ['dyżur', 'dyżury', 'dyżurów'])
+      if (entry === 'leave') return count === 1 ? `${duties} osoby na urlopie` : `${duties} osób na urlopie`
+      return entry === 'both' ? `${duties} mimo „nie mogę” lub urlopu` : `${duties} mimo „nie mogę”`
+    },
     fullCoverage: 'Pełna obsada w całym zakresie',
   },
   loading: 'Wczytywanie grafiku…',
@@ -117,6 +127,8 @@ export const schedule = {
     /** The row a link asked for: the highlight said in words, not only in colour. */
     highlighted: 'podświetlona',
     dutiesInRange: (count: number) => `${count} dyżurów w zakresie`,
+    /** Said in a cell's name beside a duty held on a "nie mogę" or a leave day. */
+    collision: 'kolizja',
   },
   inspector: {
     outsidePublication: 'poza publikacją',
@@ -137,9 +149,18 @@ export const schedule = {
       reported: (date: string, kind: string) => `Zgłoszenie na ${date}: „${kind}”.`,
       notReported: (date: string) => `Bez zgłoszenia na ${date}.`,
     },
-    collision: (name: string, role: string, date: string, kind: string) => `Kolizja: ${name} ma ${role} ${date} mimo zgłoszenia „${kind}”`,
-    collisionNote: (note: string) => `Powód: „${note}”.`,
-    changePerson: 'Zmień osobę…',
+    /** One frame per person and day: every role held despite the entry. */
+    collision: (name: string, roles: string, date: string, kind: string) => `Kolizja: ${name} ma ${roles} ${date} mimo zgłoszenia „${kind}”`,
+    collisionLeave: (name: string, roles: string, range: string) => `Kolizja: ${name} ma ${roles} mimo urlopu (${range})`,
+    collisionNote: (leave: boolean, note: string) => `${leave ? 'Notatka' : 'Powód'}: „${note}”.`,
+    /** Where this day stands among the colliding days of the same entry. */
+    collisionPosition: (leave: boolean, index: number, total: number) => `Kolizja ${index} z ${total} w tym ${leave ? 'urlopie' : 'wpisie'}.`,
+    changePersonFor: (roles: string) => `Zmień osobę na ${roles}…`,
+    nextCollision: (day: string) => `Następna: ${day}`,
+    /** The last colliding duty of an entry has just been handed over. */
+    allCovered: (leave: boolean, range: string) => (leave
+      ? `Wszystkie dyżury z urlopu ${range} mają zastępstwo.`
+      : `Wszystkie dyżury z wpisu „nie mogę” ${range} mają zastępstwo.`),
     noFullCoverage: 'Brak pełnej obsady',
     unstaffedRoles: (roles: string) => `Nieobsadzone: ${roles}.`,
     dayStaffing: 'Obsada dnia',

@@ -149,7 +149,7 @@ function preventToggle(event: MouseEvent) {
 export interface SegmentOption<T extends string> extends RadioNavigationOption<T> {
   label: ReactNode
   /** Colour of the label, for the availability brush. */
-  tone?: 'na' | 'wn' | 'ch'
+  tone?: 'na' | 'ur' | 'wn' | 'ch'
   /** The option's name when its label carries more than words, a count badge. */
   ariaLabel?: string
 }

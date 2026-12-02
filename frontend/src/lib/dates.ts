@@ -1,5 +1,5 @@
 import { LANGUAGES } from '../i18n/language'
-import { messages } from '../i18n/messages'
+import { locale, messages } from '../i18n/messages'
 
 /** The calendar day in Warsaw, today's or that of a given moment. */
 export function warsawDate(at: string | Date = new Date()) {
@@ -184,6 +184,14 @@ export function formatRange(startsOn: string, endsOn: string) {
     return `${start.getUTCDate()} – ${end.getUTCDate()} ${monthsShort()[end.getUTCMonth()]}`
   }
   return `${formatShortDate(startsOn)} – ${formatShortDate(endsOn)}`
+}
+
+/** "7, 10 i 11 gru" - several days in running text; each with its month when they span more than one. */
+export function formatDayList(dates: string[]) {
+  const list = new Intl.ListFormat(locale(), { type: 'conjunction' })
+  return dates.every((date) => date.slice(0, 7) === dates[0].slice(0, 7))
+    ? `${list.format(dates.map((date) => String(Number(date.slice(8)))))} ${monthsShort()[Number(dates[0].slice(5, 7)) - 1]}`
+    : list.format(dates.map(formatShortDate))
 }
 
 /** Calendar days from one date to another: 0 for the same day, negative backwards. */

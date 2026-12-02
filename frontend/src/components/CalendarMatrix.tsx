@@ -3,18 +3,23 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { AssignmentRole, CalendarData, CalendarEventRef, UserRole, api } from '../api'
 import { availabilityLabels, cellLabel, roleLabels } from '../lib/labels'
 import { coverageWindowText } from '../lib/coverage'
-import { eventDates, formatDate, formatDay, formatShortDate, formatWeekday, fourWeekRangeEnd, warsawDate } from '../lib/dates'
+import { eventDates, formatDate, formatDay, formatDayShort, formatRange, formatShortDate, formatWeekday, fourWeekRangeEnd, warsawDate } from '../lib/dates'
 import {
   LateShiftLink,
   availabilityByDay,
   availabilityDutyConflicts,
+  blocksDuty,
+  correctionRoles,
   coverageGaps,
   assignmentsByCell,
+  groupByKey,
   hasDutyInRange,
+  isWhole,
   memberGroup,
   memberGroupLabels,
   monthGroups,
   orderMembers,
+  slotOf,
   startsWeek,
 } from '../lib/calendar'
 import { locale, messages, useMessages } from '../i18n'
@@ -38,6 +43,7 @@ import {
   Skeleton,
   Tag,
   cx,
+  useToast,
 } from '../ui'
 
 export type MatrixZoom = '2' | '4' | '8'
@@ -128,6 +134,7 @@ export function CalendarMatrix({
   const [selectedRole, setSelectedRole] = useState<AssignmentRole>('primary')
   const [eventDialogOpen, setEventDialogOpen] = useState(false)
   const undoable = useUndoable()
+  const toast = useToast()
 
   const roleSwap = useRoleSwap({
     data: calendar.data,
@@ -200,10 +207,28 @@ export function CalendarMatrix({
 
   const gaps = useMemo(() => (data ? coverageGaps(data) : []), [data])
   const dutyConflicts = useMemo(() => (data ? availabilityDutyConflicts(data) : []), [data])
-  const dutyConflictPeople = useMemo(
-    () => new Set(dutyConflicts.map((item) => item.member_id)).size,
-    [dutyConflicts],
-  )
+  // An entry whose last colliding duty has just found another holder is said
+  // once, so the coordinator knows that leave is done with. Silent when the
+  // entry no longer covers those days, a duty is left unstaffed, or the range
+  // does not hold the whole entry and so cannot know its other duties.
+  const seenConflicts = useRef(dutyConflicts)
+  useEffect(() => {
+    const before = seenConflicts.current
+    seenConflicts.current = dutyConflicts
+    if (!data || !canCoordinate) return
+    for (const items of groupByKey(before, (item) => `${item.member_id}|${item.entry_starts_on}`).values()) {
+      const [{ member_id, kind }] = items
+      const covers = (entry: CalendarData['availability'][number], date: string) => entry.starts_on <= date && date <= entry.ends_on
+      const kept = data.availability.find((entry) => entry.member_id === member_id && entry.kind === kind && isWhole(entry)
+        && items.every((item) => covers(entry, item.service_date)))
+      const handedOver = kept
+        && items.every((item) => slotOf(data, item.service_date, item.role))
+        && !dutyConflicts.some((item) => item.member_id === member_id && covers(kept, item.service_date))
+      if (handedOver) toast.success(t.inspector.allCovered(kind === 'leave', formatRange(kept.entry_starts_on, kept.entry_ends_on)))
+    }
+    // Runs when the conflicts change; the rest is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dutyConflicts])
   const gapDates = useMemo(() => new Set(gaps.map((gap) => gap.service_date)), [gaps])
   const dayByDate = useMemo(() => new Map((data?.days ?? []).map((day) => [day.service_date, day])), [data])
   // What the cells and the inspector read, looked up instead of searched for
@@ -287,13 +312,33 @@ export function CalendarMatrix({
       }))
       .sort((a, b) => a.display_name.localeCompare(b.display_name, locale()))
   }, [data, selected, t])
-  // The people on duty that day despite reporting they cannot be, as one
-  // frame each above the role rows rather than a sum left to the reader.
+  // The people on duty that day despite an entry that blocks it, as one frame
+  // per person above the role rows: the roles they hold, where the day stands
+  // among the colliding days of the same entry, and the next of those days.
   const dayConflicts = selected && canCoordinate
     ? dutyConflicts.filter((item) => item.service_date === selected.day.service_date)
     : []
-  const conflictText = (item: (typeof dutyConflicts)[number]) =>
-    t.inspector.collision(item.display_name, roleLabels()[item.role], formatShortDate(item.service_date), availabilityLabels().unavailable)
+  const roleList = (roles: AssignmentRole[]) => t.staffChange.roleList(roles.map((item) => roleLabels()[item]))
+  const dayFrames = [...groupByKey(dayConflicts, (item) => item.member_id).values()].map((items) => {
+    const [first] = items
+    const days = [...new Set(dutyConflicts
+      .filter((item) => item.member_id === first.member_id && item.entry_starts_on === first.entry_starts_on)
+      .map((item) => item.service_date))].sort((a, b) => a.localeCompare(b))
+    const index = days.indexOf(first.service_date)
+    const roles = ROLES.filter((item) => items.some((conflict) => conflict.role === item))
+    return {
+      ...first,
+      roles,
+      position: index + 1,
+      total: days.length,
+      next: dayByDate.get(days[index + 1]),
+      title: first.kind === 'leave'
+        ? t.inspector.collisionLeave(first.display_name, roleList(roles), formatRange(first.entry_starts_on, first.entry_ends_on))
+        : t.inspector.collision(first.display_name, roleList(roles), formatShortDate(first.service_date), availabilityLabels().unavailable),
+    }
+  })
+  /** The roles the change form opens on from a frame: 11–19 goes along where the policy carries it. */
+  const movedFrom = ([first]: AssignmentRole[]) => (first === 'late_shift' ? [first] : correctionRoles(first, null, staffChange.link).roles)
   const openStaffChange = (nextRole: AssignmentRole) => {
     roleSwap.close()
     setSelectedRole(nextRole)
@@ -334,7 +379,7 @@ export function CalendarMatrix({
           )}
           {canCoordinate && dutyConflicts.length > 0 && (
             <Chip tone="bad" onClick={() => jumpToDate(data.days, dutyConflicts[0].service_date)} title={t.risks.showFirstConflict}>
-              {t.risks.conflictPeople(dutyConflictPeople)}
+              {t.risks.conflictDuties(dutyConflicts.every((item) => item.kind === dutyConflicts[0].kind) ? dutyConflicts[0].kind : 'both', dutyConflicts.length)}
             </Chip>
           )}
           {gaps.length === 0 && (!canCoordinate || dutyConflicts.length === 0) && (
@@ -451,10 +496,12 @@ export function CalendarMatrix({
                         const assignments = cellAssignments.get(`${day.service_date}|${member.display_name}`) ?? []
                         const availability = cellAvailability.get(`${member.id}|${day.service_date}`)
                         const isSelected = selected?.day.service_date === day.service_date && selected.member?.id === member.id
+                        // A duty on a day the person cannot take one is said, not only shown.
+                        const collision = blocksDuty(availability?.kind) ? t.grid.collision : ''
                         return (
                           <td
                             key={day.service_date}
-                            className={cx(day.is_day_off && 'we', startsWeek(day) && 'wk', day.service_date === today && 'td')}
+                            className={cx(day.is_day_off && 'we', startsWeek(day) && 'wk', day.service_date === today && 'td', availability?.kind === 'leave' && 'lv')}
                           >
                             <button
                               type="button"
@@ -468,7 +515,7 @@ export function CalendarMatrix({
                                 day,
                                 assignments.map((assignment) => ({
                                   role: assignment.role,
-                                  note: assignment.change_kind ? t.changes[assignment.change_kind] : undefined,
+                                  note: [assignment.change_kind ? t.changes[assignment.change_kind] : '', collision].filter(Boolean).join(' '),
                                 })),
                                 availability?.kind,
                               )}
@@ -517,7 +564,8 @@ export function CalendarMatrix({
               <>
                 <Button onClick={() => setEventDialogOpen(true)}>{t.inspector.event}</Button>
                 <span className="sp" />
-                <Button variant="primary" onClick={() => openStaffChange(selectedRole)}>{t.inspector.changeStaffing}</Button>
+                {/* A collision frame carries the day's one primary action. */}
+                <Button variant={dayFrames.length > 0 ? 'default' : 'primary'} onClick={() => openStaffChange(selectedRole)}>{t.inspector.changeStaffing}</Button>
               </>
             )}
             {!canCoordinate && selected && ownRole && role !== 'viewer' && (
@@ -548,12 +596,18 @@ export function CalendarMatrix({
                 {t.inspector.unstaffedRoles(selectedGap.missing.map((item) => roleLabels()[item]).join(', '))}
               </Box>
             )}
-            {!staffChange.open && dayConflicts.map((item) => (
-              <Box key={`${item.member_id}-${item.role}`} tone="warn" title={conflictText(item)}>
-                {item.note && `${t.inspector.collisionNote(item.note)} `}
+            {!staffChange.open && dayFrames.map(({ next, ...frame }) => (
+              <Box key={frame.member_id} tone="warn" role="status" title={frame.title}>
+                {frame.note && `${t.inspector.collisionNote(frame.kind === 'leave', frame.note)} `}
+                {frame.whole && frame.total > 1 && t.inspector.collisionPosition(frame.kind === 'leave', frame.position, frame.total)}
                 {selectedDayPublished && (
-                  <div className="box-next">
-                    <Button size="sm" onClick={() => openStaffChange(item.role)}>{t.inspector.changePerson}</Button>
+                  <div className="box-next row">
+                    <Button size="sm" variant="primary" onClick={() => openStaffChange(frame.roles[0])}>{t.inspector.changePersonFor(roleList(movedFrom(frame.roles)))}</Button>
+                    {next && (
+                      <button type="button" className="link-btn" onClick={() => openDay(next, undefined, 'primary')}>
+                        {t.inspector.nextCollision(formatDayShort(next.service_date))}
+                      </button>
+                    )}
                   </div>
                 )}
               </Box>
@@ -561,7 +615,7 @@ export function CalendarMatrix({
             <div className="roles" role="group" aria-label={t.inspector.dayStaffing}>
               {ROLES.map((item) => {
                 const slot = slots.get(`${selected.day.service_date}|${item}`)
-                const conflict = dayConflicts.find((entry) => entry.role === item)
+                const conflict = dayFrames.find((frame) => frame.roles.includes(item))
                 const notApplicable = item === 'late_shift' && selected.day.is_day_off
                 const missing = !slot && !notApplicable && selectedGap?.missing.includes(item)
                 const body = (
@@ -578,7 +632,7 @@ export function CalendarMatrix({
                         <small>{coverageWindowText(selected.day, item)}{slot?.change_kind && ` · ${t.changes[slot.change_kind]}`}</small>
                       )}
                     </span>
-                    {conflict && <span className="sr-only">{conflictText(conflict)}</span>}
+                    {conflict && <span className="sr-only">{conflict.title}</span>}
                   </>
                 )
                 let lit = selectedRole === item
@@ -597,7 +651,7 @@ export function CalendarMatrix({
                         aria-label={[
                           slot ? t.inspector.changeRole(roleLabels()[item], slot.assignee_name) : t.inspector.staffRole(roleLabels()[item]),
                           item === 'late_shift' && staffChange.link && lateTag(staffChange.link),
-                          conflict && conflictText(conflict),
+                          conflict?.title,
                         ].filter(Boolean).join('. ')}
                       >
                         {body}
@@ -633,7 +687,8 @@ export function CalendarMatrix({
                 {dayAvailability.map((item) => (
                   <div key={`${item.member_id}-${item.starts_on}`} className="avail-row">
                     <AvailabilityMark kind={item.kind} />
-                    <span>{item.display_name}: {availabilityLabels()[item.kind]}{item.note ? ` - ${item.note}` : ''}</span>
+                    {/* A leave is read with its whole range: the day alone does not say when the person is back. */}
+                    <span>{item.display_name}: {availabilityLabels()[item.kind]}{item.kind === 'leave' ? ` (${formatRange(item.entry_starts_on, item.entry_ends_on)})` : ''}{item.note ? ` - ${item.note}` : ''}</span>
                   </div>
                 ))}
               </div>

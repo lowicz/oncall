@@ -1322,7 +1322,7 @@ describe('SwapPanel composing', () => {
 
     const labels = within(slot).getAllByRole('option').map((item) => item.textContent)
     expect(labels[0]).toBe('Wybierz dyżur')
-    expect(labels[1]).toMatch(/^niedz 20 wrz · SECONDARY .* · kolizja: nie mogę$/)
+    expect(labels[1]).toMatch(/^niedz 20 wrz · SECONDARY .* · kolizja: nie mogę lub urlop$/)
     expect(labels[2]).toMatch(/^pon 14 wrz · PRIMARY /)
     expect(labels[2]).not.toMatch(/kolizja/)
     expect(labels[3]).toMatch(/^śr 16 wrz · PRIMARY /)

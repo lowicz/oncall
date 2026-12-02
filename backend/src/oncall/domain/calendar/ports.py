@@ -61,6 +61,10 @@ class CalendarRoster(Protocol):
         """Every member, with their account's contact details."""
         ...
 
+    async def on_leave(self, member_ids: Iterable[uuid.UUID], day: date) -> set[uuid.UUID]:
+        """Which of these members have a leave entry covering the day."""
+        ...
+
 
 @dataclass(frozen=True)
 class CalendarPorts:

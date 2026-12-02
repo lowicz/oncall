@@ -118,6 +118,9 @@ export interface CurrentDuty {
   is_override: boolean
   next_assignee_name: string | null
   next_service_date: string | null
+  /** The holder has a leave entry today and still holds the duty. Never
+   *  true for a viewer or a share link, who see no availability. */
+  on_leave?: boolean
 }
 
 export interface PublishedSchedule {
@@ -158,7 +161,7 @@ export type SwapScope = 'whole' | 'single'
 export interface SwapOption {
   member_id: string
   display_name: string
-  /** Soft preference reported for that day; hard 'unavailable' never appears. */
+  /** Soft preference reported for that day; an entry that blocks duty never appears. */
   availability: AvailabilityKind | null
   /** Already holds some role that day. */
   on_duty_that_day: boolean
@@ -214,7 +217,7 @@ export interface SwapRequest {
   rule_violations?: RuleViolation[]
 }
 
-export type AvailabilityKind = 'unavailable' | 'prefer_not' | 'prefer'
+export type AvailabilityKind = 'unavailable' | 'leave' | 'prefer_not' | 'prefer'
 
 export interface AvailabilityEntry {
   id: string
@@ -310,7 +313,7 @@ export interface DraftSchedule {
   continuity_gap?: number | null
   assignments: Array<Assignment & { member_id?: string | null }>
   warnings?: ScheduleWarning[]
-  /** Assignments landing on a hard „nie mogę"; the draft matrix banners them. */
+  /** Assignments landing on a „nie mogę" or leave day; the draft matrix banners them. */
   unavailability_conflicts?: UnavailabilityConflict[]
   uncovered_before?: string[]
   stale_changes_count?: number
@@ -496,8 +499,12 @@ export interface CalendarData {
   availability: Array<{
     member_id: string
     kind: AvailabilityKind
+    /** The part of the entry inside the calendar's range. */
     starts_on: string
     ends_on: string
+    /** The whole entry, which may begin before the range or end after it. */
+    entry_starts_on: string
+    entry_ends_on: string
     note: string | null
   }>
 }

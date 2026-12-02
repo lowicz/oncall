@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, AssignmentRole, RuleViolation, SwapImpact, SwapImpactMember, SwapOption, SwapRequest, SwapReturnOption, SwapScope, SwapSlot, SwapStatus, UserRole, api } from '../api'
 import { locale, messages, useMessages } from '../i18n'
 import { UNDONE_RIGHT_AFTER_SENDING } from '../i18n/pl/swaps'
+import { blocksDuty } from '../lib/calendar'
 import { firstName, roleLabels, swapStatusLabels } from '../lib/labels'
 import { formatDecimal, signed, signedPoints } from '../lib/numbers'
 import { formatDate, formatDayShort, relativeDay, warsawDate } from '../lib/dates'
@@ -512,7 +513,7 @@ export function SwapPanel({ displayName, role, hasTeamMember }: {
   const schedule = publishedSchedule.data
   const availability = useQuery({ queryKey: ['availability', 'me'], queryFn: api.availability, enabled: hasTeamMember })
   const isUnavailable = (date: string) => availability.data?.some(
-    (item) => item.kind === 'unavailable' && item.starts_on <= date && item.ends_on >= date,
+    (item) => blocksDuty(item.kind) && item.starts_on <= date && item.ends_on >= date,
   ) ?? false
   const ownDays = dutyDays(schedule?.assignments ?? [], displayName, warsawDate()).sort((left, right) => {
     const conflict = Number(isUnavailable(right.service_date)) - Number(isUnavailable(left.service_date))

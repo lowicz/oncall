@@ -16,17 +16,19 @@ import {
 import { messages, useMessages } from '../i18n'
 import { meKey } from '../session'
 import { isPolishPhone, phoneText } from '../lib/phone'
-import { availabilityLabels, firstName, roleLabels, swapStatusLabels } from '../lib/labels'
+import { blocksDuty } from '../lib/calendar'
+import { availabilityCodes, availabilityLabels, availabilityTone, firstName, roleLabels, swapStatusLabels } from '../lib/labels'
 import { roleLabels as accountRoleLabels } from '../lib/nav'
 import { DEVIATION_SCALE, deviationWords, monthlyTotals, totalBalance } from '../lib/fairness'
 import { formatPoints, printedPoints, signedPoints } from '../lib/numbers'
 import { preferredScrollBehavior } from '../lib/motion'
-import { isLapsed, isOpen, needsMyDecision, returnOf, swapHeadline } from '../lib/swaps'
-import { addDays, formatDate, formatDay, formatDayShort, formatMonth, formatRange, formatShortDate, relativeDay, shiftMonth, warsawDate, weekdayIndex, weekdaysFromMonday } from '../lib/dates'
+import { isLapsed, isOpen, needsMyDecision, returnOf, slotsOf, swapHeadline } from '../lib/swaps'
+import { addDays, daysBetween, formatDate, formatDay, formatDayList, formatDayShort, formatMonth, formatRange, formatShortDate, relativeDay, shiftMonth, warsawDate, weekdayIndex, weekdaysFromMonday } from '../lib/dates'
 import { useGridNavigation } from '../hooks/useGridNavigation'
 import { useNarrow } from '../hooks/useMediaQuery'
 import { usePublicConfig } from '../hooks/usePublicConfig'
 import { useUrlParams } from '../hooks/useUrlParams'
+import { readStored, writeStored } from '../theme'
 import { DEFAULT_UNDO_WINDOW_SECONDS, newUndoId, undoable } from '../lib/undo'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { CopyButton } from '../components/CopyButton'
@@ -49,6 +51,7 @@ import {
   PageHeader,
   Panel,
   Popover,
+  RoleMark,
   SectionHeading,
   Segmented,
   Select,
@@ -59,11 +62,12 @@ import {
   useToast,
 } from '../ui'
 
-const toneOf: Record<AvailabilityKind, 'na' | 'wn' | 'ch'> = { unavailable: 'na', prefer_not: 'wn', prefer: 'ch' }
+/** Set once the line that announces the leave brush is closed or a leave is painted. */
+const LEAVE_INTRO_KEY = 'oncall-leave-intro'
 const roleDot: Record<AssignmentRole, string> = { primary: 'dot-p', secondary: 'dot-s', late_shift: 'dot-l' }
 const ROLE_ORDER: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
 
-/** What a click on the calendar writes: one of the three kinds, or nothing. */
+/** What a click on the calendar writes: one of the four kinds, or nothing. */
 type Brush = AvailabilityKind | 'clear'
 
 function monthOf(iso: string) {
@@ -116,7 +120,7 @@ function dutyDays(calendar: CalendarData | undefined, displayName: string, from:
  * The upcoming duties as a list: day and roles, then the coverage window,
  * the multiplier and who else is on that day. Today's row is highlighted the
  * way "today" is in the matrix; a day that collides with an "unavailable"
- * entry gets the warning rule on the left.
+ * or leave entry gets the warning rule on the left.
  */
 function DutyList({ duties, today, collides, onShowCollision }: {
   duties: DutyDay[]
@@ -192,6 +196,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
   const t = words.mine.calendar
   const { range, brushes } = words.mine.availability
   const kinds = availabilityLabels()
+  const codes = availabilityCodes()
   const roleNames = roleLabels()
   const days = monthDays(month)
   const lead = weekdayIndex(days[0])
@@ -268,7 +273,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
     ? [selection.anchor, selection.hover].sort((a, b) => a.localeCompare(b))
     : null
   const inPreview = (date: string) => Boolean(previewRange && previewRange[0] <= date && date <= previewRange[1])
-  const previewTone = brush === 'clear' ? null : toneOf[brush]
+  const previewTone = brush === 'clear' ? null : availabilityTone[brush]
   return (
     <div>
       <div className="avail-cal-head" aria-hidden="true">
@@ -284,11 +289,11 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
               const weekend = weekdayIndex(date) >= 5
               const past = date < today
               const preview = inPreview(date)
-              const conflict = roles.length > 0 && (entry?.kind === 'unavailable' || (preview && brush === 'unavailable'))
+              const conflict = roles.length > 0 && (blocksDuty(entry?.kind) || (preview && blocksDuty(brush)))
               const label = [
                 formatDay(date),
                 entry ? kinds[entry.kind] : null,
-                entry?.note ? t.reason(entry.note) : null,
+                entry?.note ? t.reason(entry.note, entry.kind === 'leave') : null,
                 entry?.created_by_name ? t.filedBy(entry.created_by_name) : null,
                 roles.length ? t.duty(roles.map((role) => roleNames[role]).join(', ')) : null,
                 conflict ? t.dutyCollision : null,
@@ -305,7 +310,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                   className={cx(
                     'avail-day',
                     weekend && 'avail-day-we',
-                    entry && !preview && `avail-day-${toneOf[entry.kind]}`,
+                    entry && !preview && `avail-day-${availabilityTone[entry.kind]}`,
                     preview && previewTone && `avail-day-${previewTone}`,
                     preview && 'avail-day-sel',
                     date === today && 'avail-day-today',
@@ -344,8 +349,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                   {entry?.note && !preview && <Icon name="doc" className="avail-day-note" />}
                   <span>
                     {date.slice(8)}
-                    {entry && !preview && <small>{t.marks[entry.kind]}</small>}
-                    {preview && brush !== 'clear' && <small>{t.marks[brush]}</small>}
+                    {entry && !preview && <small>{codes[entry.kind]}</small>}
+                    {preview && brush !== 'clear' && <small>{codes[brush]}</small>}
                   </span>
                 </button>
               )
@@ -355,8 +360,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
       </div>
       {pick && (
         <Box tone="sig" role="status" title={range.from(formatShortDate(pick.anchor))}>
-          {/* A phone has no hover, so the reason of the day touched first is said here. */}
-          {pickedEntry?.note && <div>{range.entry(brushes[pickedEntry.kind], pickedEntry.note)}</div>}
+          {/* A phone has no hover, so the reason or note of the day touched first is said here. */}
+          {pickedEntry?.note && <div>{range.entry(brushes[pickedEntry.kind], pickedEntry.note, pickedEntry.kind === 'leave')}</div>}
           {brush === 'clear' ? range.closeToClear : range.closeToSave(brushes[brush])}
           <div className="row avail-box-actions">
             <Button size="sm" onClick={() => setPick(null)}>{words.common.cancel}</Button>
@@ -435,7 +440,7 @@ const applyPaint = (list: AvailabilityEntry[], command: PaintCommand) => (
 /**
  * How an Undo of a paint draws while the server puts the range back: the
  * painted range cleared, then the part of every entry it touched that lies
- * inside the range, with its kind and reason. Days outside the range are
+ * inside the range, with its kind and note. Days outside the range are
  * never drawn over, as the server never writes them.
  */
 function undoSteps(command: PaintCommand): PaintCommand[] {
@@ -453,19 +458,36 @@ function undoSteps(command: PaintCommand): PaintCommand[] {
   ]
 }
 
-/** Days from today on where the person holds a duty and has said "unavailable",
- *  with the duty's roles in order. */
+/** Days from today on where the person holds a duty and has an entry that
+ *  blocks it ("unavailable" or leave), with the entry's kind and the duty's
+ *  roles in order. */
 function dutyCollisions(duties: Duty[], entries: AvailabilityEntry[], today: string) {
   const dates = [...new Set(duties.map((duty) => duty.service_date))].sort((a, b) => a.localeCompare(b))
-  return dates
-    .filter((date) => date >= today && entries.some((entry) => entry.kind === 'unavailable' && entry.starts_on <= date && date <= entry.ends_on))
-    .map((date) => ({ date, roles: ROLE_ORDER.filter((role) => duties.some((duty) => duty.service_date === date && duty.role === role)) }))
+  return dates.flatMap((date) => {
+    const entry = entries.find((item): item is AvailabilityEntry & { kind: 'unavailable' | 'leave' } =>
+      blocksDuty(item.kind) && item.starts_on <= date && date <= item.ends_on)
+    return date >= today && entry
+      ? [{ date, kind: entry.kind, roles: ROLE_ORDER.filter((role) => duties.some((duty) => duty.service_date === date && duty.role === role)) }]
+      : []
+  })
+}
+
+/** The weekends a leave leaves open beside it: the one after a leave that ends
+ *  on a Friday and the one before a leave that starts on a Monday, unless the
+ *  person already blocked a day of it or it has begun. The generator may
+ *  still assign a duty there. */
+function openWeekends(leave: { startsOn: string; endsOn: string }, entries: AvailabilityEntry[], today: string) {
+  const beside: Array<[string, string]> = []
+  if (weekdayIndex(leave.startsOn) === 0) beside.push([addDays(leave.startsOn, -2), addDays(leave.startsOn, -1)])
+  if (weekdayIndex(leave.endsOn) === 4) beside.push([addDays(leave.endsOn, 1), addDays(leave.endsOn, 2)])
+  return beside.filter(([saturday, sunday]) => saturday >= today
+    && !entries.some((entry) => blocksDuty(entry.kind) && entry.starts_on <= sunday && entry.ends_on >= saturday))
 }
 
 const availabilityKey = (member: string) => (member ? ['availability', 'member', member] : ['availability', 'me'])
 
 /**
- * Availability as a calendar with a brush. The three kinds and "clear" are
+ * Availability as a calendar with a brush. The four kinds and "clear" are
  * the brush; a painted range replaces whatever it covers (an entry it cuts
  * into is re-created around it) and is saved immediately. A coordinator can
  * paint another person's calendar from the person picker.
@@ -482,7 +504,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   target: string
   onTarget: (target: string) => void
 }) {
-  const m = useMessages().mine
+  const { mine: m, common } = useMessages()
   const t = m.availability
   const reasonOf = m.calendar.reason
   const roleWords = roleLabels()
@@ -524,6 +546,20 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const duties = (calendar.data?.assignments ?? []).filter((item) => item.assignee_name === targetName)
   const [brush, setBrush] = useState<Brush>('unavailable')
   const [note, setNote] = useState('')
+  // A reason typed for one kind never lands on another: the field empties with the brush.
+  const pickBrush = (next: Brush) => {
+    setBrush(next)
+    setNote('')
+  }
+  // The line that announces the leave brush, until it is closed or a leave is painted.
+  const [intro, setIntro] = useState(() => readStored(LEAVE_INTRO_KEY) === null)
+  const closeIntro = () => {
+    writeStored(LEAVE_INTRO_KEY, 'seen')
+    setIntro(false)
+  }
+  // The leave painted last in this visit: once it is saved, the weekends it
+  // leaves open are offered below the calendar.
+  const [paintedLeave, setPaintedLeave] = useState<{ member: string; startsOn: string; endsOn: string; note: string | undefined } | null>(null)
   const config = usePublicConfig()
   const save = (command: PaintCommand) => {
     const input: AvailabilityRangeInput = {
@@ -540,6 +576,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const reload = (command: PaintCommand) => Promise.all([
     queryClient.invalidateQueries({ queryKey: availabilityKey(command.member) }),
     queryClient.invalidateQueries({ queryKey: ['calendar'] }),
+    queryClient.invalidateQueries({ queryKey: ['published-schedule'] }),
   ])
   // One scope runs the paints and the Undos one after another in the order
   // they were made; an Undo is one request that puts the whole range back.
@@ -560,10 +597,19 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
         execute: () => save(command),
         undo: () => restore.mutateAsync({ command, steps: undoSteps(command) }),
         toast,
-        message: () => ({
-          title: command.brush === 'clear' ? t.cleared(range) : t.saved(range, t.brushes[command.brush]),
-          description: command.note && command.brush !== 'clear' ? reasonOf(command.note) : undefined,
-        }),
+        message: () => {
+          const erasing = command.brush === 'clear'
+          // What the stroke painted over, when it was another kind.
+          const replaced = erasing ? [] : undoSteps(command).slice(1).filter((step) => step.brush !== command.brush)
+          return {
+            title: erasing ? t.cleared(range) : t.saved(range, t.brushes[command.brush]),
+            description: [
+              command.note && !erasing ? reasonOf(command.note, command.brush === 'leave') : '',
+              replaced.length > 0 ? t.replaced(replaced.map((step) => ({ kind: t.brushes[step.brush], range: rangeText(step.startsOn, step.endsOn) }))) : '',
+              erasing && command.before.some((entry) => entry.kind === 'leave') ? t.clearedLeave : '',
+            ].filter(Boolean).join(' · ') || undefined,
+          }
+        },
         undoLabel: t.undo,
         onUndoError: () => toast.error(t.undoFailed(range)),
         // Until the config has answered, the server's default window.
@@ -582,9 +628,44 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
       return 'steps' in variables ? variables.steps : [variables]
     },
   })
-  const shown = pending.flat().filter((command) => command.member === member).reduce(applyPaint, entries.data ?? [])
-  const collisions = dutyCollisions(duties, shown, today)
+  const confirmed = entries.data ?? []
+  const shown = pending.flat().filter((command) => command.member === member).reduce(applyPaint, confirmed)
+  const paintRange = (startsOn: string, endsOn: string, kind: Brush, reason: string | undefined) => {
+    if (kind === 'leave') closeIntro()
+    setPaintedLeave(kind === 'leave' ? { member, startsOn, endsOn, note: reason } : null)
+    paint.mutate({
+      member,
+      startsOn,
+      endsOn,
+      brush: kind,
+      note: reason,
+      before: shown.filter((entry) => entry.starts_on <= endsOn && entry.ends_on >= startsOn),
+      undoId: newUndoId(),
+    })
+  }
+  // What follows a save is said once the server has it, so nothing below the
+  // calendar flashes for a stroke that fails or is undone.
+  const collisions = dutyCollisions(duties, confirmed, today)
   const collidingDuties = collisions.reduce((count, collision) => count + collision.roles.length, 0)
+  // What the collision box names: which entries collide ("both" when the days mix the two kinds), and on which days.
+  const collision = collisions.length > 0 && {
+    entry: collisions.every((item) => item.kind === collisions[0].kind) ? collisions[0].kind : 'both' as const,
+    days: formatDayList(collisions.map((item) => item.date)),
+  }
+  // Today or tomorrow is too close to wait for the coordinators' e-mail.
+  const soon = collisions.length > 0 && daysBetween(today, collisions[0].date) <= 1
+  // The person's own open requests, so a colliding day says which of its roles are already asked for.
+  const swaps = useQuery({ queryKey: ['swaps'], queryFn: () => api.swaps(), enabled: hasTeamMember })
+  const ownRequests = swaps.data?.filter((swap) => swap.requester_name === displayName && isOpen(swap)) ?? []
+  const requestsFor = (date: string, roles: AssignmentRole[]) => ownRequests.flatMap((request) => {
+    const given = roles.filter((item) => slotsOf(request).some((slot) => slot.service_date === date && slot.role === item))
+    return given.length > 0 ? [{ request, given }] : []
+  })
+  const savedLeave = paintedLeave?.member === member
+    && confirmed.some((entry) => entry.kind === 'leave' && entry.starts_on <= paintedLeave.startsOn && entry.ends_on >= paintedLeave.endsOn)
+    ? paintedLeave
+    : null
+  const weekends = savedLeave ? openWeekends(savedLeave, confirmed, today) : []
 
   const heading = targetMember ? t.headingFor(targetMember.display_name) : t.heading
   return (
@@ -622,26 +703,33 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
       ) : (
         <div className="panel panel-padded stack-sm">
           {entries.error && <ErrorState error={entries.error} onRetry={() => entries.refetch()} />}
+          {intro && (
+            <Box tone="sig" title={t.intro.title}>
+              {t.intro.body}
+              <div className="row avail-box-actions">
+                <Button size="sm" onClick={closeIntro}>{common.close}</Button>
+              </div>
+            </Box>
+          )}
           <div className="avail-brush-row">
             <div className="field">
               <span className="field-label" id="avail-brush-label">{t.brush}</span>
-              <div className="row">
+              <div className="row avail-brush">
                 <Segmented<Brush>
                   size="sm"
                   label={t.brush}
                   labelId="avail-brush-label"
+                  describedBy="avail-brush-hint"
                   value={brush}
-                  onChange={setBrush}
-                  options={[
-                    { value: 'unavailable', label: t.brushes.unavailable, tone: 'na' },
-                    { value: 'prefer_not', label: t.brushes.prefer_not, tone: 'wn' },
-                    { value: 'prefer', label: t.brushes.prefer, tone: 'ch' },
-                  ]}
+                  onChange={pickBrush}
+                  options={(Object.keys(availabilityTone) as AvailabilityKind[]).map((kind) => ({ value: kind, label: t.brushes[kind], tone: availabilityTone[kind] }))}
                 />
-                <IconButton size="sm" icon="eraser" label={t.brushes.clear} active={brush === 'clear'} onClick={() => setBrush('clear')} />
+                <IconButton size="sm" icon="eraser" label={t.brushes.clear} active={brush === 'clear'} onClick={() => pickBrush('clear')} />
               </div>
+              {/* What the selected position means: the rule that tells "unavailable" from leave. */}
+              <p className="field-hint avail-brush-hint" id="avail-brush-hint">{t.brushHints[brush]}</p>
             </div>
-            <Field label={t.note} id="availability-note" hint={t.noteHint} className="avail-note">
+            <Field label={brush === 'leave' ? t.leaveNote : t.note} id="availability-note" hint={brush === 'leave' ? t.leaveNoteHint : t.noteHint} className="avail-note">
               {({ id, describedBy }) => <Input id={id} name={id} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby={describedBy} />}
             </Field>
           </div>
@@ -655,15 +743,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
             disabled={resolving || entries.isLoading}
             narrow={narrow}
             onStepMonth={onStepMonth}
-            onPaint={(startsOn, endsOn) => paint.mutate({
-              member,
-              startsOn,
-              endsOn,
-              brush,
-              note: note.trim() || undefined,
-              before: shown.filter((entry) => entry.starts_on <= endsOn && entry.ends_on >= startsOn),
-              undoId: newUndoId(),
-            })}
+            onPaint={(startsOn, endsOn) => paintRange(startsOn, endsOn, brush, note.trim() || undefined)}
           />
           <span className="muted small">
             {narrow ? t.howToTouch : <>{t.howTo}<span className="only-pointer">{' '}{t.howToShift}</span></>}
@@ -675,9 +755,9 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               <div className="legend-grid small">
                 <div className="pop-row"><span className="pop-swatch pop-swatch-duty" aria-hidden="true" /> {t.legend.duty}</div>
                 <div className="pop-row"><span className="pop-swatch pop-swatch-collision" aria-hidden="true" /> {t.legend.collision}</div>
-                {(Object.keys(toneOf) as AvailabilityKind[]).map((kind) => (
+                {(Object.keys(availabilityTone) as AvailabilityKind[]).map((kind) => (
                   <div key={kind} className="pop-row">
-                    <span className={cx('am', `am-${toneOf[kind]}`)} aria-hidden="true">{m.calendar.marks[kind]}</span>
+                    <span className={cx('am', `am-${availabilityTone[kind]}`)} aria-hidden="true">{availabilityCodes()[kind]}</span>
                     {availabilityLabels()[kind]}
                   </div>
                 ))}
@@ -690,19 +770,49 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
           {canActOnBehalf && !onBehalf && !ownMember && team.data && (
             <div className="small muted">{t.notInRotation}</div>
           )}
-          {collisions.length > 0 && (
+          {savedLeave && weekends.map(([saturday, sunday]) => {
+            // One entry for the leave and its weekend, so it reads and is undone as one.
+            const [from, to] = saturday < savedLeave.startsOn ? [saturday, savedLeave.endsOn] : [savedLeave.startsOn, sunday]
+            return (
+              <Box key={saturday} tone="sig" role="status" title={t.weekend.title(formatRange(saturday, sunday))}>
+                {targetMember ? t.weekend.bodyFor(targetMember.display_name) : t.weekend.body}
+                <div className="row avail-box-actions">
+                  <Button size="sm" onClick={() => paintRange(from, to, 'leave', savedLeave.note)}>{t.weekend.add}</Button>
+                </div>
+              </Box>
+            )
+          })}
+          {collision && (
             <Box
-              tone="warn"
+              tone={soon ? 'bad' : 'warn'}
               role="status"
               title={targetMember
-                ? t.collision.titleFor(targetMember.display_name, collisions.length, collidingDuties, roleNames(collisions[0].roles), formatShortDate(collisions[0].date))
-                : t.collision.title(collisions.length, collidingDuties, roleNames(collisions[0].roles), formatShortDate(collisions[0].date))}
+                ? t.collision.titleFor(targetMember.display_name, collision.entry, collidingDuties, collision.days)
+                : t.collision.title(collision.entry, collidingDuties, collision.days)}
             >
-              {targetMember ? t.collision.fixInSchedule(collisions.length) : t.collision.askForSwap(collisions.length)}
-              <div className="row avail-box-actions">
-                {collisions.map(({ date, roles }) => (targetMember
-                  ? <LinkButton key={date} size="sm" to={`/grafik?dzien=${date}`}>{t.collision.openDay(formatShortDate(date))}</LinkButton>
-                  : <LinkButton key={date} size="sm" to={`/zamiany?data=${date}&rola=${roles[0]}`}>{t.collision.requestSwap(formatShortDate(date))}</LinkButton>))}
+              {targetMember ? t.collision.fixInSchedule(collisions.length) : t.collision.stays(collision.entry, collidingDuties)}
+              {soon && !targetMember && <div>{t.collision.soon(relativeDay(collisions[0].date), roleNames(collisions[0].roles))}</div>}
+              {/* One row per day: the day, its roles and what is already happening with it. */}
+              <div className="avail-coll">
+                {collisions.map(({ date, roles }) => {
+                  const requests = targetMember ? [] : requestsFor(date, roles)
+                  const unasked = roles.filter((item) => !requests.some(({ given }) => given.includes(item)))
+                  return (
+                    <div key={date} className="avail-coll-row">
+                      <b>{formatDayShort(date)}</b>
+                      {roles.map((item) => <RoleMark key={item} role={item} />)}
+                      <span className="sp" />
+                      {targetMember && <LinkButton size="sm" to={`/grafik?dzien=${date}`} aria-label={t.collision.openDayOn(formatShortDate(date))}>{t.collision.openDay}</LinkButton>}
+                      {requests.map(({ request, given }) => (
+                        <Tag key={request.id}>
+                          {given.length < roles.length && `${roleNames(given)} · `}
+                          {request.status === 'pending_coordinator' ? t.collision.awaitingCoordinator(request.replacement_name) : t.collision.requested(request.replacement_name)}
+                        </Tag>
+                      ))}
+                      {!targetMember && unasked.length > 0 && <LinkButton size="sm" to={`/zamiany?data=${date}&rola=${unasked[0]}`} aria-label={t.collision.requestSwapOn(formatShortDate(date))}>{t.collision.requestSwap}</LinkButton>}
+                    </div>
+                  )
+                })}
               </div>
             </Box>
           )}
@@ -1054,7 +1164,7 @@ export function MineScreen({ role = 'member', hasTeamMember, displayName = '' }:
   const past = dutyDays(history.data, displayName, windowStart, yesterday)
   const ownId = calendar.data?.members.find((member) => member.display_name === displayName)?.id
   const collides = (serviceDate: string) => Boolean(calendar.data?.availability.some(
-    (entry) => entry.member_id === ownId && entry.kind === 'unavailable' && entry.starts_on <= serviceDate && entry.ends_on >= serviceDate,
+    (entry) => entry.member_id === ownId && blocksDuty(entry.kind) && entry.starts_on <= serviceDate && entry.ends_on >= serviceDate,
   ))
   const next = upcoming[0]
   const [icsOpen, setIcsOpen] = useState(false)

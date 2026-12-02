@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 import { renderScreen } from '../test/render'
 import { chooseFromMenu, openMenu } from '../test/menu'
+import { loadRealStylesheet } from '../test/stylesheet'
 import { DutyScreen } from './Duty'
 import { api } from '../api'
 import type { CalendarData, CurrentDuty, FairnessMember, FairnessReport, ForwardingNow, HandoverPair, PublishedSchedule, ShareSession, SwapRequest } from '../api'
@@ -298,6 +299,28 @@ describe('DutyScreen on a phone', () => {
     expect(screen.getByText(/Twój następny dyżur:/)).toHaveTextContent('sob 12 wrz · SECONDARY')
     // The phone reads the schedule as a list.
     expect(await screen.findByRole('list', { name: 'Grafik dzień po dniu' })).toBeInTheDocument()
+  })
+
+  it('says on the card that its holder is on leave and nobody took the duty over', async () => {
+    loadRealStylesheet()
+    pretendNarrow(true)
+    const published = publication()
+    vi.spyOn(api, 'publishedSchedule').mockResolvedValue({ ...published, current: published.current.map((item) => ({ ...item, on_leave: item.role === 'primary' })) })
+    vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => calendar(a, b))
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    renderScreen(<DutyScreen role="member" displayName="Marek Nowak" hasTeamMember />)
+
+    const primary = await screen.findByRole('article', { name: 'PRIMARY' })
+    const tag = within(primary).getByText('na urlopie')
+    expect(tag).toHaveClass('tag')
+    // Under the tag however wide the card is: the two are one column, in that order.
+    const uncovered = within(primary).getByText('bez zastępstwa')
+    expect(uncovered).toHaveClass('tag', 'tag-bad')
+    expect(tag.nextElementSibling).toBe(uncovered)
+    expect(getComputedStyle(tag.parentElement!).display).toBe('grid')
+    // The number is still theirs, so the way to reach them stays.
+    expect(within(primary).getByRole('link', { name: /Zadzwoń/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'SECONDARY' })).queryByText('na urlopie')).not.toBeInTheDocument()
   })
 
   it('puts the call buttons on the card of somebody else on duty', async () => {

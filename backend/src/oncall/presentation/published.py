@@ -31,6 +31,9 @@ class CurrentDutyResponse(BaseModel):
     #: Who takes this role over next, and when.
     next_assignee_name: str | None
     next_service_date: date | None
+    #: The holder has a leave entry today and still holds the duty. False for
+    #: viewers and share-link sessions, who see no availability.
+    on_leave: bool = False
 
 
 class PublishedScheduleResponse(BaseModel):

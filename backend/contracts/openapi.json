@@ -464,8 +464,10 @@
         "type": "object"
       },
       "AvailabilityKind": {
+        "description": "What a person reports about a day.\n\n`unavailable` and `leave` both keep the person off duty that day; they\nstay two entries because the team reads them apart: one is a constraint\non a day at work, the other a whole day away. The other two are wishes.",
         "enum": [
           "unavailable",
+          "leave",
           "prefer_not",
           "prefer"
         ],
@@ -820,6 +822,16 @@
             "title": "Ends On",
             "type": "string"
           },
+          "entry_ends_on": {
+            "format": "date",
+            "title": "Entry Ends On",
+            "type": "string"
+          },
+          "entry_starts_on": {
+            "format": "date",
+            "title": "Entry Starts On",
+            "type": "string"
+          },
           "kind": {
             "$ref": "#/components/schemas/AvailabilityKind"
           },
@@ -850,6 +862,8 @@
           "kind",
           "starts_on",
           "ends_on",
+          "entry_starts_on",
+          "entry_ends_on",
           "note"
         ],
         "title": "CalendarAvailabilityResponse",
@@ -1369,6 +1383,11 @@
               }
             ],
             "title": "Next Service Date"
+          },
+          "on_leave": {
+            "default": false,
+            "title": "On Leave",
+            "type": "boolean"
           },
           "role": {
             "$ref": "#/components/schemas/AssignmentRole"
@@ -4986,7 +5005,7 @@
         "type": "object"
       },
       "UnavailabilityConflictResponse": {
-        "description": "One assignment that lands on a hard `unavailable` entry of the person assigned.\n\nStructured, not prerendered, because the draft matrix counts people and the\n409 detail renders sentences from the same list.",
+        "description": "One assignment that lands on an `unavailable` or `leave` entry of the person assigned.\n\nStructured, not prerendered, because the draft matrix counts people and the\n409 detail renders sentences from the same list.",
         "properties": {
           "assignee_name": {
             "title": "Assignee Name",

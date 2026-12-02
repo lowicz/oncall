@@ -17,7 +17,7 @@ contradictory, it shows the specific conflicts.
 - `PRIMARY` ≠ `SECONDARY` on the same day,
 - `11–19` only on Polish working days,
 - eligibility for the role and day,
-- a filed “Unavailable”,
+- a filed “Unavailable” or “Leave”,
 - an indivisible weekend and holiday block,
 - the limit of 3 duties in 7 days and 2 days' rest after a run (outside weekly
   mode; suspended with an explicit warning when they are infeasible),

@@ -11,6 +11,7 @@ MAX_ENTRY_DAYS = 366
 
 KIND_LABELS = {
     AvailabilityKind.unavailable: "nie mogę",
+    AvailabilityKind.leave: "urlop",
     AvailabilityKind.prefer_not: "wolę nie",
     AvailabilityKind.prefer: "chętnie wezmę",
 }
@@ -136,7 +137,7 @@ class AvailabilityDeclared:
     entry: AvailabilityEntry
     member: Member
     on_behalf: bool
-    #: Duties the member holds inside a hard `unavailable` entry; it does not
+    #: Duties the member holds inside an entry that blocks duty; it does not
     #: remove them.
     duty_conflicts: tuple[Duty, ...]
     warning: str | None

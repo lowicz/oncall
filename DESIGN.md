@@ -32,6 +32,9 @@ colors:
   bad-soft: "rgba(235, 76, 121, 0.16)"
   today-wash: "rgba(101, 184, 255, 0.12)"
   weekend-wash: "rgba(163, 181, 201, 0.10)"
+  leave-gold: "#F2D16B"
+  leave-soft: "rgba(242, 209, 107, 0.18)"
+  leave-wash: "rgba(242, 209, 107, 0.10)"
 typography:
   display:
     fontFamily: "Inter Variable, Inter, system-ui, sans-serif"
@@ -229,8 +232,8 @@ role fills, and changes only the surfaces and the ink.
 ## Colors
 
 The palette is five steps of navy, two blues with different jobs, three
-role colours and four state colours; each has a light-theme counterpart
-under the same variable name.
+role colours, four state colours and one gold for leave; each has a
+light-theme counterpart under the same variable name.
 
 ### Primary
 - **Action blue** (`#2870ED`, `--act`): the background of the "Teraz"
@@ -290,6 +293,13 @@ under the same variable name.
   every screen.
 - **Day washes**: today (`rgba(101,184,255,.12)`), weekend
   (`rgba(163,181,201,.10)`).
+- **Leave gold** (`#F2D16B`, `--ur`; light theme `#6B5200`): the letter of a
+  leave entry, with the fill `--ur-bg` (18 %, light 42 %) under a mark or a
+  calendar day and the wash `--ur-wash` (10 %, light 20 %) under a band in
+  the matrix. Gold means leave and nothing else. Leave never rests on the
+  tint alone: every mark, day and band of it carries the **leave strip**, 2 px
+  of `--ur` along the bottom edge, and its letter. On today's calendar day
+  the strip lies just inside the today ring, so the ring does not cover it.
 - Light theme: background `#F4F6FA`, panels `#FFFFFF`, ink `#303030`,
   headings in navy `#0B1F42` (`--hd`), lines `#E4EAF0`/`#A3B5C9`, muted text
   `#4B6592` and dim text `#4E6A88` (both at least 4.5:1 on `s3` and on the
@@ -438,9 +448,9 @@ circle. A 3 px accent on the left is the signature of information frames
   reason is the `.foot-status` output the button is described by, elsewhere
   a hint under the control.
 - **Segmented** (`.seg`): a bordered pill, 32 px buttons, the selected one
-  in action blue, variants with an availability tone (pink, grey, green) on
-  a 20 % opacity background; on a phone the inbox segments (`.seg-wrap`)
-  share one row in equal columns.
+  in action blue, variants with an availability tone (pink, gold, grey,
+  green) on its tinted background; on a phone the inbox segments
+  (`.seg-wrap`) share one row in equal columns.
 - **Text link button** (`.link-btn`): signal blue; inside a frame, a footer
   note or a section meta it is underlined so it reads as a link. A link that
   opens a new tab (`.ext-link`) ends with the 1 em "external" icon and says
@@ -457,7 +467,8 @@ circle. A 3 px accent on the left is the signature of information frames
 - **Status badge** (`.st`): a pill with a dot, background by state (draft
   `s3`, for approval `sig-soft`, published `ok-bg`, warning, error).
 - **Tag** (`.tag`): a pill without a dot, background `s3`, muted text; the
-  11–19 tag in `--late-text`.
+  11–19 tag in `--late-text`. In a collision row (`.avail-coll-row`)
+  the tag may wrap, so its radius is 9 px.
 
 ### Cards / Containers
 - **Corner Style:** 12 px (`--r-lg`).
@@ -553,7 +564,11 @@ their content from 22 px; 6 px, 700 12 px, the role fill, navy ink) with a
 correction dot or diamond, the availability mark `.am` (22 px, 3 px) and a
 5 px event dot in the top right corner. A weekend has a 10 % grey wash (8 %
 in the light theme), today a 12 % blue wash and the day-number pill in
-action blue, a gap in staffing a pink wash. In the sticky header every wash
+action blue, a gap in staffing a pink wash. A person's leave is one band
+along their row: the leave wash and the leave strip on the cell button of
+each day (`td.lv`), with the letter unboxed; the weekend wash on the `td`
+stacks under it, and in the today column the today wash wins, so only the
+strip crosses it. In the sticky header every wash
 lies on an opaque `s2`. The start of a week is a 2 px left line.
 
 ## Seasonal accent

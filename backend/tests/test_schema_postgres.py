@@ -100,12 +100,12 @@ async def databases() -> AsyncIterator[tuple[URL, URL]]:
         await admin_engine.dispose()
 
 
-async def _upgrade(url: URL, revision: str = "head") -> None:
+async def _upgrade(url: URL, revision: str = "head", *, direction: str = "upgrade") -> None:
     upgrade = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
         "alembic",
-        "upgrade",
+        direction,
         revision,
         cwd=BACKEND,
         env={**os.environ, "ONCALL_DATABASE_URL": url.render_as_string(hide_password=False)},
@@ -276,3 +276,68 @@ async def test_stored_phone_numbers_take_the_e164_form_on_upgrade(
         await engine.dispose()
 
     assert after == {username: expected for username, (_, expected) in numbers.items()}
+
+
+async def test_leave_joins_the_kinds_and_stored_entries_keep_theirs_on_upgrade(
+    databases: tuple[URL, URL],
+) -> None:
+    """Migration 0051 widens the vocabulary check on `availability.kind`:
+    entries written before it stay as they are, leave becomes a kind the
+    database accepts, and anything else is refused as before. A downgrade
+    turns leave into `unavailable`, the kind that plans the same way."""
+    migrated, _ = databases
+    await _upgrade(migrated, "0050_schedule_run_started_at")
+    insert = text(
+        "INSERT INTO availability (id, member_id, kind, starts_on, ends_on) "
+        "VALUES (gen_random_uuid(), :member, :kind, :day, :day)"
+    )
+    kinds = text("SELECT kind, starts_on FROM availability ORDER BY starts_on")
+    validated = text(
+        "SELECT convalidated FROM pg_constraint WHERE conname = 'ck_availability_kind'"
+    )
+    engine = create_async_engine(migrated)
+    try:
+        async with engine.begin() as connection:
+            member = (
+                await connection.execute(
+                    text(
+                        "INSERT INTO team_members (id, display_name, active_from) "
+                        "VALUES (gen_random_uuid(), 'Anna', '2029-01-01') RETURNING id"
+                    )
+                )
+            ).scalar_one()
+            for kind, day in (("unavailable", 1), ("prefer_not", 2), ("prefer", 3)):
+                await connection.execute(
+                    insert, {"member": member, "kind": kind, "day": date(2030, 6, day)}
+                )
+        leave = {"member": member, "kind": "leave", "day": date(2030, 6, 4)}
+        async with engine.connect() as connection:
+            with pytest.raises(IntegrityError, match="ck_availability_kind"):
+                await connection.execute(insert, leave)
+
+        await _upgrade(migrated)
+        async with engine.begin() as connection:
+            await connection.execute(insert, leave)
+            after_upgrade = [tuple(row) for row in await connection.execute(kinds)]
+            upgraded_check_holds = (await connection.execute(validated)).scalar_one()
+        async with engine.connect() as connection:
+            with pytest.raises(IntegrityError, match="ck_availability_kind"):
+                await connection.execute(insert, {**leave, "kind": "holiday"})
+
+        await _upgrade(migrated, "0050_schedule_run_started_at", direction="downgrade")
+        async with engine.connect() as connection:
+            after_downgrade = [tuple(row) for row in await connection.execute(kinds)]
+            leave_again = {**leave, "day": date(2030, 6, 5)}
+            with pytest.raises(IntegrityError, match="ck_availability_kind"):
+                await connection.execute(insert, leave_again)
+    finally:
+        await engine.dispose()
+
+    assert after_upgrade == [
+        ("unavailable", date(2030, 6, 1)),
+        ("prefer_not", date(2030, 6, 2)),
+        ("prefer", date(2030, 6, 3)),
+        ("leave", date(2030, 6, 4)),
+    ]
+    assert upgraded_check_holds is True
+    assert after_downgrade == [*after_upgrade[:3], ("unavailable", date(2030, 6, 4))]

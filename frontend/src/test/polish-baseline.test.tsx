@@ -222,9 +222,9 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
     { service_date: '2026-09-12', role: 'primary', assignee_name: 'Ola Wiśniewska', is_override: false, schedule_id: 's1', schedule_version: 7, member_id: 'm3', change_kind: null },
   ],
   availability: [
-    { member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-16', note: 'urlop' },
-    { member_id: 'm2', kind: 'prefer_not', starts_on: '2026-09-13', ends_on: '2026-09-13', note: null },
-    { member_id: 'm1', kind: 'prefer', starts_on: '2026-09-19', ends_on: '2026-09-20', note: null },
+    { member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-16', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-16', note: 'urlop' },
+    { member_id: 'm2', kind: 'prefer_not', starts_on: '2026-09-13', ends_on: '2026-09-13', entry_starts_on: '2026-09-13', entry_ends_on: '2026-09-13', note: null },
+    { member_id: 'm1', kind: 'prefer', starts_on: '2026-09-19', ends_on: '2026-09-20', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-20', note: null },
   ],
 })
 

@@ -20,8 +20,16 @@ export const labels = {
   },
   availability: {
     unavailable: 'Nie mogę',
+    leave: 'Urlop',
     prefer_not: 'Wolę nie',
     prefer: 'Chętnie wezmę',
+  },
+  /** The letter a mark and a painted day carry. */
+  availabilityCodes: {
+    unavailable: 'N',
+    leave: 'U',
+    prefer_not: 'W',
+    prefer: 'C',
   },
   rotation: {
     hybrid: 'Hybrydowy',

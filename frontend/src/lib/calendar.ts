@@ -49,6 +49,14 @@ export function availabilityByDay<T extends { member_id: string; starts_on: stri
   return byDay
 }
 
+/** Whether an entry of this kind keeps the person off duty that day: "unavailable"
+ *  and leave do, as `AvailabilityKind.blocks_duty` in the API; the wishes do not. */
+export const blocksDuty = (kind: AvailabilityKind | 'clear' | null | undefined): kind is 'unavailable' | 'leave' =>
+  kind === 'unavailable' || kind === 'leave'
+
+/** Which blocking entries a set of colliding duties stands on: one kind, or both. */
+export type CollidingEntries = 'leave' | 'unavailable' | 'both'
+
 export interface CoverageGap {
   service_date: string
   missing: AssignmentRole[]
@@ -59,26 +67,40 @@ export interface AvailabilityDutyConflict {
   display_name: string
   service_date: string
   role: AssignmentRole
-  /** The reason the person gave, if any. */
+  /** The reason the person gave, or their note for a leave, if any. */
   note: string | null
+  /** The entry the duty collides with: which of the two blocking kinds, and its whole range. */
+  kind: 'unavailable' | 'leave'
+  entry_starts_on: string
+  entry_ends_on: string
+  /** The calendar's range holds every day of the entry. */
+  whole: boolean
 }
+
+/** The calendar's range holds every day of the entry, so every duty in it is known. */
+export const isWhole = (entry: CalendarData['availability'][number]) =>
+  entry.starts_on === entry.entry_starts_on && entry.ends_on === entry.entry_ends_on
 
 export function availabilityDutyConflicts(data: CalendarData): AvailabilityDutyConflict[] {
   const members = new Map(data.members.map((member) => [member.id, member.display_name]))
   const memberIds = new Map(data.members.map((member) => [member.display_name, member.id]))
-  const unavailableOn = availabilityByDay(data.availability.filter((entry) => entry.kind === 'unavailable'), data.days)
+  const entryOn = availabilityByDay(data.availability, data.days)
   return data.assignments.flatMap((assignment) => {
     const member_id = assignment.member_id ?? memberIds.get(assignment.assignee_name)
     if (!member_id) return []
-    const unavailable = unavailableOn.get(`${member_id}|${assignment.service_date}`)
+    const entry = entryOn.get(`${member_id}|${assignment.service_date}`)
     const display_name = members.get(member_id)
-    return unavailable && display_name
+    return entry && blocksDuty(entry.kind) && display_name
       ? [{
           member_id,
           display_name,
           service_date: assignment.service_date,
           role: assignment.role,
-          note: unavailable.note,
+          note: entry.note,
+          kind: entry.kind,
+          entry_starts_on: entry.entry_starts_on,
+          entry_ends_on: entry.entry_ends_on,
+          whole: isWhole(entry),
         }]
       : []
   })
@@ -169,11 +191,11 @@ function isEligible(member: CalendarData['members'][number], role: AssignmentRol
   ) ?? true
 }
 
-/** The member recorded an unavailability covering the day. */
+/** The member recorded an entry that blocks a duty ("unavailable" or leave) covering the day. */
 function isUnavailable(data: Pick<Roster, 'availability'>, memberId: string, serviceDate: string) {
   return data.availability.some(
     (item) => item.member_id === memberId
-      && item.kind === 'unavailable'
+      && blocksDuty(item.kind)
       && item.starts_on <= serviceDate
       && item.ends_on >= serviceDate,
   )
@@ -238,7 +260,7 @@ export function staffingCandidates(
       const takes = roles.length - holds.length - notEligible.length
       let disabledReason: string | undefined
       if (takes === 0) disabledReason = holds.length > 0 ? reasons.alreadyHoldsRole : reasons.notEligible
-      else if (availability === 'unavailable') disabledReason = reasons.unavailable
+      else if (blocksDuty(availability)) disabledReason = reasons.unavailable
       else if (kept.some((role) => isCurrentAssignee(member, slotOf(data, serviceDate, role)))) disabledReason = reasons.otherOnCall
       const partial = !disabledReason && takes < roles.length ? { notEligible, holds } : undefined
       return {

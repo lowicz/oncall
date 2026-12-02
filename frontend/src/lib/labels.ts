@@ -14,6 +14,12 @@ export const lensLabels = (): Record<string, string> => messages().labels.lenses
 
 export const availabilityLabels = (): Record<AvailabilityKind, string> => messages().labels.availability
 
+/** Each kind's colour class (`am-*`, `avail-day-*`, the brush), in the order the kinds are listed and painted. */
+export const availabilityTone: Record<AvailabilityKind, 'na' | 'ur' | 'wn' | 'ch'> = { unavailable: 'na', leave: 'ur', prefer_not: 'wn', prefer: 'ch' }
+
+/** The one letter each kind is marked with, in the matrix and in the member's calendar alike. */
+export const availabilityCodes = (): Record<AvailabilityKind, string> => messages().labels.availabilityCodes
+
 const EVENT_COLOR_VALUES: CalendarEventColor[] = ['blue', 'green', 'amber', 'red', 'violet', 'teal']
 
 /** The colours a calendar event can wear, named in the current language, for a colour picker. */

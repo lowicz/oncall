@@ -50,9 +50,26 @@ class ScheduleOrigin(StrEnum):
 
 
 class AvailabilityKind(StrEnum):
+    """What a person reports about a day.
+
+    `unavailable` and `leave` both keep the person off duty that day; they
+    stay two entries because the team reads them apart: one is a constraint
+    on a day at work, the other a whole day away. The other two are wishes.
+    """
+
     unavailable = "unavailable"
+    leave = "leave"
     prefer_not = "prefer_not"
     prefer = "prefer"
+
+    @property
+    def blocks_duty(self) -> bool:
+        """Whether the person cannot hold a duty on a day with this entry."""
+        return self in BLOCKING_KINDS
+
+
+#: The kinds that keep a person off duty, for queries that cannot call a property.
+BLOCKING_KINDS = frozenset({AvailabilityKind.unavailable, AvailabilityKind.leave})
 
 
 class RotationMode(StrEnum):

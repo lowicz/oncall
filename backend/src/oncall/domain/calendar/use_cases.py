@@ -144,6 +144,8 @@ async def calendar_matrix(
                 # author's and the coordinators'.
                 note=entry.note if coordinates or member.id == own_member_id else None,
             ),
+            entry_starts_on=entry.starts_on,
+            entry_ends_on=entry.ends_on,
         )
         for member in members
         if audience.inside_team or member.id == own_member_id
@@ -231,14 +233,20 @@ async def _current_duties(
     contacts = await ports.calendar.contacts()
     by_id = {contact.member_id: contact for contact in contacts}
     by_name = {contact.display_name: contact for contact in contacts}
+    holders = [
+        by_id.get(duty.member_id) if duty.member_id is not None else by_name.get(duty.assignee_name)
+        for duty in todays
+    ]
+    # A duty still held by someone on leave rings an empty desk; the team is
+    # told so. Viewers and share links see no availability, so not this either.
+    on_leave: set[uuid.UUID] = set()
+    if audience.inside_team:
+        on_leave = await ports.calendar.on_leave(
+            {contact.member_id for contact in holders if contact is not None}, today
+        )
     holidays = polish_holidays(today, today)
     result = []
-    for duty in todays:
-        contact = (
-            by_id.get(duty.member_id)
-            if duty.member_id is not None
-            else by_name.get(duty.assignee_name)
-        )
+    for duty, contact in zip(todays, holders, strict=True):
         starts_at, ends_at = coverage_window(duty.service_date, holidays, duty.role)
         # The next different person to hold this role.
         upcoming = next(
@@ -264,6 +272,7 @@ async def _current_duties(
                 and duty.role != AssignmentRole.late_shift,
                 next_assignee_name=upcoming.assignee_name if upcoming else None,
                 next_service_date=upcoming.service_date if upcoming else None,
+                on_leave=contact is not None and contact.member_id in on_leave,
             )
         )
     return result

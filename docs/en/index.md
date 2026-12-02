@@ -31,7 +31,7 @@ A guide screen by screen, task by task.
   navigation.
 - [Now and Schedule](uzytkownik/dyzury.md) - who is on duty now and the people × days matrix.
 - [My duties and availability](uzytkownik/dostepnosc.md) - filing “Unavailable”,
-  “Prefer not” and “Willing”.
+  “Leave”, “Prefer not” and “Willing”.
 - [Swaps](uzytkownik/zamiany.md) - request, acceptance, approval.
 - [Generating a schedule](uzytkownik/generowanie-grafiku.md) - for the coordinator.
 - [Administration](uzytkownik/administracja.md) - people, events, import,

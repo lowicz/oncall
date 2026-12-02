@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from oncall.domain.vocabulary import ONCALL_ROLES, AssignmentRole, AvailabilityKind, ScheduleStatus
+from oncall.domain.vocabulary import BLOCKING_KINDS, ONCALL_ROLES, AssignmentRole, ScheduleStatus
 from oncall.effective import effective_assignments, sorted_assignments
 from oncall.fairness import (
     EligibilityPeriod,
@@ -50,7 +50,8 @@ async def _unavailable_periods(
     db: AsyncSession, member_ids: list[uuid.UUID], window_start: date, window_end: date
 ) -> dict[uuid.UUID, list[tuple[date, date]]]:
     """Hard-unavailability ranges for the fairness expected-share formula
-    (decision D3, variant B). Soft preferences are not read here.
+    (decision D3, variant B): `unavailable` and `leave` entries. Soft
+    preferences are not read here.
 
     Only entries touching the window: the formula looks at no other day, and
     a member's entries accumulate for as long as they are on the team.
@@ -60,7 +61,7 @@ async def _unavailable_periods(
         select(Availability.member_id, Availability.starts_on, Availability.ends_on)
         .where(
             Availability.member_id.in_(member_ids),
-            Availability.kind == AvailabilityKind.unavailable,
+            Availability.kind.in_(BLOCKING_KINDS),
             Availability.starts_on <= window_end,
             Availability.ends_on >= window_start,
         )

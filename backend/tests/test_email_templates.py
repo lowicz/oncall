@@ -245,6 +245,12 @@ RENDERINGS: dict[str, Callable[[], RenderedEmail]] = {
         duties=[(DAY, AssignmentRole.primary), (NEXT, AssignmentRole.primary)],
         app=APP,
     ),
+    "availability_leave_conflict": lambda: templates.availability_duty_conflict(
+        member_name="Ola Wiśniewska",
+        duties=[(DAY, AssignmentRole.primary), (NEXT, AssignmentRole.primary)],
+        app=APP,
+        leave=True,
+    ),
     "availability_created_on_behalf": lambda: templates.availability_created_on_behalf(
         coordinator_name="Jan Koordynator",
         kind_label="Nie mogę",
@@ -252,6 +258,15 @@ RENDERINGS: dict[str, Callable[[], RenderedEmail]] = {
         ends_on=NEXT,
         note="Urlop",
         app=APP,
+    ),
+    "availability_leave_on_behalf": lambda: templates.availability_created_on_behalf(
+        coordinator_name="Jan Koordynator",
+        kind_label="urlop",
+        starts_on=DAY,
+        ends_on=NEXT,
+        note=None,
+        app=APP,
+        leave=True,
     ),
     "assignment_overridden": lambda: templates.assignment_overridden(
         changes=[(DAY, AssignmentRole.primary, "Anna Kowalska", "Marek Nowak")],

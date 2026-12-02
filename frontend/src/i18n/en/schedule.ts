@@ -1,4 +1,5 @@
 import type { Messages } from '../pl'
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralEn } from '../../lib/plural'
 
 export const schedule: Messages['schedule'] = {
@@ -40,6 +41,7 @@ export const schedule: Messages['schedule'] = {
     unstaffedDay: 'unstaffed day',
     weekendHoliday: 'weekend / holiday (2X)',
     event: 'event (a dot in the cell)',
+    leaveBand: 'Band along a person’s row: leave',
     keys: 'Keys',
     keysText: 'Arrow keys move around the grid, PageUp and PageDown jump a week.',
   },
@@ -50,6 +52,7 @@ export const schedule: Messages['schedule'] = {
     missing: (roles: string) => `missing: ${roles}`,
     outsidePublication: 'outside publication',
     yourAvailability: (kind: string) => `Your availability: ${kind}`,
+    onLeave: (names: string) => `On leave: ${names}`,
   },
   allDay: 'around the clock',
   changes: {
@@ -83,7 +86,11 @@ export const schedule: Messages['schedule'] = {
     outsideNotPublished: 'The coordinator has not published this period yet',
     outsideDays: (count: number) => pluralEn(count, ['day outside the published schedule', 'days outside the published schedule']),
     showFirstConflict: 'Show the first such day',
-    conflictPeople: (count: number) => `${pluralEn(count, ['person', 'people'])} on duty on a day of unavailability`,
+    conflictDuties: (entry: CollidingEntries, count: number) => {
+      const duties = pluralEn(count, ['duty', 'duties'])
+      if (entry === 'leave') return `${duties} held by people on leave`
+      return entry === 'both' ? `${duties} despite “unavailable” or leave` : `${duties} despite “unavailable”`
+    },
     fullCoverage: 'Full coverage across the whole range',
   },
   loading: 'Loading the schedule…',
@@ -105,6 +112,7 @@ export const schedule: Messages['schedule'] = {
     outOfRotation: 'out of the rotation',
     highlighted: 'highlighted',
     dutiesInRange: (count: number) => `${pluralEn(count, ['duty', 'duties'])} in the range`,
+    collision: 'conflict',
   },
   inspector: {
     outsidePublication: 'outside publication',
@@ -124,9 +132,15 @@ export const schedule: Messages['schedule'] = {
       reported: (date: string, kind: string) => `Reported for ${date}: “${kind}”.`,
       notReported: (date: string) => `Nothing reported for ${date}.`,
     },
-    collision: (name: string, role: string, date: string, kind: string) => `Conflict: ${name} holds ${role} on ${date} despite reporting “${kind}”`,
-    collisionNote: (note: string) => `Reason: “${note}”.`,
-    changePerson: 'Change person…',
+    collision: (name: string, roles: string, date: string, kind: string) => `Conflict: ${name} holds ${roles} on ${date} despite reporting “${kind}”`,
+    collisionLeave: (name: string, roles: string, range: string) => `Conflict: ${name} holds ${roles} despite being on leave (${range})`,
+    collisionNote: (leave: boolean, note: string) => `${leave ? 'Note' : 'Reason'}: “${note}”.`,
+    collisionPosition: (leave: boolean, index: number, total: number) => `Conflict ${index} of ${total} in this ${leave ? 'leave' : 'entry'}.`,
+    changePersonFor: (roles: string) => `Change person on ${roles}…`,
+    nextCollision: (day: string) => `Next: ${day}`,
+    allCovered: (leave: boolean, range: string) => (leave
+      ? `Every duty in the leave ${range} is covered.`
+      : `Every duty in the “unavailable” entry ${range} is covered.`),
     noFullCoverage: 'No full coverage',
     unstaffedRoles: (roles: string) => `Unstaffed: ${roles}.`,
     dayStaffing: 'Staffing of the day',

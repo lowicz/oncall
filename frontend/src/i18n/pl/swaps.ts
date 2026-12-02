@@ -166,7 +166,7 @@ export const swaps = {
     splitsPairTolerated: (given: string, kept: string) => `Oddajesz tylko ${given}, a ${kept} zostaje u Ciebie. Zastępca nie może tego dnia wziąć ${kept}, więc to dozwolony wyjątek od reguły pary.`,
     noUpcomingDuties: 'Brak nadchodzących dyżurów',
     pickDuty: 'Wybierz dyżur',
-    unavailableCollision: 'kolizja: nie mogę',
+    unavailableCollision: 'kolizja: nie mogę lub urlop',
     replacement: 'Zastępca',
     candidatesMeta: 'od najlepszego dopasowania',
     /** The tag on the first candidate or exchange: the highlight said in words, not only in colour. */

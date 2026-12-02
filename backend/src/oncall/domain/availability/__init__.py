@@ -1,1 +1,1 @@
-"""Members' `unavailable` / `prefer_not` / `prefer` entries."""
+"""Members' `unavailable` / `leave` / `prefer_not` / `prefer` entries."""

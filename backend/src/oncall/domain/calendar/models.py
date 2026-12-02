@@ -122,7 +122,11 @@ class CalendarDuty:
 @dataclass(frozen=True)
 class MemberAvailability:
     member_id: uuid.UUID
+    #: The entry cut to the range that was read.
     entry: AvailabilityNote
+    #: The whole entry, which may begin before the range or end after it.
+    entry_starts_on: date
+    entry_ends_on: date
 
 
 @dataclass(frozen=True)
@@ -159,6 +163,9 @@ class CurrentDuty:
     is_day_off: bool
     next_assignee_name: str | None
     next_service_date: date | None
+    #: The holder has a leave entry on this day and nobody took the duty
+    #: over. Known to the team only, like every availability entry.
+    on_leave: bool = False
 
 
 @dataclass(frozen=True)

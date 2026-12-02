@@ -13,7 +13,7 @@ Hard rules about slots:
 - `11–19` occurs **only on Polish working days**. On Saturdays, Sundays and
   public holidays it is neither generated nor possible to add by hand.
 - A slot can only be staffed by a person with valid eligibility for that role and that day.
-- A person who has filed “Unavailable” for a day will not be assigned to it.
+- A person who has filed “Unavailable” or “Leave” for a day will not be assigned to it.
 
 ## Daily coverage
 
@@ -44,15 +44,23 @@ and an optional “Exit on”.
 
 ## Availability
 
-A team member files date ranges of three kinds:
+A team member files date ranges of four kinds:
 
 | Kind | Label | Strength |
 | --- | --- | --- |
 | `unavailable` | **Unavailable** | **hard rule** - the solver will not staff that day |
+| `leave` | **Leave** | **hard rule**, the same as “Unavailable” - a whole day away from work |
 | `prefer_not` | Prefer not | soft preference - the solver avoids it but may assign |
 | `prefer` | Willing | soft preference - the solver prefers it |
 
-The reason is optional and private: it is seen by the author of the entry and
+“Unavailable” and “Leave” block a duty in the same way: in the generator, in
+a correction, a swap and a publication, and they lower the expected share in
+the fairness report alike. They are separate entries because they mean
+different things to the team: “Unavailable” is a constraint on a working day,
+leave is a day of absence the team sees in the schedule. Leave is always whole
+days; the application runs no approval, balances or types of leave.
+
+The reason, or the note for a leave, is optional and private: it is seen by the author of the entry and
 by the coordinator and the administrator. The coordinator and the
 administrator can file availability on behalf of another person; the person
 gets a notification about it and can remove the entry.

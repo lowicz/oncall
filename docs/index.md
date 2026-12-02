@@ -30,7 +30,7 @@ Instrukcja ekran po ekranie, zadanie po zadaniu.
   nawigacja.
 - [Teraz i Grafik](uzytkownik/dyzury.md) - kto dyżuruje teraz i macierz osób × dni.
 - [Moje dyżury i dostępność](uzytkownik/dostepnosc.md) - zgłaszanie „nie mogę”,
-  „wolę nie” i „chętnie wezmę”.
+  „urlop”, „wolę nie” i „chętnie wezmę”.
 - [Zamiany](uzytkownik/zamiany.md) - prośba, akceptacja, zatwierdzenie.
 - [Generowanie grafiku](uzytkownik/generowanie-grafiku.md) - dla koordynatora.
 - [Administracja](uzytkownik/administracja.md) - osoby, wydarzenia, import,

@@ -36,8 +36,8 @@ const data: CalendarData = {
     duty('2026-09-13', 'late_shift', 'Anna Kowalska'),
   ],
   availability: [
-    { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-14', note: null },
-    { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-09', ends_on: '2026-09-15', note: null },
+    { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-14', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-14', note: null },
+    { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-09', ends_on: '2026-09-15', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-15', note: null },
   ],
 }
 
@@ -92,6 +92,29 @@ describe('CalendarDayList', () => {
     expect(within(items()[4]).queryByText('Chętnie wezmę')).not.toBeInTheDocument()
   })
 
+  it('names the colleagues on leave on a day and leaves the reader\'s own leave to its mark', () => {
+    const onLeave: CalendarData = {
+      ...data,
+      availability: [
+        { member_id: 'm2', kind: 'leave', starts_on: '2026-09-09', ends_on: '2026-09-10', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-10', note: null },
+        { member_id: 'm1', kind: 'leave', starts_on: '2026-09-12', ends_on: '2026-09-12', entry_starts_on: '2026-09-12', entry_ends_on: '2026-09-12', note: null },
+      ],
+    }
+    const { unmount } = renderScreen(<CalendarDayList data={onLeave} displayName="Anna Kowalska" gaps={[]} onSelectDay={vi.fn()} />)
+    const [wed, thu, sat, sun] = items()
+    // A line across the row: a `div` there would be laid out as a role row, in its 34 px mark column.
+    expect(within(wed).getByText('Na urlopie: Marek Nowak').matches('.dayrow-rs > div')).toBe(false)
+    expect(within(thu).getByText('Na urlopie: Marek Nowak')).toBeInTheDocument()
+    expect(within(sat).queryByText(/Na urlopie/)).not.toBeInTheDocument()
+    expect(within(sat).getByText('Twoja dostępność: Urlop')).toBeInTheDocument()
+    expect(within(sun).queryByText(/Na urlopie/)).not.toBeInTheDocument()
+
+    // A reader outside the rotation list has no mark of their own: every leave is a line.
+    unmount()
+    renderScreen(<CalendarDayList data={onLeave} displayName="Koordynator" gaps={[]} onSelectDay={vi.fn()} />)
+    expect(within(items()[2]).getByText('Na urlopie: Anna Kowalska')).toBeInTheDocument()
+  })
+
   it('looks every day up instead of searching the payload for it', () => {
     const days = Array.from({ length: 56 }, (_, index) => day(new Date(Date.UTC(2026, 8, 7 + index)).toISOString().slice(0, 10)))
     const long: CalendarData = {
@@ -100,7 +123,7 @@ describe('CalendarDayList', () => {
       ends_on: days[55].service_date,
       days,
       assignments: days.flatMap(({ service_date }) => [duty(service_date, 'primary', 'Anna Kowalska'), duty(service_date, 'secondary', 'Marek Nowak')]),
-      availability: [{ member_id: 'm1', kind: 'prefer_not', starts_on: days[3].service_date, ends_on: days[9].service_date, note: null }],
+      availability: [{ member_id: 'm1', kind: 'prefer_not', starts_on: days[3].service_date, ends_on: days[9].service_date, entry_starts_on: days[3].service_date, entry_ends_on: days[9].service_date, note: null }],
     }
     // Count the searches of the payload's own lists, wherever they come from.
     let searches = 0

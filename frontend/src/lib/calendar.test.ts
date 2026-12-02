@@ -3,6 +3,7 @@ import { CalendarData } from '../api'
 import {
   assignmentsByCell,
   availabilityDutyConflicts,
+  blocksDuty,
   coverageGaps,
   hasDutyInRange,
   isCurrentAssignee,
@@ -126,26 +127,44 @@ describe('isCurrentAssignee', () => {
   })
 })
 
-describe('availabilityDutyConflicts', () => {
-  it('finds a hard unavailability covering an assigned slot', () => {
-    const calendar = data({
-      assignments: [assignment('2026-09-01', 'primary', 'Anna')],
-      availability: [{
-        member_id: 'm1',
-        kind: 'unavailable',
-        starts_on: '2026-09-01',
-        ends_on: '2026-09-02',
-        note: null,
-      }],
-    })
+describe('blocksDuty', () => {
+  it('holds for "unavailable" and leave, and for nothing else', () => {
+    expect((['unavailable', 'leave', 'prefer_not', 'prefer', 'clear', null, undefined] as const).map(blocksDuty))
+      .toEqual([true, true, false, false, false, false, false])
+  })
+})
 
-    expect(availabilityDutyConflicts(calendar)).toEqual([{
+describe('availabilityDutyConflicts', () => {
+  const on = (kind: CalendarData['availability'][number]['kind']) => data({
+    assignments: [assignment('2026-09-01', 'primary', 'Anna')],
+    availability: [{ member_id: 'm1', kind, starts_on: '2026-09-01', ends_on: '2026-09-02', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-02', note: null }],
+  })
+
+  it.each(['unavailable', 'leave'] as const)('finds a duty on a day its holder marked "%s", with the entry it collides with', (kind) => {
+    expect(availabilityDutyConflicts(on(kind))).toEqual([{
       member_id: 'm1',
       display_name: 'Anna',
       service_date: '2026-09-01',
       role: 'primary',
       note: null,
+      kind,
+      entry_starts_on: '2026-09-01',
+      entry_ends_on: '2026-09-02',
+      whole: true,
     }])
+  })
+
+  it.each([
+    ['begins before the range', '2026-08-28', '2026-09-02'],
+    ['ends after the range', '2026-09-01', '2026-09-09'],
+  ])('gives the whole dates of an entry that %s and says the range does not hold it all', (_, entry_starts_on, entry_ends_on) => {
+    const calendar = on('leave')
+    const [conflict] = availabilityDutyConflicts({ ...calendar, availability: [{ ...calendar.availability[0], entry_starts_on, entry_ends_on }] })
+    expect(conflict).toMatchObject({ entry_starts_on, entry_ends_on, whole: false })
+  })
+
+  it('leaves a duty on a day of a soft preference alone', () => {
+    expect(availabilityDutyConflicts(on('prefer_not'))).toEqual([])
   })
 })
 
@@ -195,13 +214,15 @@ describe('staffingCandidates (MED6-03)', () => {
     expect(result.find((item) => item.id === 'm2')?.disabledReason).toBeUndefined()
   })
 
-  it('disables a person who is hard-unavailable that day', () => {
+  it.each(['unavailable', 'leave'] as const)('disables a person whose entry that day is "%s"', (kind) => {
     const calendar = roster({
       availability: [{
         member_id: 'm2',
-        kind: 'unavailable',
+        kind,
         starts_on: '2026-09-01',
         ends_on: '2026-09-01',
+        entry_starts_on: '2026-09-01',
+        entry_ends_on: '2026-09-01',
         note: null,
       }],
     })
@@ -334,7 +355,7 @@ describe('availabilityDutyConflicts beyond the roster', () => {
         { ...assignment('2026-09-01', 'secondary', 'Były'), member_id: 'gone' },
       ],
       availability: [{
-        member_id: 'gone', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', note: null,
+        member_id: 'gone', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null,
       }],
     })
     expect(availabilityDutyConflicts(calendar)).toEqual([])
@@ -344,8 +365,8 @@ describe('availabilityDutyConflicts beyond the roster', () => {
     const calendar = data({
       assignments: [assignment('2026-09-01', 'primary', 'Anna'), assignment('2026-09-02', 'primary', 'Anna')],
       availability: [
-        { member_id: 'm1', kind: 'prefer_not', starts_on: '2026-09-01', ends_on: '2026-09-01', note: null },
-        { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-03', ends_on: '2026-09-04', note: null },
+        { member_id: 'm1', kind: 'prefer_not', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null },
+        { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-03', ends_on: '2026-09-04', entry_starts_on: '2026-09-03', entry_ends_on: '2026-09-04', note: null },
       ],
     })
     expect(availabilityDutyConflicts(calendar)).toEqual([])
@@ -431,7 +452,7 @@ describe('roleSwapOf (P6)', () => {
     expect(roleSwapOf(pair({ members: [members[0], { ...members[1], eligibility: expired }] }), '2026-09-01', 'secondary')?.refused).toEqual({ primary: 'notEligible' })
 
     const away = (member_id: string, kind: 'unavailable' | 'prefer_not', starts_on: string, ends_on: string) =>
-      ({ member_id, kind, starts_on, ends_on, note: null })
+      ({ member_id, kind, starts_on, ends_on, entry_starts_on: starts_on, entry_ends_on: ends_on, note: null })
     expect(roleSwapOf(pair({ availability: [away('m2', 'unavailable', '2026-08-31', '2026-09-01')] }), '2026-09-01', 'secondary')?.refused)
       .toEqual({ primary: 'unavailable' })
     // Ineligibility is what the API refuses first.
@@ -532,7 +553,7 @@ describe('staffChanges', () => {
         { ...assignment('2026-09-01', 'secondary', 'Bartek'), member_id: 'm2' },
         { ...assignment('2026-09-01', 'late_shift', 'Celina'), member_id: 'm3' },
       ],
-      availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', note: null }],
+      availability: [{ member_id: 'm3', kind: 'unavailable', starts_on: '2026-09-01', ends_on: '2026-09-01', entry_starts_on: '2026-09-01', entry_ends_on: '2026-09-01', note: null }],
     })
     expect(staffChanges(calendar, '2026-09-01', ['primary', 'secondary', 'late_shift'])).toEqual([
       { role: 'primary', from: 'Anna', restoreTo: 'm1' },

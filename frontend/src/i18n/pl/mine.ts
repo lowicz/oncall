@@ -1,3 +1,4 @@
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralPl } from '../../lib/plural'
 
 /** The member's own screen (`src/screens/Mine.tsx`): duties, the availability calendar, points, swaps, the ICS feeds. */
@@ -23,21 +24,15 @@ export const mine = {
     partnerRoles: { primary: 'Primary', secondary: 'Secondary', late_shift: '11–19' },
     afterCorrection: 'po korekcie',
     collision: 'kolizja',
-    showCollision: (day: string) => `Kolizja z Twoją niedostępnością ${day}: pokaż w kalendarzu`,
+    showCollision: (day: string) => `Kolizja z Twoim wpisem dostępności ${day}: pokaż w kalendarzu`,
   },
   calendar: {
     label: (month: string) => `Kalendarz dostępności, ${month}`,
-    reason: (note: string) => `powód: ${note}`,
+    reason: (note: string, leave: boolean) => `${leave ? 'notatka' : 'powód'}: ${note}`,
     filedBy: (name: string) => `wpis: ${name}`,
     duty: (roles: string) => `dyżur: ${roles}`,
     dutyCollision: 'kolizja z dyżurem',
     entryTitle: (kind: string, note: string) => `${kind}: ${note}`,
-    /** The letter a painted day carries, the initial of the kind's name. */
-    marks: {
-      unavailable: 'N',
-      prefer_not: 'W',
-      prefer: 'C',
-    },
   },
   availability: {
     heading: 'Moja dostępność',
@@ -48,9 +43,24 @@ export const mine = {
     brush: 'Zaznaczam jako',
     brushes: {
       unavailable: 'nie mogę',
+      leave: 'urlop',
       prefer_not: 'wolę nie',
       prefer: 'chętnie',
       clear: 'Gumka (usuwa wpis z dnia)',
+    },
+    /** One line under the brush: what the selected position means, and so
+     *  when a day is "nie mogę" and when it is leave. */
+    brushHints: {
+      unavailable: 'Nie weźmiesz dyżuru tego dnia, np. zajęte popołudnie. Gdy nie ma Cię w pracy cały dzień, wybierz „urlop”.',
+      leave: 'Nie ma Cię w pracy cały dzień. Blokuje dyżur jak „nie mogę”, a zespół widzi urlop w grafiku.',
+      prefer_not: 'Wolisz nie mieć dyżuru tego dnia. Generator bierze to pod uwagę, ale może Ci go przydzielić.',
+      prefer: 'Chętnie weźmiesz dyżur tego dnia. Generator bierze to pod uwagę.',
+      clear: 'Usuwa wpis z zaznaczonych dni.',
+    },
+    /** Shown until closed or until the first leave is painted: the brush gained a position. */
+    intro: {
+      title: 'Nowe: „urlop”',
+      body: 'Zaznacz nim dni, w które nie ma Cię w pracy. Zespół widzi urlop w grafiku.',
     },
     previousMonth: 'Poprzedni miesiąc',
     nextMonth: 'Następny miesiąc',
@@ -65,33 +75,59 @@ export const mine = {
       link: 'Legenda',
       title: 'Legenda kalendarza',
       duty: 'Kropka: masz w tym dniu dyżur.',
-      collision: 'Bursztynowa obwódka: wpis „nie mogę” w dniu z dyżurem.',
+      collision: 'Obwódka: masz dyżur w dniu z wpisem „nie mogę” albo „urlop”.',
     },
     note: 'Powód do kolejnych wpisów',
     noteHint: 'Opcjonalny · widzą koordynatorzy i administratorzy.',
+    /** The same field while the brush is leave: the team sees "urlop" and never why. */
+    leaveNote: 'Notatka do urlopu',
+    leaveNoteHint: 'Opcjonalna · widzą koordynatorzy i administratorzy. Nie wpisuj powodów zdrowotnych.',
     /** A range started by a tap on the phone, waiting for its last day. */
     range: {
       from: (day: string) => `Zakres: od ${day}`,
-      entry: (kind: string, note: string) => `Ten dzień: „${kind}”, powód: ${note}.`,
+      entry: (kind: string, note: string, leave: boolean) => `Ten dzień: „${kind}”, ${leave ? 'notatka' : 'powód'}: ${note}.`,
       closeToSave: (kind: string) => `Dotknij ostatni dzień, żeby zapisać „${kind}” dla całego zakresu.`,
       closeToClear: 'Dotknij ostatni dzień, żeby wyczyścić cały zakres.',
     },
-    /** A duty on a day filed as "unavailable": the entry does not lift it. */
+    /** A duty on a day with an entry that blocks it: the entry does not lift
+     *  the duty. `entry` says which entries collide, `days` lists the days. */
     collision: {
-      title: (days: number, duties: number, roles: string, day: string) => (days === 1
-        ? `Masz dyżur ${roles} ${day}, a zgłaszasz „nie mogę”`
-        : `Masz ${pluralPl(duties, ['dyżur', 'dyżury', 'dyżurów'])} w dni „nie mogę”`),
-      titleFor: (name: string, days: number, duties: number, roles: string, day: string) => (days === 1
-        ? `${name} ma dyżur ${roles} ${day}, a wpis to „nie mogę”`
-        : `${name} ma ${pluralPl(duties, ['dyżur', 'dyżury', 'dyżurów'])} w dni „nie mogę”`),
-      askForSwap: (count: number): string => (count === 1
-        ? 'Wpis nie zdejmuje dyżuru. Poproś kogoś o zamianę tego dnia.'
-        : 'Wpis nie zdejmuje dyżurów. Poproś kogoś o zamianę tych dni.'),
+      title: (entry: CollidingEntries, count: number, days: string) => ({
+        leave: count === 1 ? `W czasie urlopu masz dyżur: ${days}` : `W czasie urlopu masz dyżury: ${days}`,
+        unavailable: count === 1 ? `W dniu „nie mogę” masz dyżur: ${days}` : `W dni „nie mogę” masz dyżury: ${days}`,
+        both: `Masz dyżury w dni z wpisem „nie mogę” albo „urlop”: ${days}`,
+      }[entry]),
+      titleFor: (name: string, entry: CollidingEntries, count: number, days: string) => ({
+        leave: count === 1 ? `${name} ma w czasie urlopu dyżur: ${days}` : `${name} ma w czasie urlopu dyżury: ${days}`,
+        unavailable: count === 1 ? `${name} ma w dniu „nie mogę” dyżur: ${days}` : `${name} ma w dni „nie mogę” dyżury: ${days}`,
+        both: `${name} ma dyżury w dni z wpisem „nie mogę” albo „urlop”: ${days}`,
+      }[entry]),
+      /** Whose the duty stays, and who has been told. */
+      stays: (entry: CollidingEntries, count: number): string => {
+        const what = entry === 'leave' ? 'Urlop' : 'Wpis'
+        return count === 1
+          ? `${what} nie zdejmuje dyżuru: jest Twój, dopóki ktoś go nie przejmie. Koordynatorzy dostają o tym e-mail.`
+          : `${what} nie zdejmuje dyżurów: są Twoje, dopóki ktoś ich nie przejmie. Koordynatorzy dostają o tym e-mail.`
+      },
       fixInSchedule: (count: number): string => (count === 1
         ? 'Wpis nie zdejmuje dyżuru. Zmień obsadę tego dnia w grafiku.'
         : 'Wpis nie zdejmuje dyżurów. Zmień obsadę tych dni w grafiku.'),
-      requestSwap: (day: string) => `Poproś o zamianę · ${day}`,
-      openDay: (day: string) => `Pokaż dzień · ${day}`,
+      /** The nearest of them is today or tomorrow: too close to wait for an e-mail. */
+      soon: (when: string, roles: string) => `Dyżur ${when} (${roles}) jest nadal Twój. Zadzwoń do koordynatora.`,
+      requestSwap: 'Poproś o zamianę…',
+      requestSwapOn: (day: string) => `Poproś o zamianę · ${day}`,
+      openDay: 'Pokaż dzień',
+      openDayOn: (day: string) => `Pokaż dzień · ${day}`,
+      /** A swap of that day is already waiting, for the colleague or for a coordinator. */
+      requested: (name: string) => `prośba wysłana: ${name}, oczekuje`,
+      awaitingCoordinator: (name: string) => `prośba wysłana: ${name}, czeka na koordynatora`,
+    },
+    /** After a leave that ends on a Friday or starts on a Monday: the weekend beside it is still open to the generator. */
+    weekend: {
+      title: (range: string) => `Weekend ${range} nie jest objęty urlopem`,
+      body: 'Generator może Ci wtedy przydzielić dyżur.',
+      bodyFor: (name: string) => `Generator może wtedy przydzielić dyżur: ${name}.`,
+      add: 'Dodaj weekend do urlopu',
     },
     /** "Wpisujesz w imieniu: <b>name</b> · dostanie o tym powiadomienie…" - the name sits between the two parts. */
     onBehalfBefore: 'Wpisujesz w imieniu:',
@@ -99,6 +135,13 @@ export const mine = {
     notInRotation: 'Twoje konto nie jest w rotacji - wskaż osobę, w imieniu której wpisujesz.',
     cleared: (range: string) => `Wyczyszczono: ${range}`,
     saved: (range: string, kind: string) => `Zapisano: ${range} „${kind}”`,
+    /** What the stroke painted over, named in the toast beside the reason. */
+    replaced: (entries: Array<{ kind: string; range: string }>) => {
+      const list = entries.map(({ kind, range }) => `„${kind}” ${range}`).join(', ')
+      return `Zastąpiono: ${list}`
+    },
+    /** Said when a leave is erased: what was handed over meanwhile does not come back. */
+    clearedLeave: 'Dyżury przekazane w czasie urlopu zostają u zastępców.',
     undo: 'Cofnij',
     undoFailed: (range: string) => `Nie cofnięto: ${range}. Spróbuj ponownie.`,
     /** The title of the toast; the server's own words follow as its description. */
