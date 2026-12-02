@@ -322,6 +322,9 @@ small, .small { font-size: 12px; line-height: 16px; }
    go under the name whenever the row is too narrow to hold both, whatever
    the window's width: the room is the panel's, not the viewport's. */
 .leaves { overflow: hidden; }
+/* A wrapping flex row asks for its longest unbroken line, so the list's column
+   must not grow to fit it: the name would never be cut. */
+.leaves .list { grid-template-columns: minmax(0, 1fr); }
 .leaves-window { font-weight: 400; }
 .leaves .list-row { display: flex; flex-wrap: wrap; }
 .leaves .list-main { flex: 1 1 260px; }
