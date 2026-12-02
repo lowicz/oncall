@@ -135,7 +135,6 @@ export const schedule: Messages['schedule'] = {
     collisionLeave: (name: string, roles: string, range: string) => `Conflict: ${name} holds ${roles} despite being on leave (${range})`,
     collisionNote: (note: string) => `Reason: “${note}”.`,
     collisionPosition: (leave: boolean, index: number, total: number) => `Conflict ${index} of ${total} in this ${leave ? 'leave' : 'entry'}.`,
-    collisionBeyond: (leave: boolean) => `${leave ? 'The leave' : 'The entry'} runs past the range shown, so it may have more conflicts.`,
     changePersonFor: (roles: string) => `Change person on ${roles}…`,
     nextCollision: (day: string) => `Next: ${day}`,
     allCovered: (leave: boolean, range: string) => (leave

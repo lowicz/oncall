@@ -299,9 +299,7 @@ przyciskiem **Zmień osobę na SECONDARY i 11–19…**, który otwiera zmianę
 obsady tych ról. Gdy ten sam wpis koliduje z dyżurami w kilku dniach, ramka
 mówi, która to kolizja („Kolizja 2 z 3 w tym urlopie.”), i ma link
 **Następna: pt 11 gru** do kolejnego takiego dnia; po ostatniej komunikat
-potwierdza, że wszystkie dyżury z tego urlopu mają zastępstwo. Gdy wpis
-wychodzi poza widoczny zakres, ramka mówi, że może mieć więcej kolizji,
-zamiast je liczyć, i potwierdzenia nie ma. Czytnik ekranu
+potwierdza, że wszystkie dyżury z tego urlopu mają zastępstwo. Czytnik ekranu
 czyta ten sam tekst przy wierszu roli, a komórka macierzy z dyżurem w takim
 dniu ma w nazwie słowo „kolizja”.
 

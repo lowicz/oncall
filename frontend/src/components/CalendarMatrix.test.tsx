@@ -1395,7 +1395,6 @@ describe('CalendarMatrix day correction', () => {
 
       const frame = within(dialog).getByText('Kolizja: Marek Nowak ma SECONDARY mimo urlopu (7 – 11 wrz)', { selector: 'b' }).closest('.box') as HTMLElement
       expect(frame).toHaveTextContent('Kolizja 1 z 2 w tym urlopie.')
-      expect(frame).not.toHaveTextContent('poza widoczny zakres')
       expect(within(dialog).getAllByRole('status')).toEqual([frame])
       expect(within(frame).getByRole('button', { name: 'Zmień osobę na SECONDARY…' })).toBeInTheDocument()
 
@@ -1423,12 +1422,11 @@ describe('CalendarMatrix day correction', () => {
       const dialog = await screen.findByRole('dialog', { name: /^śr 09-09-2026/ })
       expect(within(dialog).getByText('Marek Nowak: Urlop (4 – 18 wrz)')).toBeInTheDocument()
       const frame = within(dialog).getByText('Kolizja: Marek Nowak ma SECONDARY mimo urlopu (4 – 18 wrz)', { selector: 'b' }).closest('.box') as HTMLElement
-      expect(frame).toHaveTextContent('Urlop wychodzi poza widoczny zakres, więc może mieć więcej kolizji.')
-      expect(frame).not.toHaveTextContent('Kolizja 1 z')
+      expect(frame).not.toHaveTextContent(/Kolizja \d+ z/)
 
       fireEvent.click(within(frame).getByRole('button', { name: 'Następna: pt 11 wrz' }))
       const friday = await screen.findByRole('dialog', { name: /^pt 11-09-2026/ })
-      expect(friday).toHaveTextContent('Wpis wychodzi poza widoczny zakres, więc może mieć więcej kolizji.')
+      expect(friday).not.toHaveTextContent(/Kolizja \d+ z/)
 
       // Every duty in view is handed over, but the rest of the leave is not loaded: nothing to promise.
       const handedOver = duties.map((item) => (item.member_id === 'm2' ? { ...item, assignee_name: 'Ola Wiśniewska', member_id: 'm3' } : item))

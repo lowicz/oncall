@@ -196,6 +196,51 @@ async def test_an_entry_that_blocks_duty_on_a_duty_day_is_saved_warned_about_and
     assert ("wpisał(a) urlop" in mail.body) is (kind == "leave")
 
 
+async def _paint(client: AsyncClient, kind: str, first: int, last: int) -> None:
+    response = await client.put(
+        "/api/v1/availability/me/range",
+        json={"kind": kind, "starts_on": _day(first), "ends_on": _day(last), "undo_id": None},
+    )
+    assert response.status_code == 200, response.text
+
+
+async def _conflict_mails(db: AsyncSession) -> list[NotificationOutbox]:
+    rows = (await db.scalars(select(NotificationOutbox))).all()
+    return [row for row in rows if "koliduje z dyżurem" in row.subject]
+
+
+async def test_a_wider_leave_mails_the_later_duty_and_an_identical_one_stays_silent(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await _beata_on_duty(db)
+    await login(client, "beata")
+
+    await _paint(client, "leave", 1, 2)
+    await _paint(client, "leave", 1, 2)
+    (first,) = await _conflict_mails(db)
+    await _paint(client, "leave", 1, 3)
+
+    (wider,) = [row for row in await _conflict_mails(db) if row.id != first.id]
+    later = (business_today() + timedelta(days=3)).strftime("%d-%m-%Y")
+    assert later in wider.body
+    assert later not in first.body
+
+
+async def test_unavailable_days_repainted_as_leave_are_mailed_as_leave(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await _beata_on_duty(db)
+    await login(client, "beata")
+
+    await _paint(client, "unavailable", 1, 2)
+    await _paint(client, "leave", 1, 2)
+
+    assert sorted(row.subject for row in await _conflict_mails(db)) == [
+        "Niedostępność koliduje z dyżurem: Beata Lis",
+        "Urlop koliduje z dyżurem: Beata Lis",
+    ]
+
+
 async def test_a_soft_entry_on_a_duty_day_warns_nobody(
     client: AsyncClient, db: AsyncSession
 ) -> None:

@@ -79,7 +79,7 @@ corner of a day is your duty. Past days cannot be selected.
 
 If “unavailable” or “leave” lands on a day with a duty, the day gets an
 outline and, once saved, a frame appears under the calendar, for example “You
-have duties during your leave: 7, 10, and 11 Dec”. The entry does not take the
+have duties during your leave: 7, 10 and 11 Dec”. The entry does not take the
 duty away: it stays yours until someone takes it over, and the coordinators
 get an e-mail about it. The frame has a row for each such day: the date, the
 roles and a **Request a swap…** button, which opens the Swaps screen with

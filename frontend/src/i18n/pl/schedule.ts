@@ -154,8 +154,6 @@ export const schedule = {
     collisionNote: (note: string) => `Powód: „${note}”.`,
     /** Where this day stands among the colliding days of the same entry. */
     collisionPosition: (leave: boolean, index: number, total: number) => `Kolizja ${index} z ${total} w tym ${leave ? 'urlopie' : 'wpisie'}.`,
-    /** The entry has days outside the range shown, whose duties are not known here. */
-    collisionBeyond: (leave: boolean) => `${leave ? 'Urlop' : 'Wpis'} wychodzi poza widoczny zakres, więc może mieć więcej kolizji.`,
     changePersonFor: (roles: string) => `Zmień osobę na ${roles}…`,
     nextCollision: (day: string) => `Następna: ${day}`,
     /** The last colliding duty of an entry has just been handed over. */
