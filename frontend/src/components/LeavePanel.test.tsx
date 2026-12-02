@@ -225,6 +225,8 @@ describe('LeavePanel', () => {
     // button kept their width and squeezed the name and the dates to a sliver.
     expect(getComputedStyle(name.closest('.list-row') as HTMLElement)).toMatchObject({ display: 'flex', flexWrap: 'wrap' })
     expect(getComputedStyle(name.closest('.list-main') as HTMLElement).flex).toBe('1 1 260px')
+    // The line that answers today is not cut, so a one-word name has to break in it.
+    expect(getComputedStyle(name.closest('.list-main') as HTMLElement).overflowWrap).toBe('anywhere')
     // A column that may grow to fit its rows took the width of the longest name,
     // and the panel clipped the tags and the buttons of every row.
     expect(getComputedStyle(name.closest('.list') as HTMLElement).gridTemplateColumns).toBe('minmax(0px, 1fr)')

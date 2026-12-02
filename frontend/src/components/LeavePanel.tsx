@@ -58,10 +58,10 @@ export function LeavePanel() {
     <section className="panel leaves" aria-labelledby={headingId} aria-busy={calendar.isLoading || undefined}>
       <h2 className="list-h" id={headingId}>{t.heading} <span className="leaves-window">· {t.window}</span></h2>
       {calendar.isLoading && (
-        <div className="sk-block" role="status" aria-label={t.loading}>
+        <output className="sk-block" aria-label={t.loading}>
           <Skeleton height={21} width="min(280px, 100%)" />
           <Skeleton height={21} width="min(360px, 100%)" />
-        </div>
+        </output>
       )}
       {calendar.error && <ErrorState error={calendar.error} onRetry={() => calendar.refetch()} />}
       {calendar.data && (

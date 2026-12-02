@@ -327,7 +327,9 @@ small, .small { font-size: 12px; line-height: 16px; }
 .leaves .list { grid-template-columns: minmax(0, 1fr); }
 .leaves-window { font-weight: 400; }
 .leaves .list-row { display: flex; flex-wrap: wrap; }
-.leaves .list-main { flex: 1 1 260px; }
+/* A name that is one long word (an e-mail address as a display name) breaks
+   in the line that answers today instead of running past the panel's edge. */
+.leaves .list-main { flex: 1 1 260px; overflow-wrap: anywhere; }
 .leaves-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 table.lg { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 21px; }
