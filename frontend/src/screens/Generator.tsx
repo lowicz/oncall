@@ -21,6 +21,8 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { AcknowledgeBox } from '../components/DecisionFrame'
 import { DateField } from '../components/DateField'
 import { ScheduleComparison } from '../components/ScheduleComparison'
+import { useAccent } from '../accent'
+import { ProgressRider } from '../decor'
 import {
   Box,
   Button,
@@ -269,6 +271,7 @@ export function GeneratorPanel() {
   })
   const activeRuns = useQuery({ queryKey: ['active-runs'], queryFn: api.activeRuns })
   const generating = generate.isPending || resume.isPending
+  const winter = useAccent().includes('winter')
   useEffect(() => {
     const running = activeRuns.data?.[0]
     if (!running || generating || resume.isSuccess || resume.isError) return
@@ -452,6 +455,7 @@ export function GeneratorPanel() {
           { label: t.progress.steps.proposal, state: 'todo' },
         ]}
       />
+      {winter && <ProgressRider progress={runProgress?.progress ?? 0} />}
       <div className="progress" role="progressbar" aria-valuenow={runProgress?.progress ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={t.progress.bar}>
         <i style={{ transform: `scaleX(${(runProgress?.progress ?? 0) / 100})` }} />
       </div>

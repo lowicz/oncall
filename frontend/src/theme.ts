@@ -20,7 +20,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-function readStored(key: string): string | null {
+export function readStored(key: string): string | null {
   try {
     return window.localStorage.getItem(key)
   } catch {
@@ -28,7 +28,7 @@ function readStored(key: string): string | null {
   }
 }
 
-function writeStored(key: string, value: string) {
+export function writeStored(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value)
   } catch {

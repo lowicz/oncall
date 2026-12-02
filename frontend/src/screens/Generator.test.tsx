@@ -5,6 +5,7 @@ import { renderScreen } from '../test/render'
 import { chooseFromMenu } from '../test/menu'
 import { GeneratorPanel } from './Generator'
 import { api, ApiError } from '../api'
+import { applyAccent } from '../accent'
 import type { DraftSchedule, PublishPreview, ScheduleRun, ScheduleSummary, SchedulingPolicy } from '../api'
 
 const policy: SchedulingPolicy = {
@@ -111,7 +112,10 @@ const emptyPreview = { lost_changes: [], carried_changes: [], pending_swaps: [],
 beforeEach(() => {
   vi.spyOn(api, 'swapPolicy').mockResolvedValue({ coordinator_approval_required: true, late_shift_anchor: 'secondary' })
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  applyAccent('')
+})
 
 describe('GeneratorPanel draft persistence', () => {
   it('uses the server range when there is no calendar deep link', async () => {
@@ -877,6 +881,35 @@ describe('GeneratorPanel queue and progress', () => {
     expect(screen.getByText('Solver pracuje poza procesem API.')).toBeInTheDocument()
     expect(screen.queryByText(/na jeden przebieg solvera/)).not.toBeInTheDocument()
     expect(generate).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a sleigh ride ahead of the bar in the winter season, and only then', async () => {
+    stub([])
+    let report: ((progress: ScheduleRun) => void) | undefined
+    vi.spyOn(api, 'generateSchedule').mockImplementation((_input, onProgress) => {
+      report = onProgress
+      return new Promise(() => {})
+    })
+    act(() => applyAccent('winter'))
+    const { container } = renderScreen(<GeneratorPanel />)
+    await waitFor(() => expect(document.querySelector('#generator-from')).toHaveValue('2026-09-21'))
+    expect(container.querySelector('.fx-ride')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Generuj kolejny zakres' }))
+    const bar = await screen.findByRole('progressbar', { name: 'Postęp generowania' })
+    await waitFor(() => expect(container.querySelector('.fx-ride')).not.toBeNull())
+    const ride = container.querySelector<HTMLElement>('.fx-ride')!
+    expect(ride.nextElementSibling).toBe(bar)
+    expect(ride).toHaveAttribute('aria-hidden', 'true')
+    expect(ride.style.getPropertyValue('--p')).toBe('0')
+
+    act(() => report?.(run({ id: 'r1', progress: 43 })))
+    expect(ride.style.getPropertyValue('--p')).toBe('43')
+    expect(bar).toHaveAttribute('aria-valuenow', '43')
+
+    act(() => applyAccent(''))
+    expect(container.querySelector('.fx-ride')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: 'Postęp generowania' })).toBe(bar)
   })
 
   it('announces stage changes only, not the solver progress within a stage', async () => {

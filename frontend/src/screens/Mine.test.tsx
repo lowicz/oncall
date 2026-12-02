@@ -1312,7 +1312,7 @@ describe('MineScreen availability Undo', () => {
   it('undoes a paint in one request that names the save', async () => {
     stub()
     vi.spyOn(api, 'publicConfig').mockResolvedValue({
-      ldap_enabled: false, sso_enabled: false, app_name: 'On-call', app_subtitle: '', version: 'dev',
+      ldap_enabled: false, sso_enabled: false, app_name: 'On-call', app_subtitle: '', accent: [], version: 'dev',
       audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 30,
     })
     const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(echo)

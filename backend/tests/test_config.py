@@ -311,6 +311,62 @@ def test_a_refused_setting_does_not_echo_the_configuration(monkeypatch) -> None:
     assert "hunter2-do-not-log" not in str(refused.value)
 
 
+def test_the_accent_is_off_by_default() -> None:
+    settings = Settings()
+
+    assert settings.accent == ()
+    assert settings.accent_season == ("12-06", "01-06")
+
+
+@pytest.mark.parametrize("blank", ["", "   ", " , "], ids=["empty", "spaces", "commas"])
+def test_a_blank_accent_is_none(monkeypatch, blank: str) -> None:
+    monkeypatch.setenv("ONCALL_ACCENT", blank)
+    monkeypatch.setenv("ONCALL_ACCENT_FROM", " ")
+    monkeypatch.setenv("ONCALL_ACCENT_UNTIL", "")
+
+    settings = Settings()
+
+    assert settings.accent == ()
+    assert settings.accent_season == ("12-06", "01-06")
+
+
+def test_the_accent_lists_packs_separated_by_commas(monkeypatch) -> None:
+    monkeypatch.setenv("ONCALL_ACCENT", " Winter, doodles ")
+
+    assert Settings().accent == ("winter", "doodles")
+    assert Settings(accent=("doodles",)).accent == ("doodles",)
+
+
+def test_an_unknown_accent_pack_is_refused_without_echoing_it(monkeypatch) -> None:
+    monkeypatch.setenv("ONCALL_ACCENT", "winter,halloween-do-not-log")
+
+    with pytest.raises(ValidationError) as refused:
+        Settings()
+
+    assert "'winter' or 'doodles'" in str(refused.value)
+    assert "halloween-do-not-log" not in str(refused.value)
+
+
+def test_the_winter_season_of_a_deployment_is_kept_zero_padded() -> None:
+    settings = Settings(accent="winter", accent_from=" 12-1 ", accent_until="2-29")
+
+    assert settings.accent_season == ("12-01", "02-29")
+
+
+@pytest.mark.parametrize("bound", ["13-01", "02-30", "6 Dec", "12-06-2026", "1206"])
+def test_an_accent_bound_must_be_a_day_of_the_year(bound: str) -> None:
+    with pytest.raises(ValidationError, match="written MM-DD"):
+        Settings(accent_from=bound, accent_until="01-06")
+
+
+@pytest.mark.parametrize(
+    ("starts", "ends"), [("12-01", ""), ("", "01-06")], ids=["no end", "no start"]
+)
+def test_half_an_accent_season_is_refused(starts: str, ends: str) -> None:
+    with pytest.raises(ValidationError, match="Set both ONCALL_ACCENT_FROM"):
+        Settings(accent_from=starts, accent_until=ends)
+
+
 @pytest.mark.parametrize("blank", ["", "   "], ids=["empty", "spaces"])
 def test_blank_solver_workers_leaves_the_count_to_the_cpu_allocation(monkeypatch, blank) -> None:
     """Compose passes an unset ONCALL_SOLVER_WORKERS as an empty string."""

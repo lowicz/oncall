@@ -1,0 +1,123 @@
+/* The seasonal accent (src/accent.ts, drawn by ./art.tsx). It is decoration
+ * only and stays out of the way: every rule here applies on a screen and
+ * nowhere else, so a printout is the plain interface; nothing takes a click;
+ * nothing moves unless the person allows motion. Colours are the --fx-*
+ * tokens. Loaded with the chunk that draws it, so a deployment that set no
+ * ONCALL_ACCENT never downloads it. */
+@media not screen {
+  .fx { display: none; }
+}
+
+@media screen {
+  .fx { pointer-events: none; }
+
+  /* The logo mark: the hat and the day's doodle reach past its square, and a
+     doodle that stands in for the ring or the dot hides that part. */
+  :root[data-accent] .mark { overflow: visible; }
+  :root:is([data-accent~='sparkle'], [data-accent~='heart'], [data-accent~='egg']) .mark-dot { display: none; }
+  :root[data-accent~='doughnut'] .mark-line { display: none; }
+  :root[data-accent~='flip'] .mark :is(.mark-box, .mark-line, .mark-dot) { transform: rotate(180deg); transform-origin: 32px 32px; }
+  .fx-hat { transform-box: fill-box; transform-origin: 20% 90%; }
+  .fx-hat-body { fill: var(--fx-hat); }
+  .fx-hat-trim { fill: var(--fx-snow); stroke: var(--fx-ol); stroke-width: 1.4; }
+  .fx-sparkle { fill: var(--fx-spark); }
+  .fx-sparkle path { transform-box: fill-box; transform-origin: center; }
+  .fx-dough { fill: var(--fx-dough); }
+  .fx-icing { fill: var(--fx-snow); }
+  .fx-sprinkles { fill: none; stroke: var(--fx-hat); stroke-width: 2; stroke-linecap: round; }
+  .fx-heart { fill: var(--fx-heart); }
+  .fx-egg ellipse { fill: var(--fx-snow); }
+  .fx-egg path { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+  .fx-egg-a { stroke: var(--p-fill); }
+  .fx-egg-b { stroke: var(--late-fill); }
+  /* On a phone the mark is white on the action band, so what was drawn in
+     white or pale gold for the blue square takes the band's colour. */
+  .mob-top .fx-sparkle, .mob-top .fx-egg ellipse { fill: var(--act); }
+
+  /* The "Teraz" strip: snow behind its text, a garland hanging from its
+     lower edge into the page's top padding. */
+  :root[data-accent~='winter'] .now { position: relative; }
+  :root[data-accent~='winter'] .now > :is(.now-slot, .now-tools) { position: relative; z-index: 1; }
+  .fx-strip-snow { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+  .fx-garland { position: absolute; left: 0; right: 0; top: 100%; height: 24px; z-index: 1; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); justify-items: center; }
+  .fx-garland svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .fx-garland path { fill: none; stroke: var(--fx-wire); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .fx-garland i { position: relative; margin-top: 7px; width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; background: var(--c); box-shadow: 0 0 12px 3px color-mix(in srgb, var(--c) 75%, transparent); }
+  .fx-garland i::before { content: ''; position: absolute; left: 3px; top: -3px; width: 3px; height: 3.5px; border-radius: 1px; background: var(--muted); }
+  .fx-garland i:nth-child(4n + 2) { --c: var(--p-fill); }
+  .fx-garland i:nth-child(4n + 3) { --c: var(--late-fill); }
+  .fx-garland i:nth-child(4n) { --c: var(--sig); }
+  .fx-garland i:nth-child(4n + 1) { --c: var(--sec-fill); }
+
+  /* The sign-in screen: a night sky behind the form, a tree of role marks
+     beside it where there is room, snow on the card. */
+  :root[data-accent~='winter'] .login { position: relative; overflow: hidden; }
+  :root[data-accent~='winter'] :is(.login-box, .login-card) { position: relative; z-index: 1; }
+  .fx-night, .fx-sky { position: absolute; inset: 0; }
+  .fx-sky { container-type: size; }
+  .fx-star { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: var(--fx-flake); opacity: var(--o); }
+  .fx-tree { position: absolute; left: calc(50% + 262px); top: 50%; transform: translateY(-50%); display: grid; gap: 5px; justify-items: center; }
+  .fx-tree-row { display: flex; gap: 5px; }
+  .fx-tree-light { display: flex; }
+  .fx-tree-top { width: 32px; height: 32px; margin-bottom: -3px; fill: var(--fx-gold); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--fx-gold) 70%, transparent)); }
+  .fx-tree-trunk { width: 22px; height: 14px; border-radius: 3px; background: var(--s3); }
+  .fx-cap { position: absolute; left: 12px; top: -10px; width: calc(100% - 24px); height: 16px; display: block; }
+  .fx-cap path { fill: var(--fx-snow); }
+  :root[data-theme='light'] .fx-cap path { stroke: var(--line2); stroke-width: 0.6; }
+
+  /* The generator's progress bar: a sleigh just ahead of the leading edge,
+     in a track of its own above the bar. */
+  .fx-ride { position: relative; height: 26px; margin-bottom: -6px; container-type: inline-size; }
+  .fx-rider { position: absolute; left: 0; bottom: 0; width: 58px; height: 30px; overflow: visible; transform: translateX(min(var(--p) * 1cqw, 100cqw - 58px)); }
+  .fx-rider g { transform-origin: 50% 100%; }
+  .fx-line { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .fx-line-thin { stroke-width: 1.2; }
+  .fx-sleigh { fill: var(--fx-hat); }
+  .fx-driver { fill: var(--late-fill); }
+  .fx-deer { fill: var(--muted); }
+  .fx-deer-neck { fill: none; stroke: var(--muted); stroke-width: 2.6; stroke-linecap: round; }
+}
+
+@media screen and (max-width: 900px) {
+  .fx-tree { display: none; }
+}
+
+/* Everything that moves. Snow exists only here: without motion a flake has
+   no size, so the strip and the sky are simply clear. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1; }
+  .brand:hover .fx-hat { animation-name: fx-nod-again; }
+  .fx-sparkle path { animation: fx-spark 1.2s ease-in-out 0.4s 1; }
+
+  .fx-flake { position: absolute; top: -6px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--fx-snow); opacity: var(--o); animation: fx-fall var(--d) linear var(--dl) infinite, fx-sway var(--sd) ease-in-out var(--dl) infinite alternate; }
+  .fx-garland i { animation: fx-bulb 3.7s ease-in-out infinite; }
+  .fx-garland i:nth-child(3n + 1) { animation-duration: 2.9s; }
+  .fx-garland i:nth-child(3n + 2) { animation-duration: 4.3s; }
+  .fx-garland i:nth-child(5n + 1) { animation-delay: -0.4s; }
+  .fx-garland i:nth-child(5n + 2) { animation-delay: -1.9s; }
+  .fx-garland i:nth-child(5n + 3) { animation-delay: -3.1s; }
+  .fx-garland i:nth-child(5n + 4) { animation-delay: -0.9s; }
+  .fx-garland i:nth-child(5n) { animation-delay: -2.5s; }
+
+  /* Nobody can switch the sign-in screen off before signing in, so its
+     motion ends by itself: two falls of snow, a few twinkles, one lighting
+     of the tree. */
+  .fx-sky .fx-flake { background: var(--fx-flake); animation-iteration-count: 2, 10; }
+  .fx-star { animation: fx-twinkle var(--d) ease-in-out var(--dl) 4; }
+  .fx-tree-light { animation: fx-light 0.6s ease-out var(--dl) both; }
+  .fx-tree-top { transform-origin: center; animation: fx-top 3.6s ease-in-out 4; }
+
+  .fx-rider { transition: transform 0.4s; }
+  .fx-rider g { animation: fx-bob 0.9s ease-in-out infinite; }
+
+  @keyframes fx-nod { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+  @keyframes fx-nod-again { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 55% { transform: rotate(5deg); } 80% { transform: rotate(-2deg); } }
+  @keyframes fx-spark { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.35) rotate(40deg); } 75% { transform: scale(0.9) rotate(80deg); } }
+  @keyframes fx-fall { from { translate: 0 -10px; } to { translate: 0 calc(100cqh + 12px); } }
+  @keyframes fx-sway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)); } }
+  @keyframes fx-bulb { 0%, 55%, 100% { opacity: 1; } 75% { opacity: 0.28; } }
+  @keyframes fx-twinkle { 0%, 100% { opacity: var(--o); } 50% { opacity: 0.15; } }
+  @keyframes fx-light { from { opacity: 0.2; filter: brightness(0.6); } to { opacity: 1; filter: none; } }
+  @keyframes fx-top { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(0.88) rotate(12deg); } }
+  @keyframes fx-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-1.5px) rotate(-1.5deg); } }
+}

@@ -5,7 +5,8 @@ import { renderScreen } from '../test/render'
 import { AppShell } from './AppShell'
 import { MoreScreen } from '../screens/More'
 import { api } from '../api'
-import type { ShareSession, SwapRequest } from '../api'
+import type { Accent, ShareSession, SwapRequest } from '../api'
+import { ACCENT_STORAGE_KEY } from '../accent'
 import { Access } from '../lib/nav'
 
 const swap = (over: Partial<SwapRequest> & { id: string }): SwapRequest => ({
@@ -31,13 +32,14 @@ function renderShell(
   avatar: string | null = null,
   route = '/',
   subtitle = '',
+  accent: Accent[] = [],
 ) {
   // `null`: the configuration never arrives, as in the first moments after
   // the page loads.
   vi.spyOn(api, 'publicConfig').mockImplementation(() => (
     version === null
       ? new Promise(() => {})
-      : Promise.resolve({ ldap_enabled: false, app_name: 'On-call', app_subtitle: subtitle, version, audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false })
+      : Promise.resolve({ ldap_enabled: false, app_name: 'On-call', app_subtitle: subtitle, accent, version, audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false })
   ))
   vi.spyOn(api, 'publishedSchedule').mockResolvedValue({
     generated_at: '2026-09-01T10:00:00Z',
@@ -307,6 +309,77 @@ describe('AppShell account menu', () => {
   })
 })
 
+describe('AppShell seasonal accent', () => {
+  const SHARE: ShareSession = { label: 'Audyt', starts_on: '2026-09-05', ends_on: '2026-10-02', expires_at: '2026-10-03T00:00:00Z' }
+  const inWinter = (share: ShareSession | null = null) => {
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    return renderShell({ role: 'member', hasTeamMember: true }, 'Piotr Zieliński', share, '1.4.0', null, '/', '', ['winter'])
+  }
+  const openMenu = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /^Konto: / }))
+    return screen.findByRole('menu')
+  }
+  const worn = () => document.documentElement.getAttribute('data-accent')
+
+  it('wears what today carries: a hat on the mark, snow in the strip and lights under it', async () => {
+    const { container, unmount } = inWinter()
+
+    await waitFor(() => expect(worn()).toBe('winter'))
+    await waitFor(() => expect(container.querySelector('.rail .mark .fx-hat')).not.toBeNull())
+    const strip = screen.getByRole('region', { name: 'Dyżur teraz' })
+    await waitFor(() => expect(strip.querySelector('.fx-garland')).not.toBeNull())
+    expect(strip.querySelector('.fx-strip-snow')).not.toBeNull()
+
+    unmount()
+    expect(worn()).toBeNull()
+  })
+
+  it('stays plain on a day the deployment decorates nothing, and offers no switch', async () => {
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    const { container } = renderShell({ role: 'member', hasTeamMember: true })
+    const menu = await openMenu()
+
+    expect(within(menu).queryByText('Ozdoby')).not.toBeInTheDocument()
+    expect(container.querySelector('.fx')).toBeNull()
+    expect(worn()).toBeNull()
+  })
+
+  it('lets a person turn the decorations off for their own browser, and on again', async () => {
+    const { container } = inWinter()
+    await waitFor(() => expect(container.querySelector('.fx-garland')).not.toBeNull())
+    const menu = await openMenu()
+
+    expect(within(menu).getByText('Ozdoby')).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitemradio', { name: 'Włączone' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Wyłączone' }))
+
+    await waitFor(() => expect(worn()).toBeNull())
+    expect(container.querySelector('.fx')).toBeNull()
+    expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe('off')
+    // The menu stays open, as it does for the theme, so the choice can be undone at once.
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitemradio', { name: 'Włączone' }))
+    await waitFor(() => expect(worn()).toBe('winter'))
+  })
+
+  it('never decorates a share-link session, and offers it no switch', async () => {
+    const { container } = inWinter(SHARE)
+    const menu = await openMenu()
+
+    expect(within(menu).getByRole('menuitemradio', { name: 'Ciemny' })).toBeInTheDocument()
+    expect(within(menu).queryByText('Ozdoby')).not.toBeInTheDocument()
+    expect(worn()).toBeNull()
+    expect(container.querySelector('.fx')).toBeNull()
+  })
+
+  it('puts the hat on the mark of the phone top bar, where there is no strip to decorate', async () => {
+    pretendNarrow(true)
+    const { container } = inWinter()
+
+    await waitFor(() => expect(container.querySelector('.mob-top .mark .fx-hat')).not.toBeNull())
+    expect(container.querySelector('.fx-garland')).toBeNull()
+  })
+})
+
 describe('AppShell version', () => {
   const openMenu = async () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Konto: / }))
@@ -351,7 +424,7 @@ describe('AppShell version', () => {
 
   it('lists it on the phone „Więcej” screen under the application settings', async () => {
     vi.spyOn(api, 'publicConfig').mockResolvedValue({
-      ldap_enabled: false, app_name: 'On-call', app_subtitle: '', version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
+      ldap_enabled: false, app_name: 'On-call', app_subtitle: '', accent: [], version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
     })
     renderScreen(<MoreScreen displayName="Ola Zielińska" access={{ role: 'member', hasTeamMember: true }} />)
     expect(await screen.findByText('1.4.0')).toBeInTheDocument()

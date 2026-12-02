@@ -4,6 +4,10 @@ export type AssignmentRole = 'primary' | 'secondary' | 'late_shift'
 export type RotationMode = 'hybrid' | 'daily' | 'weekly'
 export type LateShiftAnchor = 'secondary' | 'primary' | 'independent'
 
+/** What the opt-in seasonal accent may draw: the winter season, or the day's
+ *  doodle on the logo mark (`src/accent.ts`). */
+export type Accent = 'winter' | 'sparkle' | 'doughnut' | 'heart' | 'egg' | 'flip'
+
 /** Instance settings the interface reads before anyone is logged in. */
 export interface PublicConfig {
   ldap_enabled: boolean
@@ -14,6 +18,9 @@ export interface PublicConfig {
   app_name: string
   /** Optional second line under the name; empty hides it. */
   app_subtitle: string
+  /** The decorations today carries; empty unless the deployment opted in
+   *  (ONCALL_ACCENT) and today is one of a pack's days. */
+  accent: Accent[]
   /** The release running, as its image was built: `1.2.0`, `1.3.0-rc.1`, or
    *  `dev` for a build from a checkout. */
   version: string

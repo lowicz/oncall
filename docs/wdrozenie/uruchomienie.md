@@ -79,6 +79,8 @@ Pełna lista z komentarzami jest w `.env.example`.
 | `ONCALL_WEB_HTTPS_PORT` | `8443` | port HTTPS wystawiony na hosta |
 | `ONCALL_APP_NAME` | `On-call` | nazwa produktu w interfejsie, e-mailach i nazwach kalendarzy |
 | `ONCALL_APP_SUBTITLE` | puste | drugi wiersz pod nazwą w nawigacji, na ekranie logowania i w nagłówku e-maili; pusty ukrywa wiersz |
+| `ONCALL_ACCENT` | puste | opcjonalne ozdoby interfejsu, patrz [Ozdoby sezonowe](#ozdoby-sezonowe); puste wyłącza je całkowicie |
+| `ONCALL_ACCENT_FROM`, `ONCALL_ACCENT_UNTIL` | puste | inny sezon zimowy niż 6 grudnia - 6 stycznia, jako `MM-DD`; obie albo żadna |
 | `ONCALL_PUBLIC_BASE_URL` | `http://localhost:8080` | adres w e-mailach, kanałach ICS i linkach |
 | `ONCALL_HANDOVER_REMINDER_HOUR` | `9` | godzina (czasu warszawskiego) zapowiedzi i przypomnień o rozpoczęciu dyżuru, patrz [Integracje](../produkt/integracje.md#powiadomienia-e-mail) |
 | `ONCALL_COORDINATOR_DIGEST_HOUR` | `8` | godzina (czasu warszawskiego, 0-23) wiadomości wysyłanej w dni robocze do koordynatorów i administratorów o tym, kto ma dyżur dziś i w następujące po nim dni wolne; niezależna od `ONCALL_HANDOVER_REMINDER_HOUR` |
@@ -103,6 +105,39 @@ Liczba procesów API razy rozmiar puli połączeń musi mieścić się poniżej
 
 Proces roboczy ma w Compose przydział 2 CPU i z niego wynika domyślna liczba
 wątków solvera. Zmiana przydziału zmienia tę liczbę automatycznie.
+
+## Ozdoby sezonowe
+
+Interfejs może nosić sezonowe ozdoby. Domyślnie są wyłączone: dopóki
+`ONCALL_ACCENT` jest puste, nic się nie zmienia.
+
+`ONCALL_ACCENT` to lista pakietów oddzielonych przecinkami. Wpisujesz ją raz
+i zostawiasz: każdy pakiet zna swoje dni, więc nikt nie przełącza ustawienia
+na początku ani na końcu sezonu.
+
+| Pakiet | Kiedy | Co pokazuje |
+| --- | --- | --- |
+| `winter` | od 6 grudnia do 6 stycznia | czapkę na znaku produktu, girlandę światełek pod paskiem „Teraz” i śnieg w tym pasku, zimową noc na ekranie logowania, sanie na pasku postępu generatora |
+| `doodles` | siedem dni w roku | mały rysunek na znaku produktu: 31 grudnia i 1 stycznia, w Tłusty Czwartek, 14 lutego, w Niedzielę i Poniedziałek Wielkanocny oraz 1 kwietnia |
+
+```env
+ONCALL_ACCENT=winter,doodles
+```
+
+Inny sezon zimowy ustawiają `ONCALL_ACCENT_FROM` i `ONCALL_ACCENT_UNTIL`:
+dzień roku jako `MM-DD`, oba końce włącznie. Podajesz obie albo żadnej, a
+sezon może przechodzić przez Nowy Rok. Pakiet `doodles` ich nie czyta.
+Nieznana nazwa pakietu, błędna data albo tylko jedna z dwóch dat zatrzymują
+`api` przy starcie z komunikatem w logu.
+
+O tym, czy dziś jest dzień pakietu, decyduje data w strefie Europe/Warsaw.
+Otwarta karta przeglądarki dowiaduje się o tym przy załadowaniu strony.
+
+Ozdoby są tylko na ekranie: nie trafiają do wydruku, e-maili, kalendarzy ICS
+ani raportów CSV i niczego nie zasłaniają. Przy systemowym ustawieniu
+ograniczenia ruchu stoją w miejscu, a każda osoba może je wyłączyć dla siebie
+w menu konta (**Ozdoby**). Podgląd z linku udostępnienia nie pokazuje ich
+nigdy.
 
 ## Plik CA
 

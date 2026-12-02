@@ -81,6 +81,8 @@ The full list with comments is in `.env.example`.
 | `ONCALL_WEB_HTTPS_PORT` | `8443` | the HTTPS port exposed on the host |
 | `ONCALL_APP_NAME` | `On-call` | the product name in the interface, e-mails and calendar names |
 | `ONCALL_APP_SUBTITLE` | empty | the second line under the name in the navigation, on the sign-in screen and in the e-mail header; empty hides the line |
+| `ONCALL_ACCENT` | empty | optional decorations of the interface, see [Seasonal decorations](#seasonal-decorations); empty turns them off entirely |
+| `ONCALL_ACCENT_FROM`, `ONCALL_ACCENT_UNTIL` | empty | a winter season other than 6 December - 6 January, as `MM-DD`; both or neither |
 | `ONCALL_PUBLIC_BASE_URL` | `http://localhost:8080` | the address in e-mails, ICS feeds and links |
 | `ONCALL_HANDOVER_REMINDER_HOUR` | `9` | the hour (Warsaw time) of the announcements and reminders about a starting duty, see [Integrations](../produkt/integracje.md#e-mail-notifications) |
 | `ONCALL_COORDINATOR_DIGEST_HOUR` | `8` | the hour (Warsaw time, 0-23) of the message sent on working days telling coordinators and administrators who is on duty today and on the days off that follow; independent of `ONCALL_HANDOVER_REMINDER_HOUR` |
@@ -106,6 +108,39 @@ PostgreSQL's `max_connections`.
 In Compose the worker process has an allocation of 2 CPUs, and the default
 number of solver threads follows from it. Changing the allocation changes that
 number automatically.
+
+## Seasonal decorations
+
+The interface can wear seasonal decorations. They are off by default: while
+`ONCALL_ACCENT` is empty, nothing changes.
+
+`ONCALL_ACCENT` is a list of packs separated by commas. You write it once and
+leave it: each pack knows its own days, so nobody switches the setting when a
+season starts or ends.
+
+| Pack | When | What it shows |
+| --- | --- | --- |
+| `winter` | from 6 December to 6 January | a hat on the product mark, a garland of lights under the “Teraz” strip and snow inside that strip, a winter night on the sign-in screen, a sleigh on the generator's progress bar |
+| `doodles` | seven days a year | a small drawing on the product mark: on 31 December and 1 January, on Fat Thursday, on 14 February, on Easter Sunday and Monday, and on 1 April |
+
+```env
+ONCALL_ACCENT=winter,doodles
+```
+
+`ONCALL_ACCENT_FROM` and `ONCALL_ACCENT_UNTIL` set another winter season: a
+day of the year as `MM-DD`, both ends included. You give both or neither, and
+the season may run across New Year. The `doodles` pack does not read them. An
+unknown pack name, a malformed date or only one of the two dates stops `api`
+at startup with a message in the log.
+
+Whether today is one of a pack's days is decided by the date in the
+Europe/Warsaw zone. An open browser tab learns it when the page loads.
+
+The decorations are on the screen only: they do not reach a printout,
+e-mails, ICS calendars or CSV reports, and they cover nothing. With the
+system's reduced-motion setting they stand still, and each person can turn
+them off for themselves in the account menu (**Decorations**). A preview from
+a share link never shows them.
 
 ## CA file
 

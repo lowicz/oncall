@@ -1,3 +1,5 @@
+import { useAccent } from '../accent'
+import { MarkArt } from '../decor'
 import { cx } from './cx'
 
 /** Rounded geometric drawings on a 24-px grid, with a 10% safe margin. */
@@ -87,14 +89,17 @@ export function Icon({ name, size = 20, className, title }: {
  * Duty ring with an active indicator, shared with the favicon. Square app-icon
  * construction: a 20% corner radius, the ring in the 75% L-zone with its round
  * ends kept behind the centre lines, the dot alone in the top-right quarter,
- * and a 13% safe margin.
+ * and a 13% safe margin. On the days of an opt-in seasonal accent it also
+ * wears that accent's hat or doodle (`src/accent.ts`).
  */
 export function Mark({ size = 26, className }: { size?: number; className?: string }) {
+  const accent = useAccent()
   return (
     <svg className={cx('mark', className)} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <rect className="mark-box" width="64" height="64" rx="13" fill="var(--act)" />
       <path className="mark-line" d="M28.5 12.31A20 20 0 1 0 51.69 35.5" fill="none" stroke="var(--act-ink)" strokeWidth="7" strokeLinecap="round" />
       <circle className="mark-dot" cx="46.14" cy="17.86" r="5" fill="var(--act-ink)" />
+      {accent.length > 0 && <MarkArt accent={accent} />}
     </svg>
   )
 }

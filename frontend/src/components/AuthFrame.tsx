@@ -7,11 +7,13 @@ import { LanguageSegmented } from './LanguageControl'
 
 /** The frame around the screens shown before a session exists: the mark, a
  *  headline, a card, and the small print with the documentation link and the
- *  language, the one preference a visitor can set before signing in. */
-export function AuthFrame({ title, children, screen }: {
+ *  language, the one preference a visitor can set before signing in.
+ *  `backdrop` is drawn behind all of it and is decoration only. */
+export function AuthFrame({ title, children, screen, backdrop }: {
   title: ReactNode
   children: ReactNode
   screen: string
+  backdrop?: ReactNode
 }) {
   const branding = useBranding()
   const t = useMessages()
@@ -19,6 +21,7 @@ export function AuthFrame({ title, children, screen }: {
   useDocumentTitle(screen, branding.name)
   return (
     <div className="login">
+      {backdrop}
       <div className="login-box">
         <Mark size={40} />
         <div>

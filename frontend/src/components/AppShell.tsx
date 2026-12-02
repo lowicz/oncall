@@ -8,6 +8,8 @@ import { formatDate } from '../lib/dates'
 import { useBranding, useDocumentTitle } from '../hooks/useBranding'
 import { useNarrow } from '../hooks/useMediaQuery'
 import { Density, ThemeMode, useDensity, useThemeMode } from '../theme'
+import { AccentPreference, useAccentPreference } from '../accent'
+import { useAccentHost, useAccentOffered } from '../hooks/useAccentHost'
 import { useLanguage, useMessages } from '../i18n'
 import { LanguageMenuRadio } from './LanguageControl'
 import { Avatar, Icon, IconButton, Mark, Menu, MenuLink, MenuItem, MenuRadioGroup, MenuSeparator, Segmented, cx } from '../ui'
@@ -27,7 +29,11 @@ function useThemeOptions() {
     { value: 'default', label: t.densities.default },
     { value: 'compact', label: t.densities.compact },
   ]
-  return { themeOptions, densityOptions }
+  const decorationOptions: Array<{ value: AccentPreference; label: string }> = [
+    { value: 'on', label: t.decorationModes.on },
+    { value: 'off', label: t.decorationModes.off },
+  ]
+  return { themeOptions, densityOptions, decorationOptions }
 }
 
 export function ThemeSegmented() {
@@ -44,6 +50,15 @@ export function DensitySegmented() {
   return <Segmented<Density> size="sm" label={t.density} value={density} onChange={setDensity} options={densityOptions} />
 }
 
+/** The personal switch of the seasonal decorations; a screen offers it only
+ *  while the deployment has something to decorate with (`useAccentOffered`). */
+export function DecorationsSegmented() {
+  const t = useMessages().theme
+  const { decorationOptions } = useThemeOptions()
+  const [decorations, setDecorations] = useAccentPreference()
+  return <Segmented<AccentPreference> size="sm" label={t.decorations} value={decorations} onChange={setDecorations} options={decorationOptions} />
+}
+
 function RailLink({ path, label, icon, badge }: { path: string; label: string; icon: Parameters<typeof Icon>[0]['name']; badge?: number }) {
   const t = useMessages()
   return (
@@ -58,7 +73,7 @@ function RailLink({ path, label, icon, badge }: { path: string; label: string; i
 /**
  * The account menu behind the avatar: who is logged in, the theme, the
  * matrix density and the language as radio groups (Base UI keeps the menu open while they
- * change), the documentation, the palette and the way out. The release
+ * change), the seasonal decorations on the days there are any, the documentation, the palette and the way out. The release
  * running closes the menu as a dim footer: this menu is the one place every
  * layout has (a phone, the collapsed rail, a share-link session), so it is
  * where the version can always be found. The avatar is the person's photo
@@ -76,9 +91,12 @@ function AccountMenu({ displayName, avatar, roleLine, version, share, onPalette,
 }) {
   const t = useMessages()
   const [language] = useLanguage()
-  const { themeOptions, densityOptions } = useThemeOptions()
+  const { themeOptions, densityOptions, decorationOptions } = useThemeOptions()
   const [mode, setMode] = useThemeMode()
   const [density, setDensity] = useDensity()
+  const [decorations, setDecorations] = useAccentPreference()
+  // A share-link session never wears the accent, so it has nothing to switch.
+  const decorationsOffered = useAccentOffered() && !share
   return (
     <Menu
       align="end"
@@ -96,6 +114,7 @@ function AccountMenu({ displayName, avatar, roleLine, version, share, onPalette,
       <MenuRadioGroup<ThemeMode> label={t.theme.theme} value={mode} onChange={setMode} options={themeOptions} />
       <MenuRadioGroup<Density> label={t.theme.matrixDensity} value={density} onChange={setDensity} options={densityOptions} />
       <LanguageMenuRadio />
+      {decorationsOffered && <MenuRadioGroup<AccentPreference> label={t.theme.decorations} value={decorations} onChange={setDecorations} options={decorationOptions} />}
       <MenuSeparator />
       <MenuLink to={docsHref(language)} external><Icon name="doc" /> {t.shell.documentation}</MenuLink>
       {!share && <MenuItem onClick={onPalette}><Icon name="search" /> {t.shell.commandPalette} <span className="kbd ml-auto" translate="no">Ctrl K</span></MenuItem>}
@@ -131,6 +150,8 @@ export function AppShell({ displayName, avatar = null, access, share }: {
   const t = useMessages()
   const [language] = useLanguage()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  // A share link is opened by people outside the team: no decorations there.
+  useAccentHost(!share)
   const logout = useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
