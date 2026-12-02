@@ -1838,6 +1838,21 @@ describe('MineScreen leave', () => {
     expect(cell(/^czw 10-09-2026/)).toHaveAccessibleName('czw 10-09-2026, Urlop, dyżur: PRIMARY, kolizja z dyżurem')
   })
 
+  it('lets a swap request wrap in its row, so a phone does not scroll sideways', async () => {
+    loadRealStylesheet()
+    stub()
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: [assignment('2026-09-14', 'primary', 'Julia Nowak')] })
+    vi.spyOn(api, 'availability').mockResolvedValue([entry('leave', '2026-09-14', '2026-09-14')])
+    vi.spyOn(api, 'swaps').mockResolvedValue([
+      swap({ id: 'w1', service_date: '2026-09-14', requester_name: 'Julia Nowak', replacement_name: 'Piotr Zieliński', status: 'pending_coordinator' }),
+    ])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+
+    const tag = await screen.findByText('prośba wysłana: Piotr Zieliński, czeka na koordynatora')
+    expect(getComputedStyle(tag).whiteSpace).toBe('normal')
+    expect(getComputedStyle(tag).overflowWrap).toBe('anywhere')
+  })
+
   it('shows every request of a day with two roles and no button once both are asked for', async () => {
     stub()
     vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: ['2026-09-21', '2026-09-22'].flatMap((date) => [

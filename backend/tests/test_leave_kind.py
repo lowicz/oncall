@@ -337,3 +337,37 @@ async def test_a_leave_filed_for_someone_is_announced_to_them_as_a_leave(
         "Wpisano urlop w Twoim imieniu",
         "Zgłoszono dostępność w Twoim imieniu",
     ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "word", "other"), [("leave", "Notatka", "Powód"), ("unavailable", "Powód", "Notatka")]
+)
+async def test_the_text_on_a_leave_filed_for_someone_is_mailed_as_a_note(
+    client: AsyncClient, db: AsyncSession, kind: str, word: str, other: str
+) -> None:
+    """The app asks no reason for a leave, so its mail names none either."""
+    member_id = await _beata_on_duty(db)
+    await login(client, "koord")
+
+    saved = await client.put(
+        f"/api/v1/availability/members/{member_id}/range",
+        json={
+            "kind": kind,
+            "starts_on": _day(10),
+            "ends_on": _day(10),
+            "note": "wyjazd rodzinny",
+            "undo_id": None,
+        },
+    )
+    assert saved.status_code == 200, saved.text
+
+    [mail] = [
+        row
+        for row in (await db.scalars(select(NotificationOutbox))).all()
+        if row.recipient == "beata@example.com"
+    ]
+    assert f"{word}: wyjazd rodzinny\n" in mail.body
+    assert mail.html_body is not None
+    assert f">{word}<" in mail.html_body
+    assert "wyjazd rodzinny" in mail.html_body
+    assert other not in mail.body + mail.html_body

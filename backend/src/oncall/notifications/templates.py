@@ -738,13 +738,14 @@ def availability_created_on_behalf(
     leave: bool = False,
 ) -> RenderedEmail:
     title = "Wpisano urlop w Twoim imieniu" if leave else "Zgłoszono dostępność w Twoim imieniu"
+    note_label = "Notatka" if leave else "Powód"
     subject = f"{title}: {format_range(starts_on, ends_on)}"
     body = (
         f"{coordinator_name} zapisał(a) w Twoim imieniu: „{kind_label}” "
         f"od {format_date(starts_on)} do {format_date(ends_on)}.\n"
     )
     if note:
-        body += f"Powód: {note}\n"
+        body += f"{note_label}: {note}\n"
     body += (
         "\nJeśli to nie zgadza się z Twoimi planami, otwórz „Moja dostępność” "
         f"i usuń wpis albo skontaktuj się z koordynatorem: {app.url}/#moje\n"
@@ -756,7 +757,7 @@ def availability_created_on_behalf(
         Fact("Zapisał(a)", text(coordinator_name)),
     ]
     if note:
-        facts.append(Fact("Powód", text(note)))
+        facts.append(Fact(note_label, text(note)))
     return _render(
         app=app,
         subject=subject,
