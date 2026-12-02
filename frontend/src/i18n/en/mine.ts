@@ -1,4 +1,5 @@
 import type { Messages } from '../pl'
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralEn } from '../../lib/plural'
 
 export const mine: Messages['mine'] = {
@@ -82,17 +83,17 @@ export const mine: Messages['mine'] = {
       closeToClear: 'Tap the last day to clear the whole range.',
     },
     collision: {
-      title: (entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+      title: (entry: CollidingEntries, count: number, days: string) => ({
         leave: count === 1 ? `You have a duty during your leave: ${days}` : `You have duties during your leave: ${days}`,
         unavailable: count === 1 ? `You have a duty on an “unavailable” day: ${days}` : `You have duties on “unavailable” days: ${days}`,
         both: `You have duties on days marked “unavailable” or “leave”: ${days}`,
       }[entry]),
-      titleFor: (name: string, entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+      titleFor: (name: string, entry: CollidingEntries, count: number, days: string) => ({
         leave: count === 1 ? `${name} has a duty during the leave: ${days}` : `${name} has duties during the leave: ${days}`,
         unavailable: count === 1 ? `${name} has a duty on an “unavailable” day: ${days}` : `${name} has duties on “unavailable” days: ${days}`,
         both: `${name} has duties on days marked “unavailable” or “leave”: ${days}`,
       }[entry]),
-      stays: (entry: 'leave' | 'unavailable' | 'both', count: number): string => {
+      stays: (entry: CollidingEntries, count: number): string => {
         const what = entry === 'leave' ? 'Leave' : 'The entry'
         return count === 1
           ? `${what} does not lift the duty: it stays yours until someone takes it over. The coordinators get an e-mail about it.`
@@ -120,7 +121,10 @@ export const mine: Messages['mine'] = {
     notInRotation: 'Your account is not in the rotation - pick the person you are filing for.',
     cleared: (range: string) => `Cleared: ${range}`,
     saved: (range: string, kind: string) => `Saved: ${range} “${kind}”`,
-    replaced: (entries: Array<{ kind: string; range: string }>) => `Replaced: ${entries.map(({ kind, range }) => `“${kind}” ${range}`).join(', ')}`,
+    replaced: (entries: Array<{ kind: string; range: string }>) => {
+      const list = entries.map(({ kind, range }) => `“${kind}” ${range}`).join(', ')
+      return `Replaced: ${list}`
+    },
     clearedLeave: 'Duties handed over during the leave stay with the people who took them.',
     undo: 'Undo',
     undoFailed: (range: string) => `Not undone: ${range}. Try again.`,

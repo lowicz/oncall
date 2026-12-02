@@ -54,6 +54,9 @@ export function availabilityByDay<T extends { member_id: string; starts_on: stri
 export const blocksDuty = (kind: AvailabilityKind | 'clear' | null | undefined): kind is 'unavailable' | 'leave' =>
   kind === 'unavailable' || kind === 'leave'
 
+/** Which blocking entries a set of colliding duties stands on: one kind, or both. */
+export type CollidingEntries = 'leave' | 'unavailable' | 'both'
+
 export interface CoverageGap {
   service_date: string
   missing: AssignmentRole[]

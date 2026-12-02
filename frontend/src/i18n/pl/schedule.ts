@@ -1,3 +1,4 @@
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralFormPl, pluralPl } from '../../lib/plural'
 
 /**
@@ -99,7 +100,7 @@ export const schedule = {
     showFirstConflict: 'Pokaż pierwszy taki dzień',
     /** Duties held on a day their holder cannot take one, counted as duties:
      *  during a leave, on "nie mogę" days, or both in the range. */
-    conflictDuties: (entry: 'leave' | 'unavailable' | 'both', count: number) => {
+    conflictDuties: (entry: CollidingEntries, count: number) => {
       const duties = pluralPl(count, ['dyżur', 'dyżury', 'dyżurów'])
       if (entry === 'leave') return count === 1 ? `${duties} osoby na urlopie` : `${duties} osób na urlopie`
       return entry === 'both' ? `${duties} mimo „nie mogę” lub urlopu` : `${duties} mimo „nie mogę”`

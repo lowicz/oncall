@@ -327,8 +327,9 @@ async def test_leave_joins_the_kinds_and_stored_entries_keep_theirs_on_upgrade(
         await _upgrade(migrated, "0050_schedule_run_started_at", direction="downgrade")
         async with engine.connect() as connection:
             after_downgrade = [tuple(row) for row in await connection.execute(kinds)]
+            leave_again = {**leave, "day": date(2030, 6, 5)}
             with pytest.raises(IntegrityError, match="ck_availability_kind"):
-                await connection.execute(insert, {**leave, "day": date(2030, 6, 5)})
+                await connection.execute(insert, leave_again)
     finally:
         await engine.dispose()
 

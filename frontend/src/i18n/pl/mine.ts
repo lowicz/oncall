@@ -1,3 +1,4 @@
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralPl } from '../../lib/plural'
 
 /** The member's own screen (`src/screens/Mine.tsx`): duties, the availability calendar, points, swaps, the ICS feeds. */
@@ -91,18 +92,18 @@ export const mine = {
     /** A duty on a day with an entry that blocks it: the entry does not lift
      *  the duty. `entry` says which entries collide, `days` lists the days. */
     collision: {
-      title: (entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+      title: (entry: CollidingEntries, count: number, days: string) => ({
         leave: count === 1 ? `W czasie urlopu masz dyżur: ${days}` : `W czasie urlopu masz dyżury: ${days}`,
         unavailable: count === 1 ? `W dniu „nie mogę” masz dyżur: ${days}` : `W dni „nie mogę” masz dyżury: ${days}`,
         both: `Masz dyżury w dni z wpisem „nie mogę” albo „urlop”: ${days}`,
       }[entry]),
-      titleFor: (name: string, entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+      titleFor: (name: string, entry: CollidingEntries, count: number, days: string) => ({
         leave: count === 1 ? `${name} ma w czasie urlopu dyżur: ${days}` : `${name} ma w czasie urlopu dyżury: ${days}`,
         unavailable: count === 1 ? `${name} ma w dniu „nie mogę” dyżur: ${days}` : `${name} ma w dni „nie mogę” dyżury: ${days}`,
         both: `${name} ma dyżury w dni z wpisem „nie mogę” albo „urlop”: ${days}`,
       }[entry]),
       /** Whose the duty stays, and who has been told. */
-      stays: (entry: 'leave' | 'unavailable' | 'both', count: number): string => {
+      stays: (entry: CollidingEntries, count: number): string => {
         const what = entry === 'leave' ? 'Urlop' : 'Wpis'
         return count === 1
           ? `${what} nie zdejmuje dyżuru: jest Twój, dopóki ktoś go nie przejmie. Koordynatorzy dostają o tym e-mail.`
@@ -135,7 +136,10 @@ export const mine = {
     cleared: (range: string) => `Wyczyszczono: ${range}`,
     saved: (range: string, kind: string) => `Zapisano: ${range} „${kind}”`,
     /** What the stroke painted over, named in the toast beside the reason. */
-    replaced: (entries: Array<{ kind: string; range: string }>) => `Zastąpiono: ${entries.map(({ kind, range }) => `„${kind}” ${range}`).join(', ')}`,
+    replaced: (entries: Array<{ kind: string; range: string }>) => {
+      const list = entries.map(({ kind, range }) => `„${kind}” ${range}`).join(', ')
+      return `Zastąpiono: ${list}`
+    },
     /** Said when a leave is erased: what was handed over meanwhile does not come back. */
     clearedLeave: 'Dyżury przekazane w czasie urlopu zostają u zastępców.',
     undo: 'Cofnij',

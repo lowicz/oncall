@@ -1,4 +1,5 @@
 import type { Messages } from '../pl'
+import type { CollidingEntries } from '../../lib/calendar'
 import { pluralEn } from '../../lib/plural'
 
 export const schedule: Messages['schedule'] = {
@@ -85,7 +86,7 @@ export const schedule: Messages['schedule'] = {
     outsideNotPublished: 'The coordinator has not published this period yet',
     outsideDays: (count: number) => pluralEn(count, ['day outside the published schedule', 'days outside the published schedule']),
     showFirstConflict: 'Show the first such day',
-    conflictDuties: (entry: 'leave' | 'unavailable' | 'both', count: number) => {
+    conflictDuties: (entry: CollidingEntries, count: number) => {
       const duties = pluralEn(count, ['duty', 'duties'])
       if (entry === 'leave') return `${duties} held by people on leave`
       return entry === 'both' ? `${duties} despite “unavailable” or leave` : `${duties} despite “unavailable”`
