@@ -50,7 +50,7 @@ Sundays and holidays (“Mon 7 – Fri 11 Dec · 5 working days”). Days entere
 separately that touch are one leave; leaves with a weekend between them are
 two rows, because the generator may assign a duty on that weekend. A leave
 that is already running has the **ongoing** tag. When the person holds duties
-during the leave, the row says how many (“4 duties with no cover”), and the
+during the leave, today or later, the row says how many (“4 duties with no cover”), and the
 **Show the first conflict** button opens the panel of the first such day on
 the Schedule screen. Running leaves come first, then the coming ones, and in
 each of the two groups those with duties without cover lead. The panel always
