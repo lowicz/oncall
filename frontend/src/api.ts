@@ -499,8 +499,12 @@ export interface CalendarData {
   availability: Array<{
     member_id: string
     kind: AvailabilityKind
+    /** The part of the entry inside the calendar's range. */
     starts_on: string
     ends_on: string
+    /** The whole entry, which may begin before the range or end after it. */
+    entry_starts_on: string
+    entry_ends_on: string
     note: string | null
   }>
 }

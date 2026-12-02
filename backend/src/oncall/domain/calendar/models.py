@@ -122,7 +122,11 @@ class CalendarDuty:
 @dataclass(frozen=True)
 class MemberAvailability:
     member_id: uuid.UUID
+    #: The entry cut to the range that was read.
     entry: AvailabilityNote
+    #: The whole entry, which may begin before the range or end after it.
+    entry_starts_on: date
+    entry_ends_on: date
 
 
 @dataclass(frozen=True)

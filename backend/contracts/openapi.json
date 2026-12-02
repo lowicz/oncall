@@ -822,6 +822,16 @@
             "title": "Ends On",
             "type": "string"
           },
+          "entry_ends_on": {
+            "format": "date",
+            "title": "Entry Ends On",
+            "type": "string"
+          },
+          "entry_starts_on": {
+            "format": "date",
+            "title": "Entry Starts On",
+            "type": "string"
+          },
           "kind": {
             "$ref": "#/components/schemas/AvailabilityKind"
           },
@@ -852,6 +862,8 @@
           "kind",
           "starts_on",
           "ends_on",
+          "entry_starts_on",
+          "entry_ends_on",
           "note"
         ],
         "title": "CalendarAvailabilityResponse",

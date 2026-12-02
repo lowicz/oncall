@@ -24,7 +24,7 @@ export const labels = {
     prefer_not: 'Wolę nie',
     prefer: 'Chętnie wezmę',
   },
-  /** The letter a mark and a painted day carry, the initial of the kind's name. */
+  /** The letter a mark and a painted day carry. */
   availabilityCodes: {
     unavailable: 'N',
     leave: 'U',

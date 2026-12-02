@@ -82,7 +82,8 @@ Twój, dopóki ktoś go nie przejmie, a koordynatorzy dostają o tym e-mail.
 Ramka ma wiersz na każdy taki dzień: datę, role i przycisk **Poproś o
 zamianę…**, który otwiera ekran Zamiany z tym dyżurem już wybranym; gdy
 prośba o ten dzień już czeka, zamiast przycisku jest jej stan („prośba
-wysłana: Anna Kowalska, oczekuje”). Gdy najbliższy taki dyżur jest dziś albo
+wysłana: Anna Kowalska, oczekuje”). Prośba o jedną z dwóch ról dnia jest
+podpisana tą rolą, a przycisk zostaje dla drugiej. Gdy najbliższy taki dyżur jest dziś albo
 jutro, ramka jest czerwona i każe zadzwonić do koordynatora. Ramka obejmuje
 wszystkie nadchodzące kolizje w wyświetlanym miesiącu i znika, gdy żadnej
 nie ma.

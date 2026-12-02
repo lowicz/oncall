@@ -22,7 +22,7 @@ import { roleLabels as accountRoleLabels } from '../lib/nav'
 import { DEVIATION_SCALE, deviationWords, monthlyTotals, totalBalance } from '../lib/fairness'
 import { formatPoints, printedPoints, signedPoints } from '../lib/numbers'
 import { preferredScrollBehavior } from '../lib/motion'
-import { isLapsed, isOpen, needsMyDecision, returnOf, swapHeadline } from '../lib/swaps'
+import { isLapsed, isOpen, needsMyDecision, returnOf, slotsOf, swapHeadline } from '../lib/swaps'
 import { addDays, daysBetween, formatDate, formatDay, formatDayList, formatDayShort, formatMonth, formatRange, formatShortDate, relativeDay, shiftMonth, warsawDate, weekdayIndex, weekdaysFromMonday } from '../lib/dates'
 import { useGridNavigation } from '../hooks/useGridNavigation'
 import { useNarrow } from '../hooks/useMediaQuery'
@@ -576,6 +576,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const reload = (command: PaintCommand) => Promise.all([
     queryClient.invalidateQueries({ queryKey: availabilityKey(command.member) }),
     queryClient.invalidateQueries({ queryKey: ['calendar'] }),
+    queryClient.invalidateQueries({ queryKey: ['published-schedule'] }),
   ])
   // One scope runs the paints and the Undos one after another in the order
   // they were made; an Undo is one request that puts the whole range back.
@@ -653,9 +654,13 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   }
   // Today or tomorrow is too close to wait for the coordinators' e-mail.
   const soon = collisions.length > 0 && daysBetween(today, collisions[0].date) <= 1
-  // The person's own open requests, so a colliding day says its swap is already asked for.
+  // The person's own open requests, so a colliding day says which of its roles are already asked for.
   const swaps = useQuery({ queryKey: ['swaps'], queryFn: () => api.swaps(), enabled: hasTeamMember })
-  const requestFor = (date: string) => swaps.data?.find((swap) => swap.service_date === date && swap.requester_name === displayName && isOpen(swap))
+  const ownRequests = swaps.data?.filter((swap) => swap.requester_name === displayName && isOpen(swap)) ?? []
+  const requestsFor = (date: string, roles: AssignmentRole[]) => ownRequests.flatMap((request) => {
+    const given = roles.filter((item) => slotsOf(request).some((slot) => slot.service_date === date && slot.role === item))
+    return given.length > 0 ? [{ request, given }] : []
+  })
   const savedLeave = paintedLeave?.member === member
     && confirmed.some((entry) => entry.kind === 'leave' && entry.starts_on <= paintedLeave.startsOn && entry.ends_on >= paintedLeave.endsOn)
     ? paintedLeave
@@ -790,17 +795,21 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               {/* One row per day: the day, its roles and what is already happening with it. */}
               <div className="avail-coll">
                 {collisions.map(({ date, roles }) => {
-                  const request = requestFor(date)
+                  const requests = targetMember ? [] : requestsFor(date, roles)
+                  const unasked = roles.filter((item) => !requests.some(({ given }) => given.includes(item)))
                   return (
                     <div key={date} className="avail-coll-row">
                       <b>{formatDayShort(date)}</b>
                       {roles.map((item) => <RoleMark key={item} role={item} />)}
                       <span className="sp" />
                       {targetMember && <LinkButton size="sm" to={`/grafik?dzien=${date}`} aria-label={t.collision.openDayOn(formatShortDate(date))}>{t.collision.openDay}</LinkButton>}
-                      {!targetMember && request && (
-                        <Tag>{request.status === 'pending_coordinator' ? t.collision.awaitingCoordinator(request.replacement_name) : t.collision.requested(request.replacement_name)}</Tag>
-                      )}
-                      {!targetMember && !request && <LinkButton size="sm" to={`/zamiany?data=${date}&rola=${roles[0]}`} aria-label={t.collision.requestSwapOn(formatShortDate(date))}>{t.collision.requestSwap}</LinkButton>}
+                      {requests.map(({ request, given }) => (
+                        <Tag key={request.id}>
+                          {given.length < roles.length && `${roleNames(given)} · `}
+                          {request.status === 'pending_coordinator' ? t.collision.awaitingCoordinator(request.replacement_name) : t.collision.requested(request.replacement_name)}
+                        </Tag>
+                      ))}
+                      {!targetMember && unasked.length > 0 && <LinkButton size="sm" to={`/zamiany?data=${date}&rola=${unasked[0]}`} aria-label={t.collision.requestSwapOn(formatShortDate(date))}>{t.collision.requestSwap}</LinkButton>}
                     </div>
                   )
                 })}

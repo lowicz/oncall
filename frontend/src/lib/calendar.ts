@@ -68,9 +68,15 @@ export interface AvailabilityDutyConflict {
   note: string | null
   /** The entry the duty collides with: which of the two blocking kinds, and its whole range. */
   kind: 'unavailable' | 'leave'
-  starts_on: string
-  ends_on: string
+  entry_starts_on: string
+  entry_ends_on: string
+  /** The calendar's range holds every day of the entry. */
+  whole: boolean
 }
+
+/** The calendar's range holds every day of the entry, so every duty in it is known. */
+export const isWhole = (entry: CalendarData['availability'][number]) =>
+  entry.starts_on === entry.entry_starts_on && entry.ends_on === entry.entry_ends_on
 
 export function availabilityDutyConflicts(data: CalendarData): AvailabilityDutyConflict[] {
   const members = new Map(data.members.map((member) => [member.id, member.display_name]))
@@ -89,8 +95,9 @@ export function availabilityDutyConflicts(data: CalendarData): AvailabilityDutyC
           role: assignment.role,
           note: entry.note,
           kind: entry.kind,
-          starts_on: entry.starts_on,
-          ends_on: entry.ends_on,
+          entry_starts_on: entry.entry_starts_on,
+          entry_ends_on: entry.entry_ends_on,
+          whole: isWhole(entry),
         }]
       : []
   })

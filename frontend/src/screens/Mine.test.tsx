@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { focusManager } from '@tanstack/react-query'
 import { loadRealStylesheet } from '../test/stylesheet'
 import { renderScreen } from '../test/render'
+import { NowStrip } from '../components/NowStrip'
 import { MineScreen } from './Mine'
 import { api, ApiError } from '../api'
 import type { AvailabilityRangeInput, CalendarData, CurrentUser, FairnessReport, SwapRequest } from '../api'
@@ -99,7 +100,7 @@ describe('MineScreen duties', () => {
       members: [{ id: 'm1', display_name: 'Julia Nowak' }],
       team_has_members: true,
       assignments: [{ schedule_id: 's1', schedule_version: 1, service_date: '2026-09-19', role: 'primary', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null }],
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
     })
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
     await screen.findByRole('grid', { name: 'Kalendarz dostępności, wrzesień 2026' })
@@ -122,7 +123,7 @@ describe('MineScreen duties', () => {
       members: [{ id: 'm-adam', display_name: 'Adam Nowicki' }],
       team_has_members: true,
       assignments: [{ schedule_id: 's1', schedule_version: 1, service_date: '2026-09-19', role: 'primary', assignee_name: 'Adam Nowicki', member_id: 'm-adam', is_override: false, change_kind: null }],
-      availability: [{ member_id: 'm-adam', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm-adam', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
     })
     renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
     const picker = await screen.findByRole('combobox', { name: 'Osoba' })
@@ -151,7 +152,7 @@ describe('MineScreen duties', () => {
         { schedule_id: 's1', schedule_version: 1, service_date: '2026-09-21', role: 'secondary', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null },
         { schedule_id: 's1', schedule_version: 1, service_date: '2026-09-21', role: 'late_shift', assignee_name: 'Julia Nowak', member_id: 'm1', is_override: false, change_kind: null },
       ],
-      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', note: null }],
+      availability: [{ member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-19', ends_on: '2026-09-19', entry_starts_on: '2026-09-19', entry_ends_on: '2026-09-19', note: null }],
     })
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
     // Saturday: round-the-clock cover (coverage.py), 2X, the SECONDARY partner named.
@@ -1796,7 +1797,7 @@ describe('MineScreen leave', () => {
     ] })
     vi.spyOn(api, 'availability').mockResolvedValue([entry('leave', '2026-09-10', '2026-09-15')])
     vi.spyOn(api, 'swaps').mockResolvedValue([
-      swap({ id: 'w1', service_date: '2026-09-12', role: 'secondary', requester_name: 'Julia Nowak', replacement_name: 'Piotr Zieliński' }),
+      swap({ id: 'w1', service_date: '2026-09-12', role: 'secondary', slots: [{ service_date: '2026-09-12', role: 'secondary' }], requester_name: 'Julia Nowak', replacement_name: 'Piotr Zieliński' }),
       swap({ id: 'w2', service_date: '2026-09-14', requester_name: 'Julia Nowak', replacement_name: 'Ola Wiśniewska', status: 'pending_coordinator' }),
       // Somebody else's request for the day and a settled one of mine do not count.
       swap({ id: 'w3', service_date: '2026-09-15', requester_name: 'Piotr Zieliński', replacement_name: 'Julia Nowak' }),
@@ -1810,15 +1811,70 @@ describe('MineScreen leave', () => {
     expect(frame).toHaveAttribute('role', 'status')
     expect(frame).toHaveTextContent('Urlop nie zdejmuje dyżurów: są Twoje, dopóki ktoś ich nie przejmie. Koordynatorzy dostają o tym e-mail.')
     expect(frame).toHaveTextContent('Dyżur dziś (PRIMARY) jest nadal Twój. Zadzwoń do koordynatora.')
-    expect(await within(frame).findByText('prośba wysłana: Piotr Zieliński, oczekuje')).toBeInTheDocument()
+    // Only SECONDARY of the 12th is asked for, so its 11–19 keeps the button.
+    expect(await within(frame).findByText('SECONDARY · prośba wysłana: Piotr Zieliński, oczekuje')).toBeInTheDocument()
     expect(within(frame).getByText('prośba wysłana: Ola Wiśniewska, czeka na koordynatora')).toBeInTheDocument()
     expect(within(frame).getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual([
       ['Poproś o zamianę · 10 wrz', '/zamiany?data=2026-09-10&rola=primary'],
+      ['Poproś o zamianę · 12 wrz', '/zamiany?data=2026-09-12&rola=late_shift'],
       ['Poproś o zamianę · 15 wrz', '/zamiany?data=2026-09-15&rola=primary'],
     ])
     // The day itself is today and in collision: both rings.
     expect(cell(/^czw 10-09-2026/)).toHaveClass('avail-day-today', 'avail-day-conflict', 'avail-day-ur')
     expect(cell(/^czw 10-09-2026/)).toHaveAccessibleName('czw 10-09-2026, Urlop, dyżur: PRIMARY, kolizja z dyżurem')
+  })
+
+  it('shows every request of a day with two roles and no button once both are asked for', async () => {
+    stub()
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: ['2026-09-21', '2026-09-22'].flatMap((date) => [
+      assignment(date, 'secondary', 'Julia Nowak'),
+      assignment(date, 'late_shift', 'Julia Nowak'),
+    ]) })
+    vi.spyOn(api, 'availability').mockResolvedValue([entry('leave', '2026-09-21', '2026-09-22')])
+    vi.spyOn(api, 'swaps').mockResolvedValue([
+      // The 21st role by role, the 22nd whole.
+      swap({ id: 'w1', service_date: '2026-09-21', role: 'secondary', requester_name: 'Julia Nowak', replacement_name: 'Piotr Zieliński' }),
+      swap({ id: 'w2', service_date: '2026-09-21', role: 'late_shift', requester_name: 'Julia Nowak', replacement_name: 'Ola Wiśniewska' }),
+      swap({
+        id: 'w3', service_date: '2026-09-22', role: 'secondary', requester_name: 'Julia Nowak', replacement_name: 'Ola Wiśniewska',
+        slots: [{ service_date: '2026-09-22', role: 'secondary' }, { service_date: '2026-09-22', role: 'late_shift' }],
+      }),
+    ])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+
+    const frame = (await screen.findByText('W czasie urlopu masz dyżury: 21 i 22 wrz')).closest('.box') as HTMLElement
+    expect(await within(frame).findByText('SECONDARY · prośba wysłana: Piotr Zieliński, oczekuje')).toBeInTheDocument()
+    expect(within(frame).getByText('11–19 · prośba wysłana: Ola Wiśniewska, oczekuje')).toBeInTheDocument()
+    expect(within(frame).getByText('prośba wysłana: Ola Wiśniewska, oczekuje')).toBeInTheDocument()
+    expect(within(frame).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('tells the strip above about a leave saved for today, and about its Undo', async () => {
+    stub()
+    let away = false
+    vi.spyOn(api, 'publishedSchedule').mockImplementation(async () => ({
+      generated_at: '2026-09-01T10:00:00Z', is_published: true, id: 's1', version: 1, starts_on: '2026-09-01', ends_on: '2026-10-03', assignments: [],
+      current: [{
+        role: 'primary', service_date: '2026-09-10', assignee_name: 'Julia Nowak', member_id: 'm1', contact_email: null, contact_phone: null,
+        coverage_starts_at: '19:00', coverage_ends_at: '09:00', is_day_off: false, is_override: false, next_assignee_name: null, next_service_date: null,
+        on_leave: away,
+      }],
+      today_is_day_off: false, today_holiday_name: null,
+    }))
+    vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async () => { away = true; return null })
+    vi.spyOn(api, 'undoAvailabilityRange').mockImplementation(async () => { away = false })
+    renderScreen(<><NowStrip /><MineScreen hasTeamMember displayName="Julia Nowak" /></>)
+    await idleCalendar()
+    const strip = screen.getByRole('region', { name: 'Dyżur teraz' })
+    expect(await within(strip).findByTitle('Julia Nowak')).toBeInTheDocument()
+    expect(within(strip).queryByText('bez zastępstwa')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/^czw 10-09-2026/))
+    expect(await within(strip).findByText('bez zastępstwa')).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cofnij' }))
+    await waitFor(() => expect(within(strip).queryByText('bez zastępstwa')).not.toBeInTheDocument())
   })
 
   it('names both kinds when a leave and "nie mogę" each sit on a duty', async () => {

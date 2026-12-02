@@ -71,7 +71,7 @@ so refreshing the page keeps the same calendar.
 Under the calendar there is one sentence about the gestures and a **Legend**
 link that explains the dot, the outline and the letters. Days already filed
 carry the colour of the mode and a letter (`N` - unavailable, `L` - leave,
-`P` - prefer not, `W` - willing), and a leave day a line along its bottom
+`W` - prefer not, `C` - willing), and a leave day a line along its bottom
 edge too; a day with a reason has a small note icon in its corner,
 and the reason itself is shown when you hover over the day; on a phone the
 first tap on a day with a reason shows it in the “Range: from…” frame. A dot in the
@@ -84,7 +84,9 @@ duty away: it stays yours until someone takes it over, and the coordinators
 get an e-mail about it. The frame has a row for each such day: the date, the
 roles and a **Request a swap…** button, which opens the Swaps screen with
 that duty already chosen; when a request for that day is already waiting, its
-state stands there instead (“request sent: Anna Kowalska, pending”). When the
+state stands there instead (“request sent: Anna Kowalska, pending”). A request
+for one of the day's two roles names that role, and the button stays for the
+other. When the
 nearest such duty is today or tomorrow, the frame is red and tells you to call
 the coordinator. The frame covers every upcoming collision in the month shown
 and disappears when there is none.

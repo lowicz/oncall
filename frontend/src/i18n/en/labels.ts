@@ -27,8 +27,8 @@ export const labels: Messages['labels'] = {
   availabilityCodes: {
     unavailable: 'N',
     leave: 'L',
-    prefer_not: 'P',
-    prefer: 'W',
+    prefer_not: 'W',
+    prefer: 'C',
   },
   rotation: {
     hybrid: 'Hybrid',

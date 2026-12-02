@@ -14,10 +14,12 @@ import {
   assignmentsByCell,
   groupByKey,
   hasDutyInRange,
+  isWhole,
   memberGroup,
   memberGroupLabels,
   monthGroups,
   orderMembers,
+  slotOf,
   startsWeek,
 } from '../lib/calendar'
 import { locale, messages, useMessages } from '../i18n'
@@ -205,20 +207,24 @@ export function CalendarMatrix({
 
   const gaps = useMemo(() => (data ? coverageGaps(data) : []), [data])
   const dutyConflicts = useMemo(() => (data ? availabilityDutyConflicts(data) : []), [data])
-  // An entry whose last colliding duty in the range has just found another
-  // holder is said once, so the coordinator knows that leave is done with.
-  // Moving the range or removing the entry also empties the list, silently.
+  // An entry whose last colliding duty has just found another holder is said
+  // once, so the coordinator knows that leave is done with. Silent when the
+  // entry no longer covers those days, a duty is left unstaffed, or the range
+  // does not hold the whole entry and so cannot know its other duties.
   const seenConflicts = useRef(dutyConflicts)
   useEffect(() => {
     const before = seenConflicts.current
     seenConflicts.current = dutyConflicts
     if (!data || !canCoordinate) return
-    const entryOf = (item: (typeof dutyConflicts)[number]) => `${item.member_id}|${item.starts_on}`
-    const open = new Set(dutyConflicts.map(entryOf))
-    for (const [first, ...rest] of groupByKey(before.filter((item) => !open.has(entryOf(item))), entryOf).values()) {
-      const inRange = [first, ...rest].every((item) => data.days.some((day) => day.service_date === item.service_date))
-      const kept = data.availability.some((entry) => entry.member_id === first.member_id && entry.starts_on === first.starts_on && entry.kind === first.kind)
-      if (inRange && kept) toast.success(t.inspector.allCovered(first.kind === 'leave', formatRange(first.starts_on, first.ends_on)))
+    for (const items of groupByKey(before, (item) => `${item.member_id}|${item.entry_starts_on}`).values()) {
+      const [{ member_id, kind }] = items
+      const covers = (entry: CalendarData['availability'][number], date: string) => entry.starts_on <= date && date <= entry.ends_on
+      const kept = data.availability.find((entry) => entry.member_id === member_id && entry.kind === kind && isWhole(entry)
+        && items.every((item) => covers(entry, item.service_date)))
+      const handedOver = kept
+        && items.every((item) => slotOf(data, item.service_date, item.role))
+        && !dutyConflicts.some((item) => item.member_id === member_id && covers(kept, item.service_date))
+      if (handedOver) toast.success(t.inspector.allCovered(kind === 'leave', formatRange(kept.entry_starts_on, kept.entry_ends_on)))
     }
     // Runs when the conflicts change; the rest is read as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -316,7 +322,7 @@ export function CalendarMatrix({
   const dayFrames = [...groupByKey(dayConflicts, (item) => item.member_id).values()].map((items) => {
     const [first] = items
     const days = [...new Set(dutyConflicts
-      .filter((item) => item.member_id === first.member_id && item.starts_on === first.starts_on)
+      .filter((item) => item.member_id === first.member_id && item.entry_starts_on === first.entry_starts_on)
       .map((item) => item.service_date))].sort((a, b) => a.localeCompare(b))
     const index = days.indexOf(first.service_date)
     const roles = ROLES.filter((item) => items.some((conflict) => conflict.role === item))
@@ -327,7 +333,7 @@ export function CalendarMatrix({
       total: days.length,
       next: dayByDate.get(days[index + 1]),
       title: first.kind === 'leave'
-        ? t.inspector.collisionLeave(first.display_name, roleList(roles), formatRange(first.starts_on, first.ends_on))
+        ? t.inspector.collisionLeave(first.display_name, roleList(roles), formatRange(first.entry_starts_on, first.entry_ends_on))
         : t.inspector.collision(first.display_name, roleList(roles), formatShortDate(first.service_date), availabilityLabels().unavailable),
     }
   })
@@ -591,9 +597,10 @@ export function CalendarMatrix({
               </Box>
             )}
             {!staffChange.open && dayFrames.map(({ next, ...frame }) => (
-              <Box key={frame.member_id} tone="warn" title={frame.title}>
+              <Box key={frame.member_id} tone="warn" role="status" title={frame.title}>
                 {frame.note && `${t.inspector.collisionNote(frame.note)} `}
-                {frame.total > 1 && t.inspector.collisionPosition(frame.kind === 'leave', frame.position, frame.total)}
+                {!frame.whole && t.inspector.collisionBeyond(frame.kind === 'leave')}
+                {frame.whole && frame.total > 1 && t.inspector.collisionPosition(frame.kind === 'leave', frame.position, frame.total)}
                 {selectedDayPublished && (
                   <div className="box-next row">
                     <Button size="sm" variant="primary" onClick={() => openStaffChange(frame.roles[0])}>{t.inspector.changePersonFor(roleList(movedFrom(frame.roles)))}</Button>
@@ -682,7 +689,7 @@ export function CalendarMatrix({
                   <div key={`${item.member_id}-${item.starts_on}`} className="avail-row">
                     <AvailabilityMark kind={item.kind} />
                     {/* A leave is read with its whole range: the day alone does not say when the person is back. */}
-                    <span>{item.display_name}: {availabilityLabels()[item.kind]}{item.kind === 'leave' ? ` (${formatRange(item.starts_on, item.ends_on)})` : ''}{item.note ? ` - ${item.note}` : ''}</span>
+                    <span>{item.display_name}: {availabilityLabels()[item.kind]}{item.kind === 'leave' ? ` (${formatRange(item.entry_starts_on, item.entry_ends_on)})` : ''}{item.note ? ` - ${item.note}` : ''}</span>
                   </div>
                 ))}
               </div>

@@ -144,6 +144,8 @@ async def calendar_matrix(
                 # author's and the coordinators'.
                 note=entry.note if coordinates or member.id == own_member_id else None,
             ),
+            entry_starts_on=entry.starts_on,
+            entry_ends_on=entry.ends_on,
         )
         for member in members
         if audience.inside_team or member.id == own_member_id

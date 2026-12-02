@@ -310,8 +310,9 @@ Jan Wiśniewski holds PRIMARY on 14 Mar despite reporting “Unavailable”” o
 entry collides with duties on several days, the frame says which conflict
 this is (“Conflict 2 of 3 in this leave.”) and has a **Next: Fri 11 Dec**
 link to the following such day; after the last one a message confirms that
-every duty in that leave is covered. A screen reader reads the same text with
-the role row, and a matrix cell with a duty on such a day carries the word
+every duty in that leave is covered. When the entry runs past the range shown,
+the frame says that it may have more conflicts instead of counting them, and
+there is no confirmation. A screen reader reads the same text with the role row, and a matrix cell with a duty on such a day carries the word
 “conflict” in its name.
 
 The whole team sees everyone's reported availability in the matrix and in
