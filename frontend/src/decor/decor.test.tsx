@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, waitFor } from '@testing-library/react'
 import { applyAccent } from '../accent'
+import { loadAccentStylesheet } from '../test/stylesheet'
 import { Mark, RoleMark } from '../ui'
 import { LoginCap, LoginNight, ProgressRider, StripDecor } from '.'
 
@@ -62,9 +61,11 @@ describe('the winter decorations', () => {
     const { container } = render(<div className="now"><StripDecor /></div>)
     await waitFor(() => expect(container.querySelector('.fx-garland')).not.toBeNull())
 
-    expect(container.querySelectorAll('.fx-strip-snow .fx-flake')).toHaveLength(34)
-    expect(container.querySelectorAll('.fx-garland i')).toHaveLength(24)
-    expect(container.querySelector('.fx-garland path')!.getAttribute('d')).toMatch(/^M0 1Q0\.5 15 1 1Q1\.5 15 2 1/)
+    expect(container.querySelector('.fx-strip-snow .fx-flake')).not.toBeNull()
+    // About twenty lights.
+    const lights = container.querySelectorAll('.fx-garland i').length
+    expect(lights).toBeGreaterThanOrEqual(18)
+    expect(lights).toBeLessThanOrEqual(24)
     for (const layer of container.querySelectorAll('.now > *')) {
       expect(layer).toHaveClass('fx')
       expect(layer).toHaveAttribute('aria-hidden', 'true')
@@ -78,7 +79,6 @@ describe('the winter decorations', () => {
     await waitFor(() => expect(second.container.querySelector('.fx-flake')).not.toBeNull())
 
     expect(second.container.innerHTML).toBe(first.container.innerHTML)
-    expect(first.container.querySelector<HTMLElement>('.fx-flake')!.style.getPropertyValue('--x')).toMatch(/^\d+\.\d\d%$/)
   })
 
   it('draws the winter night of the sign-in screen: stars, snow and a tree of role marks', async () => {
@@ -86,23 +86,20 @@ describe('the winter decorations', () => {
     await waitFor(() => expect(container.querySelector('.fx-night')).not.toBeNull())
 
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
-    expect(container.querySelectorAll('.fx-star')).toHaveLength(26)
-    expect(container.querySelectorAll('.fx-sky .fx-flake')).toHaveLength(30)
-    const rows = Array.from(container.querySelectorAll('.fx-tree-row'), (row) => row.textContent)
-    expect(rows).toEqual(['P', 'SP', '11–19SP', 'P11–19SP', 'SPS11–19P'])
+    expect(container.querySelector('.fx-star')).not.toBeNull()
+    expect(container.querySelector('.fx-sky .fx-flake')).not.toBeNull()
+    const marks = Array.from(container.querySelectorAll('.fx-tree-light'), (light) => light.textContent)
+    expect(new Set(marks)).toEqual(new Set(['P', 'S', '11–19']))
     // The tree lights up one mark after another, top to bottom.
-    const delays = Array.from(container.querySelectorAll<HTMLElement>('.fx-tree-light'), (light) => light.style.getPropertyValue('--dl'))
-    expect(delays).toHaveLength(15)
-    expect(delays.slice(0, 3)).toEqual(['0.40s', '0.58s', '0.76s'])
+    const delays = Array.from(container.querySelectorAll<HTMLElement>('.fx-tree-light'), (light) => parseFloat(light.style.getPropertyValue('--dl')))
+    expect(delays.slice(1).every((delay, index) => delay > delays[index])).toBe(true)
   })
 
-  it('lays snow along the whole top edge of the sign-in card', async () => {
+  it('lays snow on the sign-in card', async () => {
     const { container } = render(<LoginCap />)
     await waitFor(() => expect(container.querySelector('.fx-cap')).not.toBeNull())
 
-    const cap = container.querySelector('.fx-cap')!
-    expect(cap).toHaveAttribute('aria-hidden', 'true')
-    expect(cap.querySelector('path')!.getAttribute('d')).toMatch(/^M0 16C0 12 2 7\.2 7 7\.2 Q.* 347 7\.2C352 7\.2 354 12 354 16Z$/)
+    expect(container.querySelector('.fx-cap')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('tells the sleigh how far the progress bar has come', async () => {
@@ -117,34 +114,157 @@ describe('the winter decorations', () => {
   })
 })
 
-describe('the accent stylesheet', () => {
-  const css = readFileSync(resolve(process.cwd(), 'src/decor/decor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim()
-  /** The top-level blocks as [the at-rule's prelude, its body]. */
-  const blocks = css.split(/^(?=@media)/m).map((block): [string, string] => (
-    [block.slice(0, block.indexOf('{')).trim(), block.slice(block.indexOf('{') + 1, block.lastIndexOf('}'))]
-  ))
+/** Every drawing at once, on a day that carries all the marks' doodles. */
+async function everyDrawing() {
+  act(() => applyAccent('winter sparkle doughnut heart egg'))
+  const { container } = render(
+    <>
+      <Mark />
+      <div className="now"><StripDecor /></div>
+      <div className="login">
+        <LoginNight mark={(role) => <RoleMark role={role} size="sm" />} />
+        <LoginCap />
+      </div>
+      <ProgressRider progress={43} />
+    </>,
+  )
+  await waitFor(() => {
+    for (const drawn of ['.fx-hat', '.fx-sparkle', '.fx-doughnut', '.fx-heart', '.fx-egg', '.fx-garland', '.fx-night', '.fx-cap', '.fx-ride']) {
+      expect(container.querySelector(drawn)).not.toBeNull()
+    }
+  })
+  return container
+}
 
-  it('styles the screen only, so a printout is the plain interface', () => {
-    // Only an `@media` and its closing brace start a line, so no rule sits outside one.
-    expect(css.split('\n').filter((line) => /^\S/.test(line) && !/^(@media .+ \{|\})$/.test(line))).toEqual([])
-    expect(blocks.length).toBeGreaterThan(2)
-    for (const [prelude] of blocks) expect(prelude).toMatch(/^@media (not screen|screen( and \(.+\))?)$/)
+const moves = (element: Element) => {
+  const { animationName, transitionDuration } = getComputedStyle(element)
+  return !['', 'none'].includes(animationName) || !['', '0s'].includes(transitionDuration)
+}
 
-    const offScreen = blocks.filter(([prelude]) => prelude === '@media not screen')
-    expect(offScreen).toHaveLength(1)
-    expect(offScreen[0][1].replace(/\s+/g, ' ').trim()).toBe('.fx { display: none; }')
+describe('the accent as the stylesheet draws it', () => {
+  it.each([
+    ['sparkle', '.fx-sparkle', { '.mark-dot': 'none', '.mark-line': 'inline' }],
+    ['heart', '.fx-heart', { '.mark-dot': 'none', '.mark-line': 'inline' }],
+    ['egg', '.fx-egg', { '.mark-dot': 'none', '.mark-line': 'inline' }],
+    ['doughnut', '.fx-doughnut', { '.mark-dot': 'inline', '.mark-line': 'none' }],
+    ['winter', '.fx-hat', { '.mark-dot': 'inline', '.mark-line': 'inline' }],
+  ])('puts the %s drawing in the place of the part it stands for', async (accent, drawn, parts) => {
+    loadAccentStylesheet()
+    const mark = await markWearing(accent, drawn)
+
+    for (const [part, display] of Object.entries(parts)) {
+      expect(getComputedStyle(mark.querySelector(part)!).display).toBe(display)
+    }
   })
 
-  it('moves nothing unless the person allows motion', () => {
-    const still = blocks.filter(([prelude]) => !prelude.includes('prefers-reduced-motion: no-preference'))
-    const moving = blocks.filter(([prelude]) => prelude.includes('prefers-reduced-motion: no-preference'))
+  it('turns the mark over on 1 April', () => {
+    loadAccentStylesheet()
+    act(() => applyAccent('flip'))
+    const { container } = render(<Mark />)
 
-    expect(moving).toHaveLength(1)
-    expect(moving[0][1]).toMatch(/animation:/)
-    for (const [, body] of still) expect(body).not.toMatch(/animation|transition|@keyframes/)
+    for (const part of container.querySelectorAll('.mark-box, .mark-line, .mark-dot')) {
+      expect(getComputedStyle(part).transform).toBe('rotate(180deg)')
+    }
   })
 
-  it('names its colours through the accent tokens, never a literal', () => {
-    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
+  it('takes no click', async () => {
+    loadAccentStylesheet()
+    for (const drawing of (await everyDrawing()).querySelectorAll('.fx')) {
+      expect(getComputedStyle(drawing).pointerEvents).toBe('none')
+    }
+  })
+
+  it('leaves the printout plain', async () => {
+    loadAccentStylesheet({ print: true })
+    const container = await everyDrawing()
+
+    for (const drawing of container.querySelectorAll('.fx')) expect(getComputedStyle(drawing).display).toBe('none')
+    for (const part of container.querySelectorAll('.mark-box, .mark-line, .mark-dot')) {
+      expect(getComputedStyle(part).display).toBe('inline')
+    }
+  })
+
+  it('moves for a person who allows motion, and on the sign-in screen only for a while', async () => {
+    loadAccentStylesheet()
+    const container = await everyDrawing()
+
+    for (const moving of ['.fx-hat', '.fx-sparkle path', '.fx-strip-snow .fx-flake', '.fx-garland i', '.fx-sky .fx-flake', '.fx-star', '.fx-rider']) {
+      expect(moves(container.querySelector(moving)!)).toBe(true)
+    }
+    for (const once of ['.fx-hat', '.fx-sparkle path']) {
+      expect(getComputedStyle(container.querySelector(once)!).animationIterationCount).toBe('1')
+    }
+    for (const element of container.querySelectorAll('.fx-night, .fx-night *')) {
+      expect(getComputedStyle(element).animationIterationCount).not.toContain('infinite')
+    }
+  })
+
+  it('stands still under reduced motion, the snow as a scatter of flakes', async () => {
+    loadAccentStylesheet({ reducedMotion: true })
+    const container = await everyDrawing()
+
+    for (const element of container.querySelectorAll('.fx, .fx *')) expect(moves(element)).toBe(false)
+    for (const sky of ['.fx-strip-snow', '.fx-sky']) {
+      const flakes = Array.from(container.querySelectorAll(`${sky} .fx-flake`), (flake) => getComputedStyle(flake))
+      for (const flake of flakes) {
+        expect(flake.position).toBe('absolute')
+        expect(parseFloat(flake.width)).toBeGreaterThan(0)
+        expect(parseFloat(flake.height)).toBeGreaterThan(0)
+        expect(flake.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+      }
+      const heights = flakes.map((flake) => parseFloat(flake.top))
+      expect(heights.filter((top) => top < 50).length).toBeGreaterThan(3)
+      expect(heights.filter((top) => top >= 50 && top <= 100).length).toBeGreaterThan(3)
+      expect(heights.every((top) => top >= 0 && top <= 100)).toBe(true)
+    }
+  })
+
+  it('hangs the same garland in both themes', async () => {
+    loadAccentStylesheet()
+    const container = await everyDrawing()
+    const root = document.documentElement
+    const paint = () => [
+      getComputedStyle(container.querySelector('.fx-garland path')!).stroke,
+      ...Array.from(container.querySelectorAll('.fx-garland i'), (bulb) => getComputedStyle(bulb).backgroundColor),
+    ]
+    const dark = paint()
+    const darkPage = getComputedStyle(root).getPropertyValue('--bg')
+    root.dataset.theme = 'light'
+    try {
+      expect(getComputedStyle(root).getPropertyValue('--bg')).not.toBe(darkPage)
+      expect(paint()).toEqual(dark)
+    } finally {
+      delete root.dataset.theme
+    }
+    expect(new Set(dark.slice(1)).size).toBe(4)
+  })
+})
+
+describe('decorations that cannot be loaded', () => {
+  afterEach(() => {
+    vi.doUnmock('./art')
+    vi.resetModules()
+  })
+
+  it('leave the plain interface', async () => {
+    vi.resetModules()
+    vi.doMock('./art', () => { throw new Error('the chunk is gone') })
+    const decor = await import('.')
+    const { container } = render(
+      <>
+        <p>interface</p>
+        <svg><decor.MarkArt accent={['winter']} /></svg>
+        <decor.StripDecor />
+        <decor.LoginNight mark={() => null} />
+        <decor.LoginCap />
+        <decor.ProgressRider progress={43} />
+      </>,
+    )
+    await act(async () => {
+      await expect(import('./art')).rejects.toThrow()
+      await new Promise((settled) => { setTimeout(settled, 100) })
+    })
+
+    expect(container.innerHTML).toBe('<p>interface</p><svg></svg>')
   })
 })

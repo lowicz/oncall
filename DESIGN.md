@@ -568,6 +568,9 @@ drawing lives in one lazily loaded chunk with its own stylesheet
 garland of lights under it, a night sky with a tree of role marks on the
 sign-in screen, and a sleigh ahead of the generator's progress bar.
 `doodles` puts one small drawing on the logo mark on seven days of the year.
+The garland and the snow of the strip are on the desktop "Teraz" strip only:
+the top bar of a phone shows only the hat or the day's doodle on the mark,
+because a garland under that sticky bar would cover content.
 
 ### Named Rules
 **The Frame, Not the Instrument Rule.** The accent decorates the frame: the
@@ -578,8 +581,8 @@ state colour as a state.
 `aria-hidden`, takes no pointer events and has its own `--fx-*` colours in
 `tokens.css`. `decor.css` styles it on a screen only, so a printout, the
 e-mails and the exports are the plain interface.
-**The Stillness Rule.** Nothing of it moves under `prefers-reduced-motion`,
-and what moves without end (the snow and the lights of the strip) can be
+**The Stillness Rule.** Nothing of it moves under `prefers-reduced-motion`
+(the snow is a still scatter of flakes), and what moves without end (the snow and the lights of the strip) can be
 turned off by each person in the account menu. The sign-in screen, which
 has no such switch yet, stops moving by itself.
 **The Insiders Rule.** A share-link session, opened by people outside the

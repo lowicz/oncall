@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ACCENT_STORAGE_KEY, applyAccent, readAccentPreference, setAccentPreference, useAccent, useAccentPreference } from './accent'
 
@@ -61,5 +61,20 @@ describe('the personal switch of the decorations', () => {
 
     act(() => setAccentPreference('on'))
     expect(screen.getByRole('button', { name: 'on' })).toBeInTheDocument()
+  })
+
+  it('still switches for this page in a browser that cannot store the choice', () => {
+    window.localStorage.setItem(ACCENT_STORAGE_KEY, 'on')
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+    render(<Switch />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'on' }))
+    expect(screen.getByRole('button', { name: 'off' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'off' }))
+    expect(screen.getByRole('button', { name: 'on' })).toBeInTheDocument()
+
+    full.mockRestore()
+    fireEvent.click(screen.getByRole('button', { name: 'on' }))
+    expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe('off')
   })
 })

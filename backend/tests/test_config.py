@@ -318,7 +318,7 @@ def test_the_accent_is_off_by_default() -> None:
     assert settings.accent_season == ("12-06", "01-06")
 
 
-@pytest.mark.parametrize("blank", ["", "   ", " , "], ids=["empty", "spaces", "commas"])
+@pytest.mark.parametrize("blank", ["", "   "], ids=["empty", "spaces"])
 def test_a_blank_accent_is_none(monkeypatch, blank: str) -> None:
     monkeypatch.setenv("ONCALL_ACCENT", blank)
     monkeypatch.setenv("ONCALL_ACCENT_FROM", " ")
@@ -331,7 +331,7 @@ def test_a_blank_accent_is_none(monkeypatch, blank: str) -> None:
 
 
 def test_the_accent_lists_packs_separated_by_commas(monkeypatch) -> None:
-    monkeypatch.setenv("ONCALL_ACCENT", " Winter, doodles ")
+    monkeypatch.setenv("ONCALL_ACCENT", " winter, doodles ")
 
     assert Settings().accent == ("winter", "doodles")
     assert Settings(accent=("doodles",)).accent == ("doodles",)
@@ -347,13 +347,36 @@ def test_an_unknown_accent_pack_is_refused_without_echoing_it(monkeypatch) -> No
     assert "halloween-do-not-log" not in str(refused.value)
 
 
-def test_the_winter_season_of_a_deployment_is_kept_zero_padded() -> None:
-    settings = Settings(accent="winter", accent_from=" 12-1 ", accent_until="2-29")
+@pytest.mark.parametrize("names", ["Winter", "WINTER,doodles", "winter,", " , "])
+def test_an_accent_pack_is_named_exactly(monkeypatch, names: str) -> None:
+    monkeypatch.setenv("ONCALL_ACCENT", names)
+
+    with pytest.raises(ValidationError, match="'winter' or 'doodles'"):
+        Settings()
+
+
+def test_a_deployment_may_name_its_own_winter_season() -> None:
+    settings = Settings(accent="winter", accent_from="12-01", accent_until="02-29")
 
     assert settings.accent_season == ("12-01", "02-29")
 
 
-@pytest.mark.parametrize("bound", ["13-01", "02-30", "6 Dec", "12-06-2026", "1206"])
+@pytest.mark.parametrize(
+    "bound",
+    [
+        "13-01",
+        "02-30",
+        "6 Dec",
+        "12-06-2026",
+        "1206",
+        "12-1",
+        "2-29",
+        " 12-06 ",
+        "12-06\n",
+        "W12-6",
+        "١٢-٠٦",
+    ],
+)
 def test_an_accent_bound_must_be_a_day_of_the_year(bound: str) -> None:
     with pytest.raises(ValidationError, match="written MM-DD"):
         Settings(accent_from=bound, accent_until="01-06")

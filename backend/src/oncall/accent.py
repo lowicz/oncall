@@ -12,6 +12,8 @@ from collections.abc import Collection
 from datetime import date, timedelta
 from typing import Literal
 
+from oncall.workdays import polish_holidays
+
 #: What a deployment may list in ONCALL_ACCENT.
 AccentPack = Literal["winter", "doodles"]
 #: What the interface may be told to draw: `winter`, or the day's doodle.
@@ -26,18 +28,9 @@ _FAT_THURSDAY_BEFORE_EASTER = timedelta(days=52)
 
 
 def easter_sunday(year: int) -> date:
-    """Western Easter, by the anonymous Gregorian computus."""
-    golden = year % 19
-    century, year_of_century = divmod(year, 100)
-    leap_centuries, century_rest = divmod(century, 4)
-    correction = (8 * century + 13) // 25
-    epact = (19 * golden + century - leap_centuries - correction + 15) % 30
-    leap_years, year_rest = divmod(year_of_century, 4)
-    weekday = (32 + 2 * century_rest + 2 * leap_years - epact - year_rest) % 7
-    late = (golden + 11 * epact + 19 * weekday) // 433
-    month = (epact + weekday - 7 * late + 90) // 25
-    day = (epact + weekday - 7 * late + 33 * month + 19) % 32
-    return date(year, month, day)
+    """Easter by the statutory calendar, where its Sunday and Monday are the
+    only holidays between the earliest and the latest date Easter can have."""
+    return min(polish_holidays(date(year, 3, 22), date(year, 4, 25)))
 
 
 def in_season(day: date, starts: str, ends: str) -> bool:

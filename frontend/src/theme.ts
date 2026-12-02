@@ -20,7 +20,12 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
+/** Choices the store refused to keep: each lives for this page only. */
+const unstored = new Map<string, string>()
+
 export function readStored(key: string): string | null {
+  const kept = unstored.get(key)
+  if (kept !== undefined) return kept
   try {
     return window.localStorage.getItem(key)
   } catch {
@@ -31,8 +36,9 @@ export function readStored(key: string): string | null {
 export function writeStored(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value)
+    unstored.delete(key)
   } catch {
-    // Private mode or a blocked store: the choice lives for this page only.
+    unstored.set(key, value)
   }
 }
 

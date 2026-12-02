@@ -77,7 +77,7 @@ function Dashboard({ displayName, avatar, role, hasTeamMember, share }: {
         <Route path="grafik" element={<ScheduleScreen role={role} displayName={displayName} hasTeamMember={hasTeamMember} />} />
         {/* The old path stays linkable. */}
         <Route path="kalendarz" element={<Navigate to="/grafik" replace />} />
-        <Route path="wiecej" element={<MoreScreen displayName={displayName} avatar={avatar} access={access} />} />
+        <Route path="wiecej" element={<MoreScreen displayName={displayName} avatar={avatar} access={access} share={share} />} />
         <Route
           path="moje"
           element={(

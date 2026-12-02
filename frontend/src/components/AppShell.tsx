@@ -96,7 +96,7 @@ function AccountMenu({ displayName, avatar, roleLine, version, share, onPalette,
   const [density, setDensity] = useDensity()
   const [decorations, setDecorations] = useAccentPreference()
   // A share-link session never wears the accent, so it has nothing to switch.
-  const decorationsOffered = useAccentOffered() && !share
+  const decorationsOffered = useAccentOffered(!share)
   return (
     <Menu
       align="end"

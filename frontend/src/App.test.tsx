@@ -153,7 +153,7 @@ describe('the dashboard', () => {
 
   it.each([
     ['/grafik', 'Schedule role=viewer displayName=Jan Kowal hasTeamMember=false'],
-    ['/wiecej', 'More displayName=Jan Kowal avatar=null'],
+    ['/wiecej', 'More displayName=Jan Kowal avatar=null share=null'],
   ])('lets anyone open %s', async (route, shown) => {
     signIn(user('viewer'))
     renderScreen(<App />, { route })

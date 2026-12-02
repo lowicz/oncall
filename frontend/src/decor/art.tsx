@@ -27,16 +27,18 @@ function flakes(count: number, seed: number, size: [number, number], seconds: [n
   const between = ([low, high]: [number, number]) => low + next() * (high - low)
   return Array.from({ length: count }, (_, index) => {
     const fall = between(seconds)
+    const fallen = next()
     return (
       <i
         key={index}
         className="fx-flake"
         style={vars({
           '--x': `${(next() * 100).toFixed(2)}%`,
+          '--y': `${(fallen * 100).toFixed(2)}%`,
           '--s': `${between(size).toFixed(1)}px`,
           '--o': between([0.4, 0.8]).toFixed(2),
           '--d': `${fall.toFixed(2)}s`,
-          '--dl': `-${(next() * fall).toFixed(2)}s`,
+          '--dl': `-${(fallen * fall).toFixed(2)}s`,
           '--sd': `${between([2.2, 4.8]).toFixed(2)}s`,
           '--sw': `${between([3, 12]).toFixed(1)}px`,
         })}

@@ -120,6 +120,10 @@ na początku ani na końcu sezonu.
 | `winter` | od 6 grudnia do 6 stycznia | czapkę na znaku produktu, girlandę światełek pod paskiem „Teraz” i śnieg w tym pasku, zimową noc na ekranie logowania, sanie na pasku postępu generatora |
 | `doodles` | siedem dni w roku | mały rysunek na znaku produktu: 31 grudnia i 1 stycznia, w Tłusty Czwartek, 14 lutego, w Niedzielę i Poniedziałek Wielkanocny oraz 1 kwietnia |
 
+Girlanda i śnieg w pasku są tylko na pasku „Teraz” w układzie na komputer.
+Telefon nie ma tego paska: jego górny pasek pokazuje samą czapkę albo rysunek
+dnia na znaku produktu.
+
 ```env
 ONCALL_ACCENT=winter,doodles
 ```

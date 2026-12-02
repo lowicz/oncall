@@ -84,7 +84,8 @@
 
   /* The seasonal accent (src/decor): decoration only, never a state. Snow
      and the hat sit on the band, the rail or the mark, which keep their
-     colours in both schemes; what is drawn on the page follows the scheme. */
+     colours in both schemes, and the garland under the band keeps its own;
+     the sky and the tree of the sign-in screen follow the scheme. */
   --fx-snow: #FFFFFF;
   --fx-flake: rgba(255, 255, 255, 0.9);
   --fx-hat: #EB4C79;
@@ -93,7 +94,8 @@
   --fx-spark: #FFE6A8;
   --fx-dough: #E6A65C;
   --fx-heart: #FF8AAA;
-  --fx-wire: rgba(163, 181, 201, 0.55);
+  --fx-wire: #A3B5C9;
+  --fx-blue: #65B8FF;
 
   --shadow: 0 30px 60px -30px rgba(2, 8, 24, 0.8);
   --shadow-sm: 0 10px 30px -12px rgba(2, 8, 24, 0.7);
@@ -153,7 +155,6 @@
   --ev-teal: #036A6D;
   --fx-flake: #9DB3CC;
   --fx-gold: #9A6700;
-  --fx-wire: #A3B5C9;
   --shadow: 0 24px 48px -24px rgba(33, 65, 108, 0.35);
   --shadow-sm: 0 2px 8px rgba(33, 65, 108, 0.08);
 }

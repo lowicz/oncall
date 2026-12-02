@@ -100,6 +100,20 @@ describe('MoreScreen seasonal decorations', () => {
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe('off')
   })
 
+  it('offers a share-link session no switch, because it never wears the accent', async () => {
+    vi.spyOn(api, 'publicConfig').mockResolvedValue(config('1.4.0', ['winter']))
+    renderScreen(
+      <MoreScreen
+        displayName="Audyt"
+        access={{ role: 'viewer', hasTeamMember: false }}
+        share={{ label: 'Audyt', starts_on: '2026-09-05', ends_on: '2026-10-02', expires_at: '2026-10-03T00:00:00Z' }}
+      />,
+    )
+
+    expect(await screen.findByText('1.4.0')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Ozdoby' })).not.toBeInTheDocument()
+  })
+
   it('offers nothing on an ordinary day', async () => {
     vi.spyOn(api, 'publicConfig').mockResolvedValue(config('1.4.0'))
     renderScreen(<MoreScreen displayName="Ola Zielińska" access={{ role: 'member', hasTeamMember: true }} />)

@@ -81,6 +81,14 @@ describe('a blocked preference store', () => {
     expect(readDensity()).toBe('default')
     setThemeMode('light')
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    setDensity('compact')
+    expect(readDensity()).toBe('compact')
+    // Choosing one preference leaves the other as chosen.
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+
+    vi.restoreAllMocks()
+    setThemeMode('dark')
+    setDensity('default')
   })
 })
 

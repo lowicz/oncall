@@ -1,5 +1,6 @@
 import os
-from datetime import datetime
+import re
+from datetime import date
 from functools import lru_cache
 from math import ceil
 from pathlib import Path
@@ -274,24 +275,26 @@ class Settings(BaseSettings):
     def _accent_is_a_comma_separated_list(cls, value: object) -> object:
         """`winter,doodles` as the environment writes it; blank is none."""
         if isinstance(value, str):
-            return tuple(name.strip().lower() for name in value.split(",") if name.strip())
+            return tuple(name.strip() for name in value.split(",")) if value.strip() else ()
         return value
 
     @field_validator("accent_from", "accent_until")
     @classmethod
     def _accent_bound_is_a_day_of_the_year(cls, value: str) -> str:
         """Blank is unset; anything else is a day of the year, 29 February
-        included, kept zero-padded so two bounds compare as text."""
-        bound = value.strip()
-        if not bound:
+        included, in two digits each so two bounds compare as text."""
+        if not value.strip():
             return ""
         try:
-            return datetime.strptime(f"2000-{bound}", "%Y-%m-%d").strftime("%m-%d")
+            if not re.fullmatch("[0-9]{2}-[0-9]{2}", value):
+                raise ValueError
+            date.fromisoformat(f"2000-{value}")
         except ValueError:
             raise ValueError(
                 "ONCALL_ACCENT_FROM and ONCALL_ACCENT_UNTIL are days of the year written "
                 "MM-DD, such as 12-06."
             ) from None
+        return value
 
     @field_validator("solver_workers", mode="before")
     @classmethod

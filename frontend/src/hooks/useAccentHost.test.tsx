@@ -13,9 +13,9 @@ const config = (accent: Accent[]): PublicConfig => ({
 
 afterEach(() => vi.restoreAllMocks())
 
-function Host({ allowed }: { allowed?: boolean }) {
+function Host({ allowed = true }: { allowed?: boolean }) {
   useAccentHost(allowed)
-  return <output aria-label="offered">{String(useAccentOffered())}</output>
+  return <output aria-label="offered">{String(useAccentOffered(allowed))}</output>
 }
 
 const worn = () => document.documentElement.getAttribute('data-accent')
@@ -51,10 +51,11 @@ describe('useAccentHost', () => {
 
   it('never dresses a screen that may not wear it, such as a share-link session', async () => {
     vi.spyOn(api, 'publicConfig').mockResolvedValue(config(['winter']))
-    renderScreen(<Host allowed={false} />)
+    const { queryClient } = renderScreen(<Host allowed={false} />)
 
-    expect(await screen.findByText('true')).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.getQueryData(['public-config'])).toBeDefined())
     expect(worn()).toBeNull()
+    expect(screen.getByLabelText('offered')).toHaveTextContent('false')
   })
 
   it('leaves the screen plain for a person who turned the decorations off, until they turn them on again', async () => {

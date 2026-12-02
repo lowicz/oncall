@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
+import type { ShareSession } from '../api'
 import { Access, adminNav, coordinationNav, docsHref, navLabel, primaryNav, roleLabels, visibleFor } from '../lib/nav'
 import { useLanguage, useMessages } from '../i18n'
 import { Avatar, Icon, List, ListRow, PageHeader, SectionHeading, Button } from '../ui'
@@ -16,12 +17,12 @@ import { leaveWithoutAsking } from '../hooks/useUnsavedChanges'
  * running. On a desktop the rail has all of it, so this screen is reachable
  * but not linked.
  */
-export function MoreScreen({ displayName, avatar = null, access }: { displayName: string; avatar?: string | null; access: Access }) {
+export function MoreScreen({ displayName, avatar = null, access, share = null }: { displayName: string; avatar?: string | null; access: Access; share?: ShareSession | null }) {
   const queryClient = useQueryClient()
   const branding = useBranding()
   const t = useMessages()
   const [language] = useLanguage()
-  const decorationsOffered = useAccentOffered()
+  const decorationsOffered = useAccentOffered(!share)
   const logout = useMutation({
     mutationFn: api.logout,
     onSuccess: () => {

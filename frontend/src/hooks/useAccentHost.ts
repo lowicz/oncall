@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { applyAccent, useAccentPreference } from '../accent'
 import { usePublicConfig } from './usePublicConfig'
 
-/** Whether the deployment offers a decoration today, which is when the
- *  personal switch has something to switch. */
-export function useAccentOffered() {
-  return (usePublicConfig().data?.accent ?? []).length > 0
+/** Whether this session has a decoration to wear today, which is when the
+ *  personal switch has something to switch. `allowed` as in `useAccentHost`. */
+export function useAccentOffered(allowed: boolean) {
+  const offered = usePublicConfig().data?.accent ?? []
+  return allowed && offered.length > 0
 }
 
 /**

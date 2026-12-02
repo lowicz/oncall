@@ -123,6 +123,10 @@ season starts or ends.
 | `winter` | from 6 December to 6 January | a hat on the product mark, a garland of lights under the “Teraz” strip and snow inside that strip, a winter night on the sign-in screen, a sleigh on the generator's progress bar |
 | `doodles` | seven days a year | a small drawing on the product mark: on 31 December and 1 January, on Fat Thursday, on 14 February, on Easter Sunday and Monday, and on 1 April |
 
+The garland and the snow inside the strip are on the desktop “Teraz” strip
+only. A phone has no such strip: its top bar shows only the hat or the day's
+drawing on the product mark.
+
 ```env
 ONCALL_ACCENT=winter,doodles
 ```

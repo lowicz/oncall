@@ -29,6 +29,23 @@ export function loadRealStylesheet() {
   return appendStylesheet(appStyles())
 }
 
+/**
+ * Loads the app's stylesheet together with the seasonal accent's, as a browser
+ * printing the page or a person asking for less motion sees them. jsdom always
+ * answers for a screen without a motion preference, so the queries about the
+ * other answer are asked the other way round.
+ */
+export function loadAccentStylesheet({ print = false, reducedMotion = false } = {}) {
+  let source = `${appStyles()}\n${readFileSync(resolve(process.cwd(), 'src/decor/decor.css'), 'utf8')}`
+  if (print) source = source.replace(/(?<=@media (?:not )?)screen/g, 'print')
+  if (reducedMotion) {
+    source = source.replace(/(?<=prefers-reduced-motion: )(?:no-preference|reduce)/g, (asked) => (
+      asked === 'reduce' ? 'no-preference' : 'reduce'
+    ))
+  }
+  return appendStylesheet(source)
+}
+
 /** Applies one real media query's rules unconditionally in jsdom. */
 export function loadRealMediaQuery(condition: string) {
   const source = appendStylesheet(appStyles())
