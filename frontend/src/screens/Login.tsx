@@ -2,12 +2,16 @@ import { FormEvent, ReactNode, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../api'
+import type { AssignmentRole } from '../api'
 import { useBranding } from '../hooks/useBranding'
 import { useNarrow } from '../hooks/useMediaQuery'
 import { Messages, useMessages } from '../i18n'
-import { AnchorButton, Box, Button, Field, IconButton, Input } from '../ui'
+import { AnchorButton, Box, Button, Field, IconButton, Input, RoleMark } from '../ui'
 import { AuthFrame } from '../components/AuthFrame'
 import { meKey } from '../session'
+import { useAccent } from '../accent'
+import { useAccentHost } from '../hooks/useAccentHost'
+import { LoginCap, LoginNight } from '../decor'
 
 /** What the person can do about a refused sign-in. Only a rejected login or
  *  password can mean a disabled account; a directory outage or a conflict
@@ -30,6 +34,9 @@ function ssoRefusalOf(code: string | null): SsoRefusal | null {
   return SSO_REFUSALS.find((known) => known === code) ?? null
 }
 
+/** The ornaments of the winter tree beside the form: the schedule's own role marks. */
+const treeMark = (role: AssignmentRole) => <RoleMark role={role} size="sm" />
+
 /** `expired` says the session this tab held has ended, so the person knows
  *  why the screen they were on gave way to this one. */
 export function Login({ expired = false }: { expired?: boolean }) {
@@ -46,6 +53,8 @@ export function Login({ expired = false }: { expired?: boolean }) {
   const [ssoRefusal, setSsoRefusal] = useState(() => ssoRefusalOf(searchParams.get('sso')))
   const branding = useBranding()
   const narrow = useNarrow()
+  useAccentHost()
+  const winter = useAccent().includes('winter')
   const login = useMutation({
     mutationFn: () => api.login(username, password),
     onSuccess: (user) => queryClient.setQueryData(meKey, user),
@@ -94,8 +103,9 @@ export function Login({ expired = false }: { expired?: boolean }) {
   }
 
   return (
-    <AuthFrame title={t.auth.headline} screen={t.auth.login}>
+    <AuthFrame title={t.auth.headline} screen={t.auth.login} backdrop={winter && <LoginNight mark={treeMark} />}>
       <form onSubmit={submit} className="login-card" aria-label={t.auth.login}>
+        {winter && <LoginCap />}
         {notice}
         <Field label={t.auth.username}>
           {({ id }) => (

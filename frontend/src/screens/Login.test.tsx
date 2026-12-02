@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { api, ApiError } from '../api'
+import type { PublicConfig } from '../api'
 import { renderScreen } from '../test/render'
 import { meKey } from '../session'
 import { Login } from './Login'
@@ -11,7 +12,7 @@ afterEach(() => vi.restoreAllMocks())
 
 async function signInRefusedWith(error: Error) {
   vi.spyOn(api, 'publicConfig').mockResolvedValue({
-    app_name: 'On-call', app_subtitle: '', ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
+    app_name: 'On-call', app_subtitle: '', accent: [], ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
   })
   vi.spyOn(api, 'login').mockRejectedValue(error)
   renderScreen(<Login />)
@@ -22,7 +23,7 @@ async function signInRefusedWith(error: Error) {
 }
 
 const CONFIG = {
-  app_name: 'On-call', app_subtitle: '', ldap_enabled: false, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
+  app_name: 'On-call', app_subtitle: '', accent: [], ldap_enabled: false, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
 }
 
 /** The address bar as the router sees it, so a test can say what a reload would repeat. */
@@ -32,6 +33,7 @@ function LocationProbe() {
 }
 
 const SSO_CONFIG = { ...CONFIG, sso_enabled: true }
+const WINTER_CONFIG: PublicConfig = { ...CONFIG, accent: ['winter'] }
 
 /** Shows who the shell would treat as signed in, the way `App` reads it. */
 function SignedInProbe() {
@@ -132,7 +134,7 @@ describe('Login', () => {
 
   it('shows the configured subtitle with its own casing', async () => {
     vi.spyOn(api, 'publicConfig').mockResolvedValue({
-      app_name: 'On-call', app_subtitle: 'Zespół infrastruktury (UAT)', ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
+      app_name: 'On-call', app_subtitle: 'Zespół infrastruktury (UAT)', accent: [], ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
     })
     renderScreen(<Login />)
     expect(await screen.findByText(/Zespół infrastruktury \(UAT\)/)).toHaveTextContent('On-call · Zespół infrastruktury (UAT)')
@@ -140,7 +142,7 @@ describe('Login', () => {
 
   it('suppresses the browser-native password reveal so its own toggle is the only one shown', async () => {
     vi.spyOn(api, 'publicConfig').mockResolvedValue({
-      app_name: 'On-call', app_subtitle: '', ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
+      app_name: 'On-call', app_subtitle: '', accent: [], ldap_enabled: true, version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false,
     })
     renderScreen(<Login />)
     const passwordInput = await screen.findByLabelText('Hasło')
@@ -203,5 +205,33 @@ describe('Login', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zaloguj' }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Nieprawidłowy login lub hasło'))
     expect(screen.getByRole('alert')).not.toHaveTextContent('Brak konta')
+  })
+})
+
+describe('Login in the winter season', () => {
+  it('wears the winter night: a hat on the mark, a sky and a tree behind the form, snow on the card', async () => {
+    vi.spyOn(api, 'publicConfig').mockResolvedValue(WINTER_CONFIG)
+    const { container, unmount } = renderScreen(<Login />)
+
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-accent', 'winter'))
+    await waitFor(() => expect(container.querySelector('.login > .fx-night')).not.toBeNull())
+    const form = screen.getByRole('form', { name: 'Logowanie' })
+    await waitFor(() => expect(form.querySelector('.fx-cap')).not.toBeNull())
+    expect(container.querySelector('.login-box .mark .fx-hat')).not.toBeNull()
+    // Decoration only: the form is what it was, and the fields are still the first things named.
+    expect(container.querySelector('.fx-night')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByLabelText('Login')).toBeInTheDocument()
+
+    unmount()
+    expect(document.documentElement).not.toHaveAttribute('data-accent')
+  })
+
+  it('is the plain sign-in screen on every other day', async () => {
+    vi.spyOn(api, 'publicConfig').mockResolvedValue(CONFIG)
+    const { container } = renderScreen(<Login />)
+
+    expect(await screen.findByRole('form', { name: 'Logowanie' })).toBeInTheDocument()
+    expect(container.querySelector('.fx')).toBeNull()
+    expect(document.documentElement).not.toHaveAttribute('data-accent')
   })
 })

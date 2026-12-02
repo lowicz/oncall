@@ -85,6 +85,11 @@ zostaje zapamiętany w przeglądarce, obejmuje także komunikaty z serwera
 języku; nowy użytkownik zawsze zaczyna po polsku, niezależnie od ustawień
 przeglądarki.
 
+Jeśli administrator włączył sezonowe ozdoby (na przykład zimowe), w dniach,
+w których są widoczne, w tym samym miejscu pojawia się wybór **Ozdoby**:
+**Włączone** (domyślnie) albo **Wyłączone**. Wybór dotyczy tylko Twojej
+przeglądarki i zostaje w niej zapamiętany.
+
 ## Format dat
 
 Daty w aplikacji są wyświetlane jako **`DD-MM-RRRR`**, niezależnie od ustawień

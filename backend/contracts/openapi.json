@@ -3408,6 +3408,21 @@
       "PublicConfigResponse": {
         "description": "Instance settings the UI needs before anyone is logged in.",
         "properties": {
+          "accent": {
+            "items": {
+              "enum": [
+                "winter",
+                "sparkle",
+                "doughnut",
+                "heart",
+                "egg",
+                "flip"
+              ],
+              "type": "string"
+            },
+            "title": "Accent",
+            "type": "array"
+          },
           "app_name": {
             "title": "App Name",
             "type": "string"
@@ -3446,6 +3461,7 @@
           "sso_enabled",
           "app_name",
           "app_subtitle",
+          "accent",
           "version",
           "audit_retention_days",
           "login_audit_retention_days",

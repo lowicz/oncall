@@ -342,7 +342,7 @@ const FORWARDING_AT_ANNA: ForwardingNow = {
   },
 }
 
-const CONFIG = { ldap_enabled: true, app_name: 'On-call', app_subtitle: 'Zespół infrastruktury', version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false }
+const CONFIG = { ldap_enabled: true, app_name: 'On-call', app_subtitle: 'Zespół infrastruktury', accent: [], version: '1.4.0', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false }
 
 /** Every query any screen makes, answered with the fixtures above. */
 function stubApi() {

@@ -33,6 +33,7 @@ async def test_public_response_and_validation_envelopes(client) -> None:
             "sso_enabled": False,
             "app_name": "On-call",
             "app_subtitle": "",
+            "accent": [],
             "version": "dev",
             "audit_retention_days": 365,
             "login_audit_retention_days": 90,

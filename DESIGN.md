@@ -556,6 +556,40 @@ in the light theme), today a 12 % blue wash and the day-number pill in
 action blue, a gap in staffing a pink wash. In the sticky header every wash
 lies on an opaque `s2`. The start of a week is a 2 px left line.
 
+## Seasonal accent
+An opt-in exception to the calm of everything above, off unless the
+deployment sets `ONCALL_ACCENT` (`docs/wdrozenie/uruchomienie.md`, "Ozdoby
+sezonowe"). The API names what today carries, the shell and the sign-in
+screen write it to `data-accent` on `<html>` (`src/accent.ts`), and every
+drawing lives in one lazily loaded chunk with its own stylesheet
+(`src/decor/`).
+
+`winter` puts a hat on the logo mark, snow inside the "Teraz" strip and a
+garland of lights under it, a night sky with a tree of role marks on the
+sign-in screen, and a sleigh ahead of the generator's progress bar.
+`doodles` puts one small drawing on the logo mark on seven days of the year.
+The garland and the snow of the strip are on the desktop "Teraz" strip only:
+the top bar of a phone shows only the hat or the day's doodle on the mark,
+because a garland under that sticky bar would cover content.
+
+### Named Rules
+**The Frame, Not the Instrument Rule.** The accent decorates the frame: the
+rail, the strip, the sign-in screen, a progress bar. It never draws on the
+duty matrix, never covers text or a control, and never borrows a role or
+state colour as a state.
+**The Decoration Only Rule.** Every drawing carries the class `fx`, is
+`aria-hidden`, takes no pointer events and takes its colours from
+`tokens.css`: the accent's own `--fx-*` ones, and the palette where they
+already match. `decor.css` styles it on a screen only, so a printout, the
+e-mails and the exports are the plain interface.
+**The Stillness Rule.** Nothing of it moves under `prefers-reduced-motion`
+(the snow is a still scatter of flakes), and what moves without end (the
+snow and the lights of the strip) can be turned off by each person in the
+account menu. The sign-in screen, which has no such switch yet, stops moving
+by itself.
+**The Insiders Rule.** A share-link session, opened by people outside the
+team, is never decorated.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -583,7 +617,8 @@ lies on an opaque `s2`. The start of a week is a 2 px left line.
 - **Don't** use the action blue as a text colour or a section background;
   the text blue is `--sig`.
 - **Don't** introduce a second accent, gradients (apart from the radial
-  sign-in background) or coloured icons; icons are monochrome, 24 px.
+  sign-in background) or coloured icons; icons are monochrome, 24 px. The
+  one exception is the opt-in seasonal accent, under its own rules above.
 - **Don't** add a component library or custom date pickers; fields are
   native (`AGENTS.md`).
 - **Don't** format numbers or name days inside a component; everything

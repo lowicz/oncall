@@ -9,6 +9,8 @@ import { RoleLabel, Skeleton, cx } from '../ui'
 import { heldNumber, useForwardingNow } from '../hooks/useForwardingNow'
 import { useBelowWide } from '../hooks/useMediaQuery'
 import { NumberPill } from './NumberHandover'
+import { useAccent } from '../accent'
+import { StripDecor } from '../decor'
 
 const ROLES: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
 
@@ -42,6 +44,7 @@ export function NowStrip({ children }: { children?: React.ReactNode }) {
   const held = heldNumber(useForwardingNow().data)
   const handover = useMessages().duty.handover
   const belowWide = useBelowWide()
+  const winter = useAccent().includes('winter')
   // In the slot of the role holding the number, also when the slot names
   // the calendar day's person: before the reminder hour the number is still
   // with yesterday's pair.
@@ -99,6 +102,7 @@ export function NowStrip({ children }: { children?: React.ReactNode }) {
         )
       })}
       {children && <div className="now-tools">{children}</div>}
+      {winter && <StripDecor />}
     </div>
   )
 }

@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel
 
+from oncall.accent import Accent
+
 
 class HealthResponse(BaseModel):
     status: str = "ok"
@@ -16,6 +18,10 @@ class PublicConfigResponse(BaseModel):
     #: Brand shown before login: the product name and its optional subtitle.
     app_name: str
     app_subtitle: str
+    #: The decorations to draw today (`oncall.accent`): `winter` through its
+    #: season, and the day's doodle for the logo mark. Empty on every day of
+    #: a deployment that lists no pack.
+    accent: list[Accent]
     #: The release running, as its image was built: `1.2.0`, `1.3.0-rc.1`,
     #: or `dev` for a build from a checkout.
     version: str

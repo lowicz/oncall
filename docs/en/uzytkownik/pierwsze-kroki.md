@@ -90,6 +90,11 @@ choice is remembered in the browser, also covers messages from the server
 in the chosen language; a new user always starts in Polish, regardless of
 the browser settings.
 
+If the administrator has turned seasonal decorations on (winter ones, for
+example), then on the days they show, the same place offers **Decorations**:
+**On** (the default) or **Off**. The choice applies to your browser only and
+is remembered there.
+
 ## Date format
 
 Dates in the application are displayed as **`DD-MM-YYYY`**, regardless of the

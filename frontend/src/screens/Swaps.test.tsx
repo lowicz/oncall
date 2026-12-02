@@ -37,7 +37,7 @@ const NO_APPROVAL: SwapPolicy = { coordinator_approval_required: false, late_shi
 const serve = (swaps: SwapRequest[]) => async ({ status, limit = 100, offset = 0 }: Parameters<typeof api.swaps>[0] = {}) =>
   swaps.filter((item) => !status || status.includes(item.status)).slice(offset, offset + limit)
 
-const CONFIG = { ldap_enabled: false, app_name: 'On-call', app_subtitle: '', version: 'dev', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false }
+const CONFIG = { ldap_enabled: false, app_name: 'On-call', app_subtitle: '', accent: [], version: 'dev', audit_retention_days: 365, login_audit_retention_days: 90, undo_window_seconds: 10, sso_enabled: false }
 
 function stub(swaps: SwapRequest[], policy: SwapPolicy = APPROVAL_REQUIRED) {
   vi.spyOn(api, 'swaps').mockImplementation(serve(swaps))

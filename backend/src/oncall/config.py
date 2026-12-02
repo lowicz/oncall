@@ -1,12 +1,16 @@
 import os
+import re
+from datetime import date
 from functools import lru_cache
 from math import ceil
 from pathlib import Path
-from typing import Self
+from typing import Annotated, Self
 
 from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from oncall.accent import WINTER_SEASON, AccentPack
 
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 
@@ -73,6 +77,16 @@ class Settings(BaseSettings):
     #: public repository carries no organisation name.
     app_name: str = "On-call"
     app_subtitle: str = ""
+    #: Opt-in decoration of the interface (`oncall.accent`): the packs this
+    #: deployment allows, comma-separated. Empty, the default, draws nothing.
+    #: It is written once and left, because each pack knows its own days:
+    #: `winter` holds through its season, 6 December to 6 January unless both
+    #: bounds below name another (MM-DD, inclusive, across New Year when the
+    #: first is the later date); `doodles` puts a small drawing on the logo
+    #: mark on seven days of the year and ignores the bounds.
+    accent: Annotated[tuple[AccentPack, ...], NoDecode] = ()
+    accent_from: str = ""
+    accent_until: str = ""
     #: The release this process runs, shown in the interface. The image bakes
     #: in the git tag it was built from (backend/Dockerfile, ARG ONCALL_VERSION
     #: from release.yml), so this names what really runs even when the host's
@@ -256,6 +270,32 @@ class Settings(BaseSettings):
         """An empty ONCALL_VERSION (a copied .env with the line unset) is a dev build."""
         return value.strip() or DEV_VERSION
 
+    @field_validator("accent", mode="before")
+    @classmethod
+    def _accent_is_a_comma_separated_list(cls, value: object) -> object:
+        """`winter,doodles` as the environment writes it; blank is none."""
+        if isinstance(value, str):
+            return tuple(name.strip() for name in value.split(",")) if value.strip() else ()
+        return value
+
+    @field_validator("accent_from", "accent_until")
+    @classmethod
+    def _accent_bound_is_a_day_of_the_year(cls, value: str) -> str:
+        """Blank is unset; anything else is a day of the year, 29 February
+        included, in two digits each so two bounds compare as text."""
+        if not value.strip():
+            return ""
+        try:
+            if not re.fullmatch(r"\d{2}-\d{2}", value, re.ASCII):
+                raise ValueError
+            date.fromisoformat(f"2000-{value}")
+        except ValueError:
+            raise ValueError(
+                "ONCALL_ACCENT_FROM and ONCALL_ACCENT_UNTIL are days of the year written "
+                "MM-DD, such as 12-06."
+            ) from None
+        return value
+
     @field_validator("solver_workers", mode="before")
     @classmethod
     def _blank_solver_workers_is_unset(cls, value: object) -> object:
@@ -317,6 +357,17 @@ class Settings(BaseSettings):
         return SecretStr(",".join(keys))
 
     @model_validator(mode="after")
+    def _accent_bounds_come_in_pairs(self) -> Self:
+        """Half a season has no meaning, and guessing the other half would
+        decorate on days nobody chose."""
+        if bool(self.accent_from) != bool(self.accent_until):
+            raise ValueError(
+                "Set both ONCALL_ACCENT_FROM and ONCALL_ACCENT_UNTIL to move the winter "
+                "season, or leave both empty for 6 December to 6 January."
+            )
+        return self
+
+    @model_validator(mode="after")
     def _smtp_credentials_come_in_pairs(self) -> Self:
         """A username alone would log in with an empty password, and a
         password alone would not log in at all: mail would go out
@@ -366,6 +417,12 @@ class Settings(BaseSettings):
                 "cleartext."
             )
         return self
+
+    @property
+    def accent_season(self) -> tuple[str, str]:
+        """The inclusive MM-DD bounds of `winter`: this deployment's own, or
+        the pack's."""
+        return (self.accent_from, self.accent_until) if self.accent_from else WINTER_SEASON
 
 
 @lru_cache

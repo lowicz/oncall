@@ -14,4 +14,9 @@ export const theme: Messages['theme'] = {
     compact: 'Compact',
   },
   language: 'Language',
+  decorations: 'Decorations',
+  decorationModes: {
+    on: 'On',
+    off: 'Off',
+  },
 }
