@@ -109,6 +109,7 @@ describe('NowStrip', () => {
   })
 
   it('says beside a name that its holder is on leave and nobody took the duty over', async () => {
+    loadRealStylesheet()
     vi.spyOn(api, 'publishedSchedule').mockResolvedValue(schedule([
       duty({ service_date: '2026-09-10', on_leave: true }),
       duty({ role: 'secondary', service_date: '2026-09-10', assignee_name: 'Marek Nowak', member_id: 'm2' }),
@@ -120,8 +121,10 @@ describe('NowStrip', () => {
     expect(tag).toHaveClass('tag')
     const slot = tag.closest('.now-slot') as HTMLElement
     expect(slot).toHaveAttribute('data-role', 'primary')
-    // An item of its own, so a narrow slot wraps it instead of cutting it with the time.
-    expect(within(slot).getByText('bez zastępstwa')).toHaveClass('now-uncovered')
+    // Under the tag however wide the slot is: the two are one column, in that order.
+    const uncovered = within(slot).getByText('bez zastępstwa')
+    expect(tag.nextElementSibling).toBe(uncovered)
+    expect(getComputedStyle(tag.parentElement!).display).toBe('grid')
     expect(within(slot).getByText('do pt 09:00 · 24 h 0 min')).toHaveClass('now-until')
     // Only that holder: the colleague beside is at work.
     expect(within(strip).getAllByText('bez zastępstwa')).toHaveLength(1)
