@@ -48,6 +48,7 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
   days: [{ service_date: startsOn, weekday: 'czw', is_day_off: false, holiday_name: null, published: true, events: [] }],
   members: [{ id: 'm1', display_name: 'Anna Kowalska' }],
   team_has_members: true,
+  leaves: [],
   assignments: [],
   availability: [],
 })
@@ -450,7 +451,7 @@ describe('DutyScreen leaves', () => {
     vi.spyOn(api, 'swaps').mockResolvedValue([])
     const load = vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => ({
       ...calendar(a, b),
-      availability: [{ member_id: 'm1', kind: 'leave', starts_on: TODAY, ends_on: TODAY, entry_starts_on: '2026-09-07', entry_ends_on: '2026-09-11', entry_working_days: 5, note: null }],
+      leaves: [{ member_id: 'm1', display_name: 'Anna Kowalska', starts_on: '2026-09-07', ends_on: '2026-09-11', working_days: 5, duties: [] }],
     }))
     const { unmount } = renderScreen(<DutyScreen role="member" displayName="Marek Nowak" hasTeamMember />)
 

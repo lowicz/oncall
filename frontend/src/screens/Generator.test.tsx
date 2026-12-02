@@ -88,6 +88,7 @@ function stub(drafts: ScheduleSummary[], runs: ScheduleRun[] = []) {
     days: [],
     members: [],
     team_has_members: false,
+    leaves: [],
     assignments: [],
     availability: [],
   })
@@ -501,6 +502,7 @@ describe('GeneratorPanel hard unavailability conflicts', () => {
       days: [{ service_date: '2026-11-03', weekday: 'wt', is_day_off: false, holiday_name: null, published: false, events: [] }],
       members: [{ id: 'm1', display_name: 'Anna Kowalska' }],
       team_has_members: true,
+      leaves: [],
       assignments: [],
       availability: [],
     })
@@ -1285,6 +1287,7 @@ describe('GeneratorPanel draft correction', () => {
       days: [{ service_date: '2026-09-17', weekday: 'czw', is_day_off: false, holiday_name: null, published: false, events: [] }],
       members: [{ id: 'm1', display_name: 'Anna Kowalska' }, { id: 'm2', display_name: 'Marek Nowak' }],
       team_has_members: true,
+      leaves: [],
       assignments: [],
       availability: [],
     })

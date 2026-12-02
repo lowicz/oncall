@@ -29,6 +29,7 @@ const data: CalendarData = {
   ],
   members: [{ id: 'm1', display_name: 'Anna Kowalska' }, { id: 'm2', display_name: 'Marek Nowak' }],
   team_has_members: true,
+  leaves: [],
   assignments: [
     duty('2026-09-09', 'primary', 'Anna Kowalska'),
     duty('2026-09-09', 'secondary', 'Marek Nowak', { change_kind: 'swap' }),
@@ -36,8 +37,8 @@ const data: CalendarData = {
     duty('2026-09-13', 'late_shift', 'Anna Kowalska'),
   ],
   availability: [
-    { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-14', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-14', entry_working_days: 1, note: null },
-    { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-09', ends_on: '2026-09-15', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-15', entry_working_days: 1, note: null },
+    { member_id: 'm1', kind: 'unavailable', starts_on: '2026-09-14', ends_on: '2026-09-14', entry_starts_on: '2026-09-14', entry_ends_on: '2026-09-14', note: null },
+    { member_id: 'm2', kind: 'prefer', starts_on: '2026-09-09', ends_on: '2026-09-15', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-15', note: null },
   ],
 }
 
@@ -96,8 +97,8 @@ describe('CalendarDayList', () => {
     const onLeave: CalendarData = {
       ...data,
       availability: [
-        { member_id: 'm2', kind: 'leave', starts_on: '2026-09-09', ends_on: '2026-09-10', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-10', entry_working_days: 1, note: null },
-        { member_id: 'm1', kind: 'leave', starts_on: '2026-09-12', ends_on: '2026-09-12', entry_starts_on: '2026-09-12', entry_ends_on: '2026-09-12', entry_working_days: 1, note: null },
+        { member_id: 'm2', kind: 'leave', starts_on: '2026-09-09', ends_on: '2026-09-10', entry_starts_on: '2026-09-09', entry_ends_on: '2026-09-10', note: null },
+        { member_id: 'm1', kind: 'leave', starts_on: '2026-09-12', ends_on: '2026-09-12', entry_starts_on: '2026-09-12', entry_ends_on: '2026-09-12', note: null },
       ],
     }
     const { unmount } = renderScreen(<CalendarDayList data={onLeave} displayName="Anna Kowalska" gaps={[]} onSelectDay={vi.fn()} />)
@@ -123,7 +124,7 @@ describe('CalendarDayList', () => {
       ends_on: days[55].service_date,
       days,
       assignments: days.flatMap(({ service_date }) => [duty(service_date, 'primary', 'Anna Kowalska'), duty(service_date, 'secondary', 'Marek Nowak')]),
-      availability: [{ member_id: 'm1', kind: 'prefer_not', starts_on: days[3].service_date, ends_on: days[9].service_date, entry_starts_on: days[3].service_date, entry_ends_on: days[9].service_date, entry_working_days: 1, note: null }],
+      availability: [{ member_id: 'm1', kind: 'prefer_not', starts_on: days[3].service_date, ends_on: days[9].service_date, entry_starts_on: days[3].service_date, entry_ends_on: days[9].service_date, note: null }],
     }
     // Count the searches of the payload's own lists, wherever they come from.
     let searches = 0

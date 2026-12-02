@@ -1,70 +1,36 @@
 import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AssignmentRole, CalendarData, api } from '../api'
-import { ALL_ROLES, availabilityDutyConflicts } from '../lib/calendar'
+import { CalendarData, api } from '../api'
+import { ALL_ROLES } from '../lib/calendar'
 import { addDays, formatDayShort, formatWeekdayRange, warsawDate } from '../lib/dates'
 import { roleLabels } from '../lib/labels'
 import { useMessages } from '../i18n'
 import { AvailabilityMark, Button, ErrorState, LinkButton, List, ListRow, Skeleton, Tag } from '../ui'
 
-/** How far ahead the panel reads, counted from today. */
+/** How far ahead the panel looks for leaves, counted from today. */
 const DAYS_AHEAD = 30
-/** The leaves listed before "show all". */
+/** The leaves with nothing to hand over listed before "show all". */
 const VISIBLE_LEAVES = 5
 
-interface Leave {
-  member_id: string
-  name: string
-  /** The whole leave, which may have begun before today or end after the days read. */
-  starts_on: string
-  ends_on: string
-  working_days: number
-  /** The person's duties on days of the leave, among the days read, earliest first. */
-  duties: Array<{ service_date: string; role: AssignmentRole }>
-}
+type Leave = CalendarData['leaves'][number]
 
 /**
- * The leaves of the days read, one per person and stretch: entries that touch
- * (painted in two strokes, or with different notes) are one leave, entries a
- * weekend apart are two, because the weekend between them is open to a duty.
  * Leaves that run today come first, earliest end first, then the coming ones
- * by start; inside each group a leave with duties nobody took over leads, so
- * the cut after a few rows never hides one.
+ * by start; inside each group a leave with duties nobody took over leads.
  */
-function leavesOf(data: CalendarData, today: string, unknownPerson: string): Leave[] {
-  const names = new Map(data.members.map((member) => [member.id, member.display_name]))
-  const leaves: Leave[] = []
-  const entries = data.availability
-    .filter((entry) => entry.kind === 'leave')
-    .sort((a, b) => `${a.member_id}|${a.entry_starts_on}`.localeCompare(`${b.member_id}|${b.entry_starts_on}`))
-  for (const entry of entries) {
-    const last = leaves.at(-1)
-    if (last?.member_id === entry.member_id && addDays(last.ends_on, 1) === entry.entry_starts_on) {
-      last.ends_on = entry.entry_ends_on
-      last.working_days += entry.entry_working_days
-    } else {
-      leaves.push({
-        member_id: entry.member_id,
-        name: names.get(entry.member_id) ?? unknownPerson,
-        starts_on: entry.entry_starts_on,
-        ends_on: entry.entry_ends_on,
-        working_days: entry.entry_working_days,
-        duties: [],
-      })
-    }
-  }
-  const conflicts = availabilityDutyConflicts(data)
-    .filter((conflict) => conflict.kind === 'leave')
-    .sort((a, b) => a.service_date.localeCompare(b.service_date))
-  for (const leave of leaves) {
-    leave.duties = conflicts.filter((conflict) => conflict.member_id === leave.member_id
-      && leave.starts_on <= conflict.service_date && conflict.service_date <= leave.ends_on)
-  }
+function inPanelOrder(leaves: Leave[], today: string): Leave[] {
   const order = (leave: Leave) => {
     const running = leave.starts_on <= today
-    return `${running ? 0 : 1}|${leave.duties.length > 0 ? 0 : 1}|${running ? leave.ends_on : leave.starts_on}|${leave.name}`
+    return `${running ? 0 : 1}|${leave.duties.length > 0 ? 0 : 1}|${running ? leave.ends_on : leave.starts_on}|${leave.display_name}`
   }
-  return leaves.sort((a, b) => order(a).localeCompare(order(b)))
+  return [...leaves].sort((a, b) => order(a).localeCompare(order(b)))
+}
+
+/** The leaves listed before "show all": every one with duties nobody took
+ *  over, which the cut never hides, and the first few of the rest. */
+function beforeShowAll(leaves: Leave[]): Leave[] {
+  const cut = new Set(leaves.filter((leave) => leave.duties.length === 0).slice(VISIBLE_LEAVES))
+  return leaves.filter((leave) => !cut.has(leave))
 }
 
 /**
@@ -82,10 +48,11 @@ export function LeavePanel() {
   const calendar = useQuery({ queryKey: ['calendar', today, until], queryFn: () => api.calendar(today, until) })
   const [showAll, setShowAll] = useState(false)
   const headingId = useId()
-  const leaves = calendar.data ? leavesOf(calendar.data, today, schedule.unknownPerson) : []
+  const leaves = inPanelOrder(calendar.data?.leaves ?? [], today)
+  const short = beforeShowAll(leaves)
   const onLeaveToday = leaves.filter((leave) => leave.starts_on <= today).map((leave) => {
     const roles = ALL_ROLES.filter((role) => leave.duties.some((duty) => duty.service_date === today && duty.role === role))
-    return t.person(leave.name, formatDayShort(leave.ends_on), schedule.staffChange.roleList(roles.map((role) => roleLabels()[role])))
+    return t.person(leave.display_name, formatDayShort(leave.ends_on), schedule.staffChange.roleList(roles.map((role) => roleLabels()[role])))
   })
   return (
     <section className="panel leaves" aria-labelledby={headingId} aria-busy={calendar.isLoading || undefined}>
@@ -102,7 +69,7 @@ export function LeavePanel() {
           {leaves.length === 0
             ? <ListRow><span className="muted small">{t.empty}</span></ListRow>
             : <ListRow><b>{onLeaveToday.length > 0 ? t.today(onLeaveToday) : t.todayNobody}</b></ListRow>}
-          {(showAll ? leaves : leaves.slice(0, VISIBLE_LEAVES)).map((leave) => {
+          {(showAll ? leaves : short).map((leave) => {
             const [first] = leave.duties
             return (
               <ListRow
@@ -112,19 +79,19 @@ export function LeavePanel() {
                     {leave.starts_on <= today && <Tag tone="sig">{mine.duties.ongoing}</Tag>}
                     {first && <Tag tone="bad">{t.uncovered(leave.duties.length)}</Tag>}
                     {first && (
-                      <LinkButton size="sm" to={`/grafik?dzien=${first.service_date}`} aria-label={t.showCollisionOf(leave.name, formatDayShort(first.service_date))}>
+                      <LinkButton size="sm" to={`/grafik?dzien=${first.service_date}`} aria-label={t.showCollisionOf(leave.display_name, formatDayShort(first.service_date))}>
                         {t.showCollision}
                       </LinkButton>
                     )}
                   </>
                 )}
               >
-                <b className="leaves-name"><AvailabilityMark kind="leave" /> {leave.name}</b>
+                <b className="leaves-name"><AvailabilityMark kind="leave" /> {leave.display_name}</b>
                 <small>{t.when(formatWeekdayRange(leave.starts_on, leave.ends_on), leave.working_days)}</small>
               </ListRow>
             )
           })}
-          {leaves.length > VISIBLE_LEAVES && (
+          {short.length < leaves.length && (
             <div className="list-row row-center">
               <Button size="sm" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
                 {showAll ? drafts.showFewer : drafts.showAll(leaves.length)}

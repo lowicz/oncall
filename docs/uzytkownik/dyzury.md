@@ -51,11 +51,12 @@ weekend generator może przydzielić dyżur. Urlop, który już trwa, ma znaczni
 zastępstwa”), a przycisk **Pokaż pierwszą kolizję** otwiera panel pierwszego
 takiego dnia na ekranie Grafik. Najpierw stoją urlopy, które trwają, potem
 nadchodzące, a w każdej z tych grup na początku te z dyżurami bez zastępstwa.
-Przy więcej niż pięciu urlopach panel pokazuje pięć i przycisk **Pokaż
-wszystkie**. Gdy nikt nie ma urlopu, panel mówi to jednym zdaniem: „Nikt nie
-ma urlopu w najbliższych 30 dniach.” Panel zna tylko urlopy: nie podaje powodu
-ani notatki, nie pokazuje wpisów „nie mogę” i nigdy nie twierdzi, że wszyscy
-są w pracy. Widzą go zalogowani członkowie zespołu, koordynatorzy i
+Urlopy z dyżurami bez zastępstwa panel pokazuje zawsze wszystkie, a z
+pozostałych pięć pierwszych; resztę otwiera przycisk **Pokaż wszystkie**. Gdy
+nikt nie ma urlopu, panel mówi to jednym zdaniem: „Nikt nie ma urlopu w
+najbliższych 30 dniach.” Panel zna tylko urlopy: nie podaje powodu ani
+notatki, nie pokazuje wpisów „nie mogę” i nigdy nie twierdzi, że wszyscy są w
+pracy. Widzą go zalogowani członkowie zespołu, koordynatorzy i
 administratorzy; konto podglądowe i link go nie mają.
 
 Na telefonie ekran zamienia pasek „Dyżur teraz” na trzy karty - `PRIMARY`,

@@ -53,13 +53,14 @@ that is already running has the **ongoing** tag. When the person holds duties
 during the leave, the row says how many (“4 duties with no cover”), and the
 **Show the first conflict** button opens the panel of the first such day on
 the Schedule screen. Running leaves come first, then the coming ones, and in
-each of the two groups those with duties without cover lead. With more than
-five leaves the panel shows five and a **Show all** button. When nobody has
-leave, the panel says so in one sentence: “Nobody has leave in the next 30
-days.” The panel knows leave only: it gives no reason and no note, does not
-show “Unavailable” entries and never claims that everybody is at work.
-Signed-in team members, coordinators and administrators see it; a viewer
-account and a share link do not have it.
+each of the two groups those with duties without cover lead. The panel always
+shows every leave with duties without cover, and the first five of the others;
+the **Show all** button opens the rest. When nobody has leave, the panel says
+so in one sentence: “Nobody has leave in the next 30 days.” The panel knows
+leave only: it gives no reason and no note, does not show “Unavailable”
+entries and never claims that everybody is at work. Signed-in team members,
+coordinators and administrators see it; a viewer account and a share link do
+not have it.
 
 On a phone the screen replaces the “On duty now” strip with three cards -
 `PRIMARY`, `SECONDARY` and `11–19` - with the name, the coverage window, the

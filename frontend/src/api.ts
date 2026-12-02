@@ -505,9 +505,20 @@ export interface CalendarData {
     /** The whole entry, which may begin before the range or end after it. */
     entry_starts_on: string
     entry_ends_on: string
-    /** The Polish working days of the whole entry; the holiday calendar is the API's. */
-    entry_working_days: number
     note: string | null
+  }>
+  /** The leaves that touch the range, each whole: entries on consecutive days
+   *  are one leave, wherever it begins and ends. */
+  leaves: Array<{
+    member_id: string
+    display_name: string
+    starts_on: string
+    ends_on: string
+    /** The Polish working days of the whole leave; the holiday calendar is the API's. */
+    working_days: number
+    /** The duties the person still holds in it, from the start of the range to
+     *  the end of the leave, earliest first. */
+    duties: Array<{ service_date: string; role: AssignmentRole }>
   }>
 }
 

@@ -127,9 +127,22 @@ class MemberAvailability:
     #: The whole entry, which may begin before the range or end after it.
     entry_starts_on: date
     entry_ends_on: date
-    #: The Polish working days of the whole entry: what a leave takes out of
-    #: the person's working time, which only the holiday calendar here can count.
-    entry_working_days: int
+
+
+@dataclass(frozen=True)
+class MemberLeave:
+    """One leave that touches the range read, as a whole: the member's leave
+    entries that follow one another day by day, wherever they begin and end."""
+
+    member_id: uuid.UUID
+    display_name: str
+    starts_on: date
+    ends_on: date
+    #: The Polish working days of the whole leave.
+    working_days: int
+    #: The duties the member still holds on days of the leave, from the start
+    #: of the range read to the end of the leave, earliest first.
+    duties: list[Duty]
 
 
 @dataclass(frozen=True)
@@ -145,6 +158,7 @@ class CalendarMatrix:
     shows_eligibility: bool
     duties: list[CalendarDuty]
     availability: list[MemberAvailability]
+    leaves: list[MemberLeave]
 
 
 @dataclass(frozen=True)
