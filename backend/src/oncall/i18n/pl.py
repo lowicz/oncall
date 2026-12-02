@@ -87,7 +87,7 @@ MESSAGES: dict[str, str] = {
     "availability.team_member_not_found": "Nie znaleziono członka zespołu",
     "availability.range_reversed": "Data końcowa nie może poprzedzać początkowej",
     "availability.range_too_long": "Jeden wpis dostępności może obejmować maksymalnie 366 dni",
-    "availability.in_the_past": "Nie można dodać dostępności w całości w przeszłości",
+    "availability.in_the_past": "Dostępności nie można zmieniać w dniach, które minęły",
     "availability.past_leave_too_old": (
         "Urlop można dopisać albo usunąć najwyżej 12 miesięcy wstecz"
     ),

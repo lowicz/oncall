@@ -2176,6 +2176,88 @@ describe('MineScreen leave after the fact', () => {
     expect(cleared).toHaveTextContent('Zmieni to oczekiwany udział tej osoby w oknie 12 miesięcy.')
   })
 
+  it('starts no Shift range on a passed day the current brush cannot reach', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockResolvedValue(null)
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/śr 02-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('radio', { name: 'nie mogę' }))
+    fireEvent.pointerDown(cell(/czw 24-09-2026/), { button: 0, shiftKey: true })
+    fireEvent.pointerUp(window)
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'unavailable', starts_on: '2026-09-24', ends_on: '2026-09-24' })))
+
+    // The same with the keyboard, which clicks with no pointer.
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/czw 03-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(3))
+    fireEvent.click(screen.getByRole('radio', { name: 'wolę nie' }))
+    fireEvent.click(cell(/pt 25-09-2026/), { shiftKey: true })
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'prefer_not', starts_on: '2026-09-25', ends_on: '2026-09-25' })))
+  })
+
+  it('drops a range started on a phone on a passed day when the brush changes to one that cannot reach it', async () => {
+    pretendNarrow()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockResolvedValue(null)
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.click(cell(/śr 02-09-2026/), { detail: 1 })
+    expect(screen.getByText('Zakres: od 2 wrz')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'nie mogę' }))
+    expect(screen.queryByText(/Zakres: od/)).not.toBeInTheDocument()
+    // The next tap starts a range of its own; the leave brush does not bring the dropped one back.
+    fireEvent.click(cell(/czw 24-09-2026/), { detail: 1 })
+    expect(screen.getByText('Zakres: od 24 wrz')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    expect(screen.getByText('Zakres: od 24 wrz')).toBeInTheDocument()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('says a repainted leave is saved only once it is, and no more after a refusal or an Undo', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    // The leave already covers every painted day, whatever becomes of the stroke.
+    vi.spyOn(api, 'memberAvailability').mockResolvedValue([leave('2026-09-01', '2026-09-08')])
+    let answer = () => {}
+    vi.spyOn(api, 'replaceMemberAvailabilityRange')
+      .mockRejectedValueOnce(new ApiError('02-09-2026: w tym dniu jest odbyty dyżur (PRIMARY).', 409))
+      .mockRejectedValueOnce(new ApiError('Błąd serwera', 500))
+      .mockImplementation(() => new Promise((resolve) => { answer = () => resolve(null) }))
+    const undo = vi.spyOn(api, 'undoMemberAvailabilityRange').mockResolvedValue(undefined)
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await pickBeata()
+    await idleCalendar()
+    await screen.findByRole('gridcell', { name: /śr 02-09-2026, Urlop/ })
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    const saved = () => screen.queryByText(/^Zapisano/, { selector: '.box b' })
+
+    fireEvent.click(cell(/śr 02-09-2026/))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nie dopisano urlopu: śr 2 wrz')
+    expect(saved()).not.toBeInTheDocument()
+
+    fireEvent.click(cell(/czw 03-09-2026/))
+    expect(await screen.findByText('Nie zapisano: czw 3 wrz. Spróbuj ponownie.')).toBeInTheDocument()
+    expect(saved()).not.toBeInTheDocument()
+
+    fireEvent.click(cell(/pt 04-09-2026/))
+    await waitFor(() => expect(api.replaceMemberAvailabilityRange).toHaveBeenCalledTimes(3))
+    expect(saved()).not.toBeInTheDocument()
+    await act(async () => answer())
+    expect(await screen.findByText('Zapisano: pt 4 wrz „urlop”', { selector: '.box b' })).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cofnij' }))
+    await waitFor(() => expect(undo).toHaveBeenCalled())
+    await waitFor(() => expect(saved()).not.toBeInTheDocument())
+  })
+
   it('keeps a conflict on any other brush in the toast, where every failed save is said', async () => {
     stub()
     vi.spyOn(api, 'replaceAvailabilityRange').mockRejectedValue(new ApiError('Zakres nakłada się na istniejący wpis dostępności', 409))

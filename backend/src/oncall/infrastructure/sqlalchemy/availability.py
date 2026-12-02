@@ -13,6 +13,7 @@ from oncall.domain.availability.models import (
     NewAvailabilityEntry,
     RangeSnapshot,
 )
+from oncall.domain.clock import as_utc
 from oncall.domain.roster import Duty
 from oncall.domain.team import Member
 from oncall.domain.vocabulary import AvailabilityKind
@@ -34,7 +35,7 @@ def _to_entry(row: Availability, created_by_name: str | None) -> AvailabilityEnt
         starts_on=row.starts_on,
         ends_on=row.ends_on,
         note=row.note,
-        created_at=row.created_at,
+        created_at=as_utc(row.created_at),
         created_by_user_id=row.created_by_user_id,
         created_by_name=created_by_name,
     )
@@ -190,6 +191,7 @@ class SqlAlchemyAvailability:
                 ends_on=entry.ends_on,
                 note=entry.note,
                 leave=leave,
+                after_the_fact=after_the_fact,
                 undo_id=undo_id,
             )
 

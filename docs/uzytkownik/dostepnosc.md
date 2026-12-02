@@ -147,7 +147,8 @@ Koordynator i administrator mogą dopisać urlop na dni, które minęły, i usun
 go stamtąd, najwyżej 12 miesięcy wstecz, czyli tak daleko, jak sięga okno
 [sprawiedliwości](../produkt/sprawiedliwosc.md). W trybie **urlop** dni
 minione dają się zaznaczyć; przy gumce otwarte są tylko te dni minione, w
-których jest urlop. W pozostałych trybach dni minione zostają zamknięte. Pod
+których jest urlop. W pozostałych trybach dni minione zostają zamknięte,
+a zakres zaczyna się najwcześniej dziś, także z Shiftem i na telefonie. Pod
 kalendarzem stoi o tym zdanie: „Urlop można dopisać albo usunąć gumką także
 wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.” Koordynator może tak
 poprawić urlop innej osoby albo swój.
@@ -161,7 +162,8 @@ poprawić urlop innej osoby albo swój.
   przykład „18-11-2026: w tym dniu jest odbyty dyżur (PRIMARY). Urlopu nie
   da się tu dopisać. Najpierw popraw obsadę tego dnia w grafiku.”
 - Za dni minione nie wychodzi e-mail o kolizji z dyżurem. Osoba, której
-  urlop dopisano, dostaje zwykłe powiadomienie o wpisie w jej imieniu.
+  urlop dopisano, dostaje powiadomienie o wpisie w jej imieniu z prośbą, żeby
+  w razie niezgodności skontaktowała się z koordynatorem.
 - Zespół widzi taki urlop w panelu dnia na Grafiku ze znacznikiem „dopisany
   po fakcie · Anna Kowalska, 2 gru”: kto go wpisał i kiedy. Znacznik bierze
   się z samego wpisu, więc zostaje także wtedy, gdy wpisy audytu wygasną. W

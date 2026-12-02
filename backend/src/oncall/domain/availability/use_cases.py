@@ -60,22 +60,32 @@ async def list_availability(
     return MemberAvailability(member=member, entries=tuple(entries))
 
 
-def _validate_range(
-    starts_on: date, ends_on: date, today: date, *, kind: AvailabilityKind | None, actor: Actor
+def _refuse_closed_days(
+    starts_on: date, today: date, *, kind: AvailabilityKind | None, actor: Actor
 ) -> None:
     """Days that have passed are closed, with one exception: a coordinator or
     an admin may record a leave after the fact or clear one (no kind), for
     anyone, as far back as the fairness window whose expected share it
     changes."""
+    if starts_on >= today:
+        return
+    if kind not in (AvailabilityKind.leave, None) or not actor.coordinates:
+        raise AvailabilityInThePast()
+    if starts_on < window(today)[0]:
+        raise PastLeaveTooOld()
+
+
+def _validate_range(
+    starts_on: date, ends_on: date, today: date, *, kind: AvailabilityKind | None, actor: Actor
+) -> None:
     if ends_on < starts_on:
         raise AvailabilityRangeReversed()
     if (ends_on - starts_on).days > MAX_ENTRY_DAYS:
         raise AvailabilityRangeTooLong()
-    if ends_on < today:
-        if kind not in (AvailabilityKind.leave, None) or not actor.coordinates:
-            raise AvailabilityInThePast()
-        if starts_on < window(today)[0]:
-            raise PastLeaveTooOld()
+    # A member's clearing that still reaches today begins there.
+    clears_ahead = kind is None and ends_on >= today and not actor.coordinates
+    if not clears_ahead:
+        _refuse_closed_days(starts_on, today, kind=kind, actor=actor)
 
 
 async def declare_availability(
@@ -180,19 +190,25 @@ async def _cut_range(
     on_behalf: bool,
     ports: AvailabilityWritePorts,
     kept_before: Callable[[AvailabilityKind], date] = lambda kind: date.min,
-) -> list[AvailabilityEntry]:
-    """Remove the range's days from the member's entries and answer with the
-    entries the range covers. An entry keeps its days before `kept_before`
-    of its kind. The pieces kept, elapsed ones included, are the days that
-    did not change: they keep their author and note and are not announced
-    again."""
-    overlapping = await ports.ledger.overlapping_entries(member.id, starts_on, ends_on)
-    for entry in overlapping:
-        cut_from = max(entry.starts_on, starts_on, kept_before(entry.kind))
-        cut_to = min(entry.ends_on, ends_on)
-        if cut_from > cut_to:
+    unchanged: frozenset[NewAvailabilityEntry] = frozenset(),
+) -> list[NewAvailabilityEntry]:
+    """Remove the range's days from the member's entries and answer with what
+    the range held, each entry parted where its cut begins. An entry keeps
+    its days before `kept_before` of its kind, and one whose part within the
+    range is among `unchanged` is left alone. The pieces kept, elapsed ones
+    included, are the days that did not change: they keep their author and
+    note and are not announced again."""
+    held: list[NewAvailabilityEntry] = []
+    for entry in await ports.ledger.overlapping_entries(member.id, starts_on, ends_on):
+        within = _inside(entry, starts_on, ends_on)
+        cut_from = max(within.starts_on, kept_before(entry.kind))
+        if cut_from > within.ends_on or within in unchanged:
+            held.append(within)
             continue
-        withdrawn_days = replace(entry, starts_on=cut_from, ends_on=cut_to)
+        if within.starts_on < cut_from:
+            held.append(replace(within, ends_on=cut_from - timedelta(days=1)))
+        held.append(replace(within, starts_on=cut_from))
+        withdrawn_days = replace(entry, starts_on=cut_from, ends_on=within.ends_on)
         await ports.journal.withdrawn(member=member, entry=withdrawn_days, on_behalf=on_behalf)
         await ports.ledger.remove(entry.id)
         pieces = (
@@ -202,7 +218,7 @@ async def _cut_range(
         for piece_starts_on, piece_ends_on in pieces:
             if piece_starts_on <= piece_ends_on:
                 await ports.ledger.record(_inside(entry, piece_starts_on, piece_ends_on))
-    return overlapping
+    return held
 
 
 async def replace_availability_range(
@@ -231,13 +247,13 @@ async def replace_availability_range(
     on_behalf = member.user_id != replacement.actor.user_id
 
     def cleared_from(kind: AvailabilityKind) -> date:
-        """A painted kind replaces whatever its range covers. Clearing
-        reaches into the days that have passed only for a leave, and only
-        for a coordinator or an admin."""
+        """A painted kind replaces whatever its range covers, which is open
+        to it as a whole. Clearing reaches into the days that have passed
+        only for a leave, and only for a coordinator or an admin."""
         past_leave = kind == AvailabilityKind.leave and replacement.actor.coordinates
         return date.min if replacement.kind is not None or past_leave else today
 
-    overlapping = await _cut_range(
+    held = await _cut_range(
         member,
         replacement.starts_on,
         replacement.ends_on,
@@ -253,10 +269,7 @@ async def replace_availability_range(
                 actor_user_id=replacement.actor.user_id,
                 starts_on=replacement.starts_on,
                 ends_on=replacement.ends_on,
-                entries=tuple(
-                    _inside(entry, replacement.starts_on, replacement.ends_on)
-                    for entry in overlapping
-                ),
+                entries=tuple(held),
             )
         )
     if replacement.kind is None:
@@ -277,31 +290,57 @@ async def replace_availability_range(
 
 
 async def undo_availability_range(
-    undo: AvailabilityRangeUndo, ports: AvailabilityWritePorts
+    undo: AvailabilityRangeUndo,
+    ports: AvailabilityWritePorts,
+    *,
+    today: date | None = None,
 ) -> None:
     """Put a stroke's range back as it was, in one unit of work: whatever the
-    range holds now is cut out and the kept entries return with their own
-    author and reason. Days outside the range are left as they are, and the
-    stroke's e-mails still waiting are withdrawn."""
+    range holds now that it did not hold before is cut out and the entries it
+    lost return with their own author and reason. What the stroke left in
+    place and the days outside the range stay as they are, and the stroke's
+    e-mails still waiting are withdrawn. A member's Undo changes no day that
+    has passed since."""
+    today = today or business_today()
     member = await _resolve(undo.member, undo.actor, ports.team)
     on_behalf = member.user_id != undo.actor.user_id
     snapshot = await ports.snapshots.take(undo.undo_id, member.id, undo.actor.user_id)
     if snapshot is None:
         raise AvailabilityUndoNotFound()
-    await _cut_range(member, snapshot.starts_on, snapshot.ends_on, on_behalf=on_behalf, ports=ports)
+    before = frozenset(snapshot.entries)
+    held = await _cut_range(
+        member,
+        snapshot.starts_on,
+        snapshot.ends_on,
+        on_behalf=on_behalf,
+        ports=ports,
+        unchanged=before,
+    )
+    if not undo.actor.coordinates and any(
+        entry.starts_on < today for entry in before.symmetric_difference(held)
+    ):
+        raise AvailabilityUndoNotFound()
     for entry in snapshot.entries:
+        if entry in held:
+            continue
         await ports.ledger.record(entry)
         await ports.journal.restored(member=member, entry=entry, on_behalf=on_behalf)
     await ports.journal.undone(undo.undo_id)
 
 
 async def withdraw_availability(
-    withdrawal: AvailabilityWithdrawal, ports: AvailabilityWritePorts
+    withdrawal: AvailabilityWithdrawal,
+    ports: AvailabilityWritePorts,
+    *,
+    today: date | None = None,
 ) -> None:
     member = await _resolve(withdrawal.member, withdrawal.actor, ports.team)
     entry = await ports.ledger.entry_to_withdraw(member.id, withdrawal.entry_id)
     if entry is None:
         raise AvailabilityEntryNotFound()
+    _refuse_closed_days(
+        entry.starts_on, today or business_today(), kind=entry.kind, actor=withdrawal.actor
+    )
     await ports.journal.withdrawn(
         member=member,
         entry=entry,

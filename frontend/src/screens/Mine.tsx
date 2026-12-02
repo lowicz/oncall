@@ -224,7 +224,11 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
   const [drag, setDrag] = useState<{ anchor: string; hover: string } | null>(null)
   // A range started by a tap on a phone, waiting for the tap that closes it.
   const [pick, setPick] = useState<{ anchor: string; hover: string } | null>(null)
+  // A range never starts on a day the brush cannot reach: a brush that closes
+  // the first day tapped drops it.
+  if (pick && closedDay(pick.anchor)) setPick(null)
   const lastPainted = useRef<string | null>(null)
+  const shiftAnchor = (date: string) => (lastPainted.current && !closedDay(lastPainted.current) ? lastPainted.current : date)
   const dutiesByDate = useMemo(() => {
     const map = new Map<string, AssignmentRole[]>()
     for (const duty of duties) map.set(duty.service_date, [...(map.get(duty.service_date) ?? []), duty.role])
@@ -330,8 +334,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
                   onPointerDown={(event) => {
                     if (disabled || narrow || event.button !== 0) return
                     // Shift+click closes a range from the last painted day.
-                    const anchor = event.shiftKey && lastPainted.current ? lastPainted.current : date
-                    setDrag({ anchor, hover: date })
+                    setDrag({ anchor: event.shiftKey ? shiftAnchor(date) : date, hover: date })
                   }}
                   onPointerEnter={() => {
                     // A browser may report a pointer over a closed day, which is disabled.
@@ -349,8 +352,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
                     // A pointer click was already committed on pointerup; the
                     // keyboard (Enter, Space) arrives here with no pointer at all.
                     if (event.detail !== 0) return
-                    if (event.shiftKey && lastPainted.current) paint(lastPainted.current, date)
-                    else paint(date, date)
+                    paint(event.shiftKey ? shiftAnchor(date) : date, date)
                   }}
                 >
                   {roles.map((role) => <i key={role} className={cx('dot', roleDot[role])} aria-hidden="true" />)}
@@ -578,9 +580,9 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     writeStored(LEAVE_INTRO_KEY, 'seen')
     setIntro(false)
   }
-  // The leave painted last in this visit: once it is saved, the weekends it
-  // leaves open are offered below the calendar.
-  const [paintedLeave, setPaintedLeave] = useState<{ member: string; startsOn: string; endsOn: string; note: string | undefined } | null>(null)
+  // The leave saved by the last stroke, until the next stroke or its Undo:
+  // what it changes and the weekends it leaves open are said below the calendar.
+  const [paintedLeave, setPaintedLeave] = useState<PaintCommand | null>(null)
   const config = usePublicConfig()
   const save = (command: PaintCommand) => {
     const input: AvailabilityRangeInput = {
@@ -607,6 +609,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     mutationFn: ({ command }) => (command.member
       ? api.undoMemberAvailabilityRange(command.member, command.undoId)
       : api.undoAvailabilityRange(command.undoId)),
+    onSuccess: (_result, { command }) => setPaintedLeave((leave) => (leave?.undoId === command.undoId ? null : leave)),
     onSettled: (_result, _error, { command }) => reload(command),
   })
   const paint = useMutation<AvailabilityEntry | null, Error, PaintCommand>({
@@ -644,7 +647,10 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
       if (command.brush === 'leave' && error instanceof ApiError && error.status === 409) setRefusal({ member: command.member, range, reason: error.message })
       else toast.error(t.notSaved(range), { description: error.message })
     },
-    onSettled: (_result, _error, command) => reload(command),
+    onSettled: (_result, error, command) => {
+      setPaintedLeave(!error && command.brush === 'leave' ? command : null)
+      return reload(command)
+    },
   })
   // Paints and Undo steps waiting to be saved are drawn over the list the
   // server returned; one that fails is no longer pending and drops out by itself.
@@ -660,7 +666,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const paintRange = (startsOn: string, endsOn: string, kind: Brush, reason: string | undefined) => {
     if (kind === 'leave') closeIntro()
     setRefusal(null)
-    setPaintedLeave(kind === 'leave' ? { member, startsOn, endsOn, note: reason } : null)
+    setPaintedLeave(null)
     paint.mutate({
       member,
       startsOn,

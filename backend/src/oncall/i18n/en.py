@@ -85,7 +85,7 @@ MESSAGES: dict[str, str] = {
     "availability.team_member_not_found": "Team member not found",
     "availability.range_reversed": "The end date cannot precede the start date",
     "availability.range_too_long": "One availability entry can cover at most 366 days",
-    "availability.in_the_past": "An availability entry cannot lie entirely in the past",
+    "availability.in_the_past": "Availability cannot be changed on days that have passed",
     "availability.past_leave_too_old": "Leave can be added or removed at most 12 months back",
     "availability.leave_on_served_duty": (
         "{day}: a duty was served on this day ({roles}). Leave cannot be added here. "

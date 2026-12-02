@@ -49,7 +49,7 @@ async def test_business_day_is_warsaw_while_instants_stay_utc(client, db, frozen
     # in the past, and the 16th is today.
     utc_today = await client.post("/api/v1/availability/me", json=_declaration(BOUNDARY.date()))
     assert utc_today.status_code == 422, utc_today.text
-    assert utc_today.json()["detail"] == "Nie można dodać dostępności w całości w przeszłości"
+    assert utc_today.json()["detail"] == "Dostępności nie można zmieniać w dniach, które minęły"
     warsaw_today = await client.post("/api/v1/availability/me", json=_declaration(WARSAW_TODAY))
     assert warsaw_today.status_code == 201, warsaw_today.text
 

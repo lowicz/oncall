@@ -666,6 +666,7 @@ async def notify_availability_created_on_behalf(
     ends_on: date,
     note: str | None,
     leave: bool = False,
+    after_the_fact: bool = False,
     undo_id: uuid.UUID | None = None,
 ) -> None:
     """Tell the member that a coordinator filed availability in their name."""
@@ -684,6 +685,7 @@ async def notify_availability_created_on_behalf(
             note=note,
             app=Brand.from_settings(settings),
             leave=leave,
+            after_the_fact=after_the_fact,
         ),
         context={
             "event": "availability_created_on_behalf",

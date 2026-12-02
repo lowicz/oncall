@@ -188,6 +188,62 @@ async def test_a_leave_after_the_fact_reaches_no_further_than_the_fairness_windo
     assert world.ledger.recorded is None
     with pytest.raises(errors.PastLeaveTooOld):
         await clear(world, admin, TODAY - timedelta(days=366), TODAY - timedelta(days=360))
+    # A range still running today reaches no further back either.
+    with pytest.raises(errors.PastLeaveTooOld):
+        await clear(world, admin, TODAY - timedelta(days=366), TODAY)
+    with pytest.raises(errors.PastLeaveTooOld):
+        await declare(
+            world,
+            admin,
+            MemberById(world.anna.id),
+            kind=AvailabilityKind.leave,
+            starts_on=TODAY - timedelta(days=366),
+            ends_on=TODAY,
+        )
+
+
+@pytest.mark.parametrize(
+    ("role", "kind"),
+    [
+        (UserRole.member, AvailabilityKind.leave),
+        (UserRole.member, AvailabilityKind.prefer),
+        (UserRole.coordinator, AvailabilityKind.unavailable),
+    ],
+)
+async def test_a_range_that_began_before_today_paints_over_no_day_that_has_passed(
+    world, role, kind
+) -> None:
+    leave = stored(world, AvailabilityKind.leave, TODAY - timedelta(days=5), TODAY)
+
+    with pytest.raises(errors.AvailabilityInThePast):
+        await replace_availability_range(
+            AvailabilityRangeReplacement(
+                Actor(world.anna.user_id, "Anna", role),
+                OwnMember(),
+                TODAY - timedelta(days=5),
+                TODAY + timedelta(days=1),
+                kind,
+            ),
+            world.availability_writes,
+            today=TODAY,
+        )
+
+    assert world.ledger.by_id == {leave.id: leave}
+    assert world.journal.events == []
+
+
+async def test_a_leave_running_since_before_today_is_a_coordinators_to_write(world) -> None:
+    declared = await declare(
+        world,
+        world.coordinator,
+        MemberById(world.anna.id),
+        kind=AvailabilityKind.leave,
+        starts_on=TODAY - timedelta(days=2),
+        ends_on=TODAY + timedelta(days=2),
+    )
+
+    assert declared.entry.starts_on == TODAY - timedelta(days=2)
+    assert world.journal.events[0][1]["after_the_fact"] is True
 
 
 def clear(world: World, actor: Actor, starts_on: date, ends_on: date):
@@ -284,7 +340,7 @@ async def test_a_served_duty_is_not_a_collision_to_announce(world) -> None:
         own(world),
         OwnMember(),
         kind=AvailabilityKind.unavailable,
-        starts_on=TODAY - timedelta(days=1),
+        starts_on=TODAY,
         ends_on=TODAY,
     )
 
@@ -455,10 +511,12 @@ async def test_withdrawing_removes_only_the_members_own_entry(world) -> None:
         await withdraw_availability(
             AvailabilityWithdrawal(world.coordinator, MemberById(other.id), entry.id),
             world.availability_writes,
+            today=TODAY,
         )
     await withdraw_availability(
         AvailabilityWithdrawal(world.coordinator, MemberById(world.anna.id), entry.id),
         world.availability_writes,
+        today=TODAY,
     )
 
     assert world.ledger.removed == [entry.id]

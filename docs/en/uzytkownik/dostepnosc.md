@@ -152,7 +152,8 @@ A coordinator and an administrator can add a leave on days that have passed,
 and remove one from there, at most 12 months back, which is as far as the
 [fairness](../produkt/sprawiedliwosc.md) window reaches. In the **leave** mode
 past days can be selected; with the eraser only those past days that hold a
-leave are open. In the other modes past days stay closed. A sentence under
+leave are open. In the other modes past days stay closed and a range starts
+today at the earliest, with Shift and on a phone too. A sentence under
 the calendar says so: “Leave can also be added, or removed with the eraser,
 for past days, up to 12 months back. Other entries only from today.” A
 coordinator can correct another person's leave this way, or their own.
@@ -166,8 +167,8 @@ coordinator can correct another person's leave this way, or their own.
   example “18-11-2026: a duty was served on this day (PRIMARY). Leave cannot
   be added here. Correct who held this day in the schedule first.”
 - No e-mail about a conflict with a duty is sent for days that have passed.
-  The person whose leave was added gets the usual notification about an
-  entry made on their behalf.
+  The person whose leave was added gets a notification about an entry made on
+  their behalf, which asks them to contact a coordinator if it is not right.
 - The team sees such a leave in the day panel of the Schedule with the tag
   “added after the fact · Anna Kowalska, 2 Dec”: who wrote it and when. The
   tag comes from the entry itself, so it stays even after the audit entries
