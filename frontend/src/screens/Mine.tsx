@@ -213,10 +213,13 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
   // A day the brush cannot reach. Of the days that have passed the eraser
   // reaches only those with a leave: nothing else is cleared after the fact.
   const closedDay = (date: string) => date < openFrom || (brush === 'clear' && date < today && entryFor(date)?.kind !== 'leave')
+  // The day with the focus. One that a stroke closes keeps the focus, with
+  // nothing left to paint, so the keys work on from it until the focus moves.
+  const [focused, setFocused] = useState<string | null>(null)
   const grid = useGridNavigation(weeks.length, 7, {
     isCellDisabled: (row, col) => {
       const date = weeks[row]?.[col]?.date
-      return !date || closedDay(date)
+      return !date || (closedDay(date) && date !== focused)
     },
     wrap: true,
   })
@@ -300,6 +303,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
               const roles = dutiesByDate.get(date) ?? []
               const weekend = weekdayIndex(date) >= 5
               const closed = closedDay(date)
+              const keptFocus = closed && date === focused
               const preview = inPreview(date)
               const conflict = roles.length > 0 && (blocksDuty(entry?.kind) || (preview && blocksDuty(brush)))
               const label = [
@@ -328,11 +332,17 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
                     date === today && 'avail-day-today',
                     conflict && 'avail-day-conflict',
                   )}
-                  disabled={closed}
+                  disabled={closed && !keptFocus}
+                  aria-disabled={keptFocus || undefined}
                   {...cell}
+                  onFocus={() => {
+                    cell.onFocus()
+                    setFocused(date)
+                  }}
+                  onBlur={() => setFocused(null)}
                   onKeyDown={(event) => (event.key === 'PageUp' || event.key === 'PageDown' ? turnMonth(event, date) : cell.onKeyDown(event))}
                   onPointerDown={(event) => {
-                    if (disabled || narrow || event.button !== 0) return
+                    if (disabled || closed || narrow || event.button !== 0) return
                     // Shift+click closes a range from the last painted day.
                     setDrag({ anchor: event.shiftKey ? shiftAnchor(date) : date, hover: date })
                   }}
@@ -343,7 +353,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
                     if (pick) setPick({ anchor: pick.anchor, hover: date })
                   }}
                   onClick={(event) => {
-                    if (disabled) return
+                    if (disabled || closed) return
                     if (narrow) {
                       if (pick) paint(pick.anchor, date)
                       setPick(pick ? null : { anchor: date, hover: date })

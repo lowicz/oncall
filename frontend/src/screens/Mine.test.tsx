@@ -2036,6 +2036,64 @@ describe('MineScreen leave after the fact', () => {
     expect(toast).toHaveTextContent('Zmieni to Twój oczekiwany udział w oknie 12 miesięcy.')
   })
 
+  it('keeps the keyboard in the calendar after Enter clears a passed leave, until the focus moves on', async () => {
+    const user = userEvent.setup()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const list = vi.spyOn(api, 'availability').mockResolvedValue([leave('2026-09-01', '2026-09-03')])
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async () => {
+      list.mockResolvedValue([leave('2026-09-01', '2026-09-01'), leave('2026-09-03', '2026-09-03')])
+      return null
+    })
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    const grid = await idleCalendar()
+    await screen.findByRole('gridcell', { name: /śr 02-09-2026, Urlop/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+
+    act(() => cell(/wt 01-09-2026/).focus())
+    await user.keyboard('{ArrowRight}{Enter}')
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(expect.objectContaining({ kind: null, starts_on: '2026-09-02', ends_on: '2026-09-02' })))
+    await waitFor(() => expect(cell(/śr 02-09-2026/)).toHaveAccessibleName('śr 02-09-2026'))
+    const cleared = cell(/śr 02-09-2026/)
+    expect(cleared).toBeEnabled()
+    expect(cleared).toHaveFocus()
+    expect(cleared).toHaveAttribute('aria-disabled', 'true')
+    expect(within(grid).getAllByRole('gridcell').filter((day) => day.tabIndex === 0)).toEqual([cleared])
+    // There is nothing left to clear on it, by key or by pointer.
+    await user.keyboard('{Enter}')
+    fireEvent.pointerDown(cleared, { button: 0 })
+    fireEvent.pointerUp(window)
+    expect(replace).toHaveBeenCalledOnce()
+
+    await user.keyboard('{ArrowRight}')
+    expect(cell(/czw 03-09-2026, Urlop/)).toHaveFocus()
+    expect(cell(/śr 02-09-2026/)).toBeDisabled()
+    await user.keyboard('{ArrowLeft}')
+    expect(cell(/wt 01-09-2026, Urlop/)).toHaveFocus()
+  })
+
+  it('turns the month from the last leave cleared in a month that has passed', async () => {
+    const user = userEvent.setup()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const list = vi.spyOn(api, 'availability').mockResolvedValue([leave('2026-08-20', '2026-08-20')])
+    vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async () => {
+      list.mockResolvedValue([])
+      return null
+    })
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />, { route: '/moje?miesiac=2026-08' })
+    await idleCalendar()
+    await screen.findByRole('gridcell', { name: /czw 20-08-2026, Urlop/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+
+    act(() => cell(/czw 20-08-2026/).focus())
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(cell(/czw 20-08-2026/)).toHaveAccessibleName('czw 20-08-2026'))
+    expect(cell(/czw 20-08-2026/)).toHaveFocus()
+    await user.keyboard('{PageDown}')
+    await waitFor(() => expect(cell(/niedz 20-09-2026/)).toHaveFocus())
+  })
+
   it('draws a cleared range as the server will leave it: past days lose a leave only', async () => {
     stub()
     vi.spyOn(api, 'team').mockResolvedValue(TEAM)
