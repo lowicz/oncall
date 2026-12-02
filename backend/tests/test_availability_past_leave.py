@@ -136,13 +136,13 @@ async def test_the_past_stays_closed_to_a_member_and_to_every_other_kind(
 
     await login(client, "beata")
     own = await _paint(client, "me", "2026-09-07", "2026-09-09")
+    cleared = await _paint(client, "me", "2026-09-07", "2026-09-09", kind=None)
     await login(client, "adam")
     other_kind = await _paint(
         client, f"members/{beata.id}", "2026-09-07", "2026-09-09", kind="unavailable"
     )
-    cleared = await _paint(client, f"members/{beata.id}", "2026-09-07", "2026-09-09", kind=None)
 
-    for refused in (own, other_kind, cleared):
+    for refused in (own, cleared, other_kind):
         assert refused.status_code == 422, refused.text
         assert refused.json()["detail"] == "Nie można dodać dostępności w całości w przeszłości"
     assert await db.scalar(select(Availability)) is None
@@ -159,7 +159,7 @@ async def test_a_leave_after_the_fact_reaches_twelve_months_back_and_no_further(
     oldest = await _paint(client, path, "2025-09-15", "2025-09-20")
 
     assert too_old.status_code == 422, too_old.text
-    assert too_old.json()["detail"] == "Urlop można dopisać najwyżej 12 miesięcy wstecz"
+    assert too_old.json()["detail"] == "Urlop można dopisać albo usunąć najwyżej 12 miesięcy wstecz"
     assert oldest.status_code == 200, oldest.text
 
 
@@ -233,4 +233,72 @@ async def test_cutting_a_leave_written_ahead_never_makes_the_rest_look_written_a
         (10, written),
         (17, written),
         (19, written),
+    ]
+
+
+async def test_a_coordinator_clears_a_leave_after_the_fact_and_the_undo_puts_everything_back(
+    client: AsyncClient, db: AsyncSession, frozen_clock: FrozenClock
+) -> None:
+    """Beata's "nie mogę" began last week and still runs; her leave of the
+    week before was added by mistake."""
+    beata, _ = await _team(db)
+    db.add_all(
+        [
+            Availability(
+                member_id=beata.id,
+                kind="leave",
+                starts_on=date(2026, 9, 1),
+                ends_on=date(2026, 9, 4),
+            ),
+            Availability(
+                member_id=beata.id,
+                kind="unavailable",
+                starts_on=date(2026, 9, 10),
+                ends_on=date(2026, 9, 18),
+                note="szkolenie",
+            ),
+        ]
+    )
+    await db.commit()
+    await login(client, "adam")
+    path = f"members/{beata.id}"
+
+    async def listed() -> list[tuple]:
+        response = await client.get(f"/api/v1/availability/{path}")
+        return [(row["kind"], row["starts_on"], row["ends_on"]) for row in response.json()]
+
+    before = await listed()
+    undo_id = str(uuid.uuid4())
+    cleared = await _paint(client, path, "2026-09-02", "2026-09-16", kind=None, undo_id=undo_id)
+
+    assert cleared.status_code == 200, cleared.text
+    # The leave is gone from the stroke's passed days; "nie mogę" lost only today and later.
+    assert await listed() == [
+        ("leave", "2026-09-01", "2026-09-01"),
+        ("unavailable", "2026-09-10", "2026-09-14"),
+        ("unavailable", "2026-09-17", "2026-09-18"),
+    ]
+    removed = (
+        await db.scalars(
+            select(AuditEvent)
+            .where(AuditEvent.action == "availability.deleted_on_behalf")
+            .order_by(AuditEvent.summary)
+        )
+    ).all()
+    assert [event.summary for event in removed] == [
+        "Adam Nowicki w imieniu Beata Lis: usunięto „nie mogę” 2026-09-15 – 2026-09-16",
+        "Adam Nowicki w imieniu Beata Lis: usunięto „urlop” 2026-09-02 – 2026-09-04",
+    ]
+
+    undone = await client.post(f"/api/v1/availability/{path}/range/undo/{undo_id}")
+    assert undone.status_code == 204, undone.text
+    assert await listed() == [
+        ("leave", "2026-09-01", "2026-09-01"),
+        ("leave", "2026-09-02", "2026-09-04"),
+        ("unavailable", "2026-09-10", "2026-09-16"),
+        ("unavailable", "2026-09-17", "2026-09-18"),
+    ]
+    assert before == [
+        ("leave", "2026-09-01", "2026-09-04"),
+        ("unavailable", "2026-09-10", "2026-09-18"),
     ]

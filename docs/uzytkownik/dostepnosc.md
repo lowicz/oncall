@@ -128,7 +128,7 @@ wybraniu kogoś kalendarz pokazuje dostępność tej osoby i zapisuje wpisy w je
 imieniu (wybrana osoba też jest w adresie strony, jako `osoba=`):
 
 - osoba dostaje o tym powiadomienie,
-- może wpis usunąć,
+- może usunąć wpis z dni, które nie minęły,
 - operacja trafia do audytu jako „Zgłoszono dostępność (w imieniu)”.
 
 Jeśli „nie mogę” albo „urlop” trafia na dyżur tej osoby, ramka pod
@@ -143,13 +143,14 @@ kalendarza; pozostałych sekcji ekranu wtedy nie ma.
 
 ### Urlop dopisany po fakcie
 
-Koordynator i administrator mogą dopisać urlop na dni, które minęły, najwyżej
-12 miesięcy wstecz, czyli tak daleko, jak sięga okno
-[sprawiedliwości](../produkt/sprawiedliwosc.md). Działa to tylko w trybie
-**urlop**: po jego wybraniu dni minione dają się zaznaczyć, a w pozostałych
-trybach i przy gumce zostają zamknięte. Pod kalendarzem stoi o tym zdanie:
-„Urlop można dopisać także wstecz, do 12 miesięcy. Pozostałe wpisy tylko od
-dziś.” Koordynator może tak dopisać urlop innej osobie albo sobie.
+Koordynator i administrator mogą dopisać urlop na dni, które minęły, i usunąć
+go stamtąd, najwyżej 12 miesięcy wstecz, czyli tak daleko, jak sięga okno
+[sprawiedliwości](../produkt/sprawiedliwosc.md). W trybie **urlop** dni
+minione dają się zaznaczyć; przy gumce otwarte są tylko te dni minione, w
+których jest urlop. W pozostałych trybach dni minione zostają zamknięte. Pod
+kalendarzem stoi o tym zdanie: „Urlop można dopisać albo usunąć gumką także
+wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.” Koordynator może tak
+poprawić urlop innej osoby albo swój.
 
 - Po zapisie ramka pod kalendarzem mówi, co się zmienia: „Zmieni to
   oczekiwany udział tej osoby w oknie 12 miesięcy.” Dni urlopu, tak jak dni
@@ -165,9 +166,11 @@ dziś.” Koordynator może tak dopisać urlop innej osobie albo sobie.
   po fakcie · Anna Kowalska, 2 gru”: kto go wpisał i kiedy. Znacznik bierze
   się z samego wpisu, więc zostaje także wtedy, gdy wpisy audytu wygasną. W
   audycie operacja ma dopisek „dopisany po fakcie”.
-- Pomyłkę cofa przycisk **Cofnij** w komunikacie o zapisie, przez 10 sekund.
-  Później urlopu z dni minionych nie usuwa ani gumka, ani osoba, której
-  dotyczy, więc sprawdź zaznaczone dni przed zapisem.
+- Pomyłkę cofa przycisk **Cofnij** w komunikacie o zapisie, przez 10 sekund,
+  a później gumka. Gumka zdejmuje z dni minionych tylko urlop: zaznaczenie,
+  które obejmuje też inne wpisy, zostawia je w tych dniach bez zmian. Usunięcie
+  urlopu także zmienia oczekiwany udział, o czym mówi komunikat. Osoba, której
+  urlop dotyczy, sama dni minionych nie poprawi.
 
 ## Kiedy zgłaszać
 

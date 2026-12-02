@@ -65,7 +65,7 @@ import {
 
 /** Set once the line that announces the leave brush is closed or a leave is painted. */
 const LEAVE_INTRO_KEY = 'oncall-leave-intro'
-/** How far back a leave may be written after the fact: the fairness window, as the API counts it. */
+/** How far back a leave may be written or cleared after the fact: the fairness window, as the API counts it. */
 const PAST_LEAVE_DAYS = 365
 const roleDot: Record<AssignmentRole, string> = { primary: 'dot-p', secondary: 'dot-s', late_shift: 'dot-l' }
 const ROLE_ORDER: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
@@ -189,7 +189,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
   duties: Duty[]
   brush: Brush
   today: string
-  /** The first day the brush may paint: today, or earlier for a leave written after the fact. */
+  /** The first day the brush may reach: today, or earlier for a leave written or cleared after the fact. */
   openFrom: string
   disabled: boolean
   narrow: boolean
@@ -209,10 +209,14 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
   // before the first day or after the last has no date.
   const weeks = Array.from({ length: Math.ceil((lead + days.length) / 7) }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => ({ key: `${month}-${week}-${day}`, date: days[week * 7 + day - lead] ?? null })))
+  const entryFor = (date: string) => entries.find((entry) => entry.starts_on <= date && entry.ends_on >= date)
+  // A day the brush cannot reach. Of the days that have passed the eraser
+  // reaches only those with a leave: nothing else is cleared after the fact.
+  const closedDay = (date: string) => date < openFrom || (brush === 'clear' && date < today && entryFor(date)?.kind !== 'leave')
   const grid = useGridNavigation(weeks.length, 7, {
     isCellDisabled: (row, col) => {
       const date = weeks[row]?.[col]?.date
-      return !date || date < openFrom
+      return !date || closedDay(date)
     },
     wrap: true,
   })
@@ -226,7 +230,6 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
     for (const duty of duties) map.set(duty.service_date, [...(map.get(duty.service_date) ?? []), duty.role])
     return map
   }, [duties])
-  const entryFor = (date: string) => entries.find((entry) => entry.starts_on <= date && entry.ends_on >= date)
   const pickedEntry = pick && entryFor(pick.anchor)
   const paint = (a: string, b: string) => {
     const [startsOn, endsOn] = a <= b ? [a, b] : [b, a]
@@ -259,7 +262,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
     if (!date?.startsWith(month)) return
     turnedTo.current = null
     const cells = weeks.flatMap((week, row) => week.map((cell, col) => ({ date: cell.date, row, col })))
-    const target = cells.find((cell) => cell.date === date && date >= openFrom) ?? cells.find((cell) => cell.date && cell.date >= openFrom)
+    const target = cells.find((cell) => cell.date === date && !closedDay(date)) ?? cells.find((cell) => cell.date && !closedDay(cell.date))
     if (target) grid.focusCell(target.row, target.col)
     // Runs on a turn of the month only; the grid and the weeks belong to it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -269,7 +272,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
     const months = event.key === 'PageUp' ? -1 : 1
     const days = monthDays(shiftMonth(month, months))
     // A month wholly closed has no day to land on.
-    if (days.at(-1)! < openFrom) return
+    if (days.every(closedDay)) return
     turnedTo.current = days[Math.min(Number(date.slice(8)), days.length) - 1]
     onStepMonth(months)
   }
@@ -292,7 +295,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
               const entry = entryFor(date)
               const roles = dutiesByDate.get(date) ?? []
               const weekend = weekdayIndex(date) >= 5
-              const closed = date < openFrom
+              const closed = closedDay(date)
               const preview = inPreview(date)
               const conflict = roles.length > 0 && (blocksDuty(entry?.kind) || (preview && blocksDuty(brush)))
               const label = [
@@ -377,16 +380,20 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
   )
 }
 
-/** Entries the painted range touches, with the pieces that stay outside it. */
-function splitAround(entries: AvailabilityEntry[], startsOn: string, endsOn: string) {
-  const overlapping = entries.filter((entry) => entry.starts_on <= endsOn && entry.ends_on >= startsOn)
-  return overlapping.map((entry) => ({
-    entry,
-    pieces: [
-      { starts_on: entry.starts_on, ends_on: addDays(startsOn, -1) },
-      { starts_on: addDays(endsOn, 1), ends_on: entry.ends_on },
-    ].filter((piece) => piece.starts_on <= piece.ends_on),
-  }))
+/** Entries the painted range cuts into, with the pieces that stay: outside
+ *  it, and before the first day it may take from that entry. */
+function splitAround(entries: AvailabilityEntry[], startsOn: string, endsOn: string, firstDay: (entry: AvailabilityEntry) => string) {
+  return entries.flatMap((entry) => {
+    const from = firstDay(entry)
+    if (from > endsOn || entry.starts_on > endsOn || entry.ends_on < from) return []
+    return [{
+      entry,
+      pieces: [
+        { starts_on: entry.starts_on, ends_on: addDays(from, -1) },
+        { starts_on: addDays(endsOn, 1), ends_on: entry.ends_on },
+      ].filter((piece) => piece.starts_on <= piece.ends_on),
+    }]
+  })
 }
 
 function optimisticRange(
@@ -396,7 +403,9 @@ function optimisticRange(
   brush: Brush,
   note: string | undefined,
 ): AvailabilityEntry[] {
-  const split = splitAround(entries, startsOn, endsOn)
+  // As the API does: the eraser clears a day that has passed only of a leave.
+  const today = warsawDate()
+  const split = splitAround(entries, startsOn, endsOn, (entry) => (brush === 'clear' && entry.kind !== 'leave' && startsOn < today ? today : startsOn))
   const replacedIds = new Set(split.map(({ entry }) => entry.id))
   const result = entries.filter((entry) => !replacedIds.has(entry.id))
   for (const { entry, pieces } of split) {
@@ -551,9 +560,10 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const duties = (calendar.data?.assignments ?? []).filter((item) => item.assignee_name === targetName)
   const [brush, setBrush] = useState<Brush>('unavailable')
   const [note, setNote] = useState('')
-  // Days that have passed open for one brush only: a leave a coordinator or an
-  // admin writes after the fact, as far back as the fairness window reaches.
-  const openFrom = canActOnBehalf && brush === 'leave' ? addDays(today, -PAST_LEAVE_DAYS) : today
+  // Days that have passed open for a leave only: a coordinator or an admin
+  // writes one there with the leave brush and clears one with the eraser, as
+  // far back as the fairness window reaches.
+  const openFrom = canActOnBehalf && (brush === 'leave' || brush === 'clear') ? addDays(today, -PAST_LEAVE_DAYS) : today
   // A leave the server refused to write on a passed day, said under the
   // calendar until the next stroke: trying again would not help.
   const [refusal, setRefusal] = useState<{ member: string; range: string; reason: string } | null>(null)
@@ -618,6 +628,8 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               command.note && !erasing ? reasonOf(command.note, command.brush === 'leave') : '',
               replaced.length > 0 ? t.replaced(replaced.map((step) => ({ kind: t.brushes[step.brush], range: rangeText(step.startsOn, step.endsOn) }))) : '',
               erasing && command.before.some((entry) => entry.kind === 'leave') ? t.clearedLeave : '',
+              // A leave cleared from days that have passed changes the share as one added there does.
+              erasing && command.startsOn < today ? (command.member ? t.past.shareFor : t.past.share) : '',
             ].filter(Boolean).join(' · ') || undefined,
           }
         },

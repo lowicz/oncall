@@ -151,10 +151,10 @@ async def test_a_coordinator_records_their_own_leave_after_the_fact(world) -> No
         (UserRole.member, AvailabilityKind.leave),
         (UserRole.coordinator, AvailabilityKind.unavailable),
         (UserRole.admin, AvailabilityKind.prefer),
-        (UserRole.admin, None),
+        (UserRole.member, None),
     ],
 )
-async def test_the_past_opens_only_for_a_leave_written_by_a_coordinator_or_an_admin(
+async def test_the_past_opens_only_for_a_leave_written_or_cleared_by_a_coordinator_or_an_admin(
     world, role, kind
 ) -> None:
     actor = Actor(world.anna.user_id, "Anna", role)
@@ -184,8 +184,70 @@ async def test_a_leave_after_the_fact_reaches_no_further_than_the_fairness_windo
             ends_on=TODAY - timedelta(days=360),
         )
 
-    assert str(refused.value) == "Urlop można dopisać najwyżej 12 miesięcy wstecz"
+    assert str(refused.value) == "Urlop można dopisać albo usunąć najwyżej 12 miesięcy wstecz"
     assert world.ledger.recorded is None
+    with pytest.raises(errors.PastLeaveTooOld):
+        await clear(world, admin, TODAY - timedelta(days=366), TODAY - timedelta(days=360))
+
+
+def clear(world: World, actor: Actor, starts_on: date, ends_on: date):
+    return replace_availability_range(
+        AvailabilityRangeReplacement(actor, MemberById(world.anna.id), starts_on, ends_on, None),
+        world.availability_writes,
+        today=TODAY,
+    )
+
+
+def kept(world: World) -> list[tuple[AvailabilityKind, date, date]]:
+    return sorted(
+        (entry.kind, entry.starts_on, entry.ends_on) for entry in world.ledger.by_id.values()
+    )
+
+
+async def test_a_coordinator_clears_a_leave_on_days_that_have_passed(world) -> None:
+    stored(world, AvailabilityKind.leave, TODAY - timedelta(days=9), TODAY - timedelta(days=5))
+
+    await clear(world, world.coordinator, TODAY - timedelta(days=7), TODAY - timedelta(days=6))
+
+    assert kept(world) == [
+        (AvailabilityKind.leave, TODAY - timedelta(days=9), TODAY - timedelta(days=8)),
+        (AvailabilityKind.leave, TODAY - timedelta(days=5), TODAY - timedelta(days=5)),
+    ]
+    [(event, withdrawn)] = world.journal.events
+    assert event == "withdrawn"
+    assert (withdrawn["entry"].starts_on, withdrawn["entry"].ends_on) == (
+        TODAY - timedelta(days=7),
+        TODAY - timedelta(days=6),
+    )
+
+
+async def test_clearing_reaches_into_the_past_for_a_leave_only(world) -> None:
+    """One stroke from last week to next week over a leave, a "nie mogę" that
+    began before today and one that is wholly over."""
+    over = stored(world, AvailabilityKind.prefer, TODAY - timedelta(days=9), TODAY - timedelta(8))
+    stored(world, AvailabilityKind.leave, TODAY - timedelta(days=7), TODAY - timedelta(days=5))
+    stored(world, AvailabilityKind.unavailable, TODAY - timedelta(days=2), TODAY + timedelta(3))
+
+    await clear(world, world.coordinator, TODAY - timedelta(days=9), TODAY + timedelta(days=7))
+
+    assert kept(world) == [
+        (AvailabilityKind.prefer, TODAY - timedelta(days=9), TODAY - timedelta(days=8)),
+        (AvailabilityKind.unavailable, TODAY - timedelta(days=2), TODAY - timedelta(days=1)),
+    ]
+    # The entry that is wholly over was not touched at all.
+    assert world.ledger.by_id[over.id] == over
+    assert world.journal.names == ["withdrawn", "withdrawn"]
+
+
+async def test_a_member_clears_no_day_that_has_passed_not_even_of_a_leave(world) -> None:
+    stored(world, AvailabilityKind.leave, TODAY - timedelta(days=3), TODAY + timedelta(days=3))
+
+    await clear(world, own(world), TODAY - timedelta(days=3), TODAY + timedelta(days=1))
+
+    assert kept(world) == [
+        (AvailabilityKind.leave, TODAY - timedelta(days=3), TODAY - timedelta(days=1)),
+        (AvailabilityKind.leave, TODAY + timedelta(days=2), TODAY + timedelta(days=3)),
+    ]
 
 
 async def test_a_leave_is_refused_on_a_passed_day_with_a_served_duty(world) -> None:

@@ -61,14 +61,15 @@ zespół widzi w grafiku. Urlop to zawsze całe dni; aplikacja nie prowadzi
 akceptacji, limitów ani rodzajów urlopu.
 
 Dni, które minęły, są dla wpisów dostępności zamknięte. Jedyny wyjątek to
-urlop dopisany po fakcie: koordynator albo administrator może go wpisać
+urlop poprawiany po fakcie: koordynator albo administrator może go wpisać
 dowolnej osobie i sobie, najwyżej 12 miesięcy wstecz, o ile osoba nie ma w
-tych dniach odbytego dyżuru. Zespół widzi przy takim urlopie, kto go dopisał
-i kiedy.
+tych dniach odbytego dyżuru, i może go z takich dni usunąć. Zespół widzi przy
+dopisanym urlopie, kto go dopisał i kiedy.
 
 Powód, a przy urlopie notatka, jest opcjonalny i prywatny: widzi go autor wpisu oraz koordynator i
 administrator. Koordynator i administrator mogą zgłosić dostępność w imieniu
-innej osoby; osoba dostaje o tym powiadomienie i może wpis usunąć.
+innej osoby; osoba dostaje o tym powiadomienie i może usunąć wpis z dni, które
+nie minęły.
 
 ## Dni wolne i stawka 2X
 

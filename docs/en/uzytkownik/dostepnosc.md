@@ -134,7 +134,7 @@ and saves entries on their behalf (the person picked is in the page address
 too, as `osoba=`):
 
 - the person gets a notification about it,
-- they can remove the entry,
+- they can remove the entry from days that have not passed,
 - the operation goes to the audit as “Availability filed (on behalf)”.
 
 If “unavailable” or “leave” lands on that person's duty, the frame under the
@@ -149,13 +149,13 @@ calendar; the other sections of the screen are absent then.
 ### Leave added after the fact
 
 A coordinator and an administrator can add a leave on days that have passed,
-at most 12 months back, which is as far as the
-[fairness](../produkt/sprawiedliwosc.md) window reaches. It works in the
-**leave** mode only: once it is picked, past days can be selected, and in the
-other modes and with the eraser they stay closed. A sentence under the
-calendar says so: “Leave can also be added for past days, up to 12 months
-back. Other entries only from today.” A coordinator can add such a leave for
-another person or for themself.
+and remove one from there, at most 12 months back, which is as far as the
+[fairness](../produkt/sprawiedliwosc.md) window reaches. In the **leave** mode
+past days can be selected; with the eraser only those past days that hold a
+leave are open. In the other modes past days stay closed. A sentence under
+the calendar says so: “Leave can also be added, or removed with the eraser,
+for past days, up to 12 months back. Other entries only from today.” A
+coordinator can correct another person's leave this way, or their own.
 
 - After the save a frame under the calendar says what changes: “This changes
   this person's expected share in the 12-month window.” Leave days, like
@@ -173,9 +173,11 @@ another person or for themself.
   tag comes from the entry itself, so it stays even after the audit entries
   expire. In the audit the operation carries the words “dopisany po fakcie”.
 - A mistake is undone with the **Undo** button in the save message, for 10
-  seconds. After that neither the eraser nor the person concerned can remove
-  a leave from days that have passed, so check the selected days before
-  saving.
+  seconds, and with the eraser after that. The eraser takes only leave off
+  days that have passed: a selection that also covers other entries leaves
+  them unchanged on those days. Removing a leave changes the expected share
+  too, which the message says. The person the leave concerns cannot correct
+  days that have passed themself.
 
 ## When to file
 

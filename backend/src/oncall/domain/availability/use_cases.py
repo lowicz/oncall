@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, timedelta
 
@@ -63,14 +64,15 @@ def _validate_range(
     starts_on: date, ends_on: date, today: date, *, kind: AvailabilityKind | None, actor: Actor
 ) -> None:
     """Days that have passed are closed, with one exception: a coordinator or
-    an admin may record a leave after the fact, for anyone, as far back as
-    the fairness window whose expected share it changes."""
+    an admin may record a leave after the fact or clear one (no kind), for
+    anyone, as far back as the fairness window whose expected share it
+    changes."""
     if ends_on < starts_on:
         raise AvailabilityRangeReversed()
     if (ends_on - starts_on).days > MAX_ENTRY_DAYS:
         raise AvailabilityRangeTooLong()
     if ends_on < today:
-        if kind != AvailabilityKind.leave or not actor.coordinates:
+        if kind not in (AvailabilityKind.leave, None) or not actor.coordinates:
             raise AvailabilityInThePast()
         if starts_on < window(today)[0]:
             raise PastLeaveTooOld()
@@ -177,20 +179,24 @@ async def _cut_range(
     *,
     on_behalf: bool,
     ports: AvailabilityWritePorts,
+    kept_before: Callable[[AvailabilityKind], date] = lambda kind: date.min,
 ) -> list[AvailabilityEntry]:
     """Remove the range's days from the member's entries and answer with the
-    entries it touched. The pieces kept outside the range, elapsed ones
-    included, are the days that did not change: they keep their author and
-    note and are not announced again."""
+    entries the range covers. An entry keeps its days before `kept_before`
+    of its kind. The pieces kept, elapsed ones included, are the days that
+    did not change: they keep their author and note and are not announced
+    again."""
     overlapping = await ports.ledger.overlapping_entries(member.id, starts_on, ends_on)
     for entry in overlapping:
-        withdrawn_days = replace(
-            entry, starts_on=max(entry.starts_on, starts_on), ends_on=min(entry.ends_on, ends_on)
-        )
+        cut_from = max(entry.starts_on, starts_on, kept_before(entry.kind))
+        cut_to = min(entry.ends_on, ends_on)
+        if cut_from > cut_to:
+            continue
+        withdrawn_days = replace(entry, starts_on=cut_from, ends_on=cut_to)
         await ports.journal.withdrawn(member=member, entry=withdrawn_days, on_behalf=on_behalf)
         await ports.ledger.remove(entry.id)
         pieces = (
-            (entry.starts_on, starts_on - timedelta(days=1)),
+            (entry.starts_on, cut_from - timedelta(days=1)),
             (ends_on + timedelta(days=1), entry.ends_on),
         )
         for piece_starts_on, piece_ends_on in pieces:
@@ -223,8 +229,21 @@ async def replace_availability_range(
     )
     member = await _resolve(replacement.member, replacement.actor, ports.team)
     on_behalf = member.user_id != replacement.actor.user_id
+
+    def cleared_from(kind: AvailabilityKind) -> date:
+        """A painted kind replaces whatever its range covers. Clearing
+        reaches into the days that have passed only for a leave, and only
+        for a coordinator or an admin."""
+        past_leave = kind == AvailabilityKind.leave and replacement.actor.coordinates
+        return date.min if replacement.kind is not None or past_leave else today
+
     overlapping = await _cut_range(
-        member, replacement.starts_on, replacement.ends_on, on_behalf=on_behalf, ports=ports
+        member,
+        replacement.starts_on,
+        replacement.ends_on,
+        on_behalf=on_behalf,
+        ports=ports,
+        kept_before=cleared_from,
     )
     if replacement.undo_id is not None:
         await ports.snapshots.keep(

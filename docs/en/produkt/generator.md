@@ -70,9 +70,10 @@ on the `PRIMARY`, `SECONDARY`, weekends and holidays lenses:
 - **optimisation target: 2 points**.
 
 “Unavailable” days and leave days lower a person's expected share in this
-window. A coordinator or an administrator can add a leave after the fact, at
-most 12 months back, that is within the window: such an entry changes the
-person's expected share in the fairness report and in the next generation. A
+window. A coordinator or an administrator can add a leave after the fact, or
+remove one, at most 12 months back, that is within the window: such a change
+alters the person's expected share in the fairness report and in the next
+generation. A
 day with a served duty of that person cannot be marked as leave, and the team
 sees the tag “added after the fact” on the entry, with its author and date
 (see [Leave added after the fact](../uzytkownik/dostepnosc.md#leave-added-after-the-fact)).

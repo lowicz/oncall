@@ -25,8 +25,8 @@ class AvailabilityInThePast(DomainError):
 
 
 class PastLeaveTooOld(DomainError):
-    """A leave written after the fact reaches no further back than the
-    fairness window it changes."""
+    """A leave written or cleared after the fact reaches no further back
+    than the fairness window it changes."""
 
     def __init__(self) -> None:
         super().__init__("availability.past_leave_too_old")

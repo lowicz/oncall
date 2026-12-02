@@ -88,7 +88,9 @@ MESSAGES: dict[str, str] = {
     "availability.range_reversed": "Data końcowa nie może poprzedzać początkowej",
     "availability.range_too_long": "Jeden wpis dostępności może obejmować maksymalnie 366 dni",
     "availability.in_the_past": "Nie można dodać dostępności w całości w przeszłości",
-    "availability.past_leave_too_old": "Urlop można dopisać najwyżej 12 miesięcy wstecz",
+    "availability.past_leave_too_old": (
+        "Urlop można dopisać albo usunąć najwyżej 12 miesięcy wstecz"
+    ),
     "availability.leave_on_served_duty": (
         "{day}: w tym dniu jest odbyty dyżur ({roles}). Urlopu nie da się tu dopisać. "
         "Najpierw popraw obsadę tego dnia w grafiku."

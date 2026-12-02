@@ -69,9 +69,9 @@ szkicu, na soczewkach `PRIMARY`, `SECONDARY`, weekendy i święta:
 - **cel optymalizacyjny: 2 punkty**.
 
 Dni „nie mogę” i dni urlopu obniżają oczekiwany udział osoby w tym oknie.
-Urlop może dopisać po fakcie koordynator albo administrator, najwyżej 12
-miesięcy wstecz, czyli w granicach okna: taki wpis zmienia oczekiwany udział
-osoby w raporcie sprawiedliwości i przy kolejnym generowaniu. Dnia z odbytym
+Urlop może dopisać po fakcie, albo usunąć, koordynator lub administrator,
+najwyżej 12 miesięcy wstecz, czyli w granicach okna: taka zmiana zmienia
+oczekiwany udział osoby w raporcie sprawiedliwości i przy kolejnym generowaniu. Dnia z odbytym
 dyżurem tej osoby urlopem oznaczyć się nie da, a zespół widzi przy wpisie
 znacznik „dopisany po fakcie” z autorem i datą
 (patrz [Urlop dopisany po fakcie](../uzytkownik/dostepnosc.md#urlop-dopisany-po-fakcie)).

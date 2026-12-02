@@ -1958,7 +1958,7 @@ describe('MineScreen leave', () => {
 describe('MineScreen leave after the fact', () => {
   const cell = (label: RegExp) => screen.getByRole('gridcell', { name: label })
   const leave = (starts_on: string, ends_on: string) => ({ id: `leave-${starts_on}`, kind: 'leave' as const, starts_on, ends_on, note: null, created_at: '2026-09-10T10:00:00Z' })
-  const coordinatorLine = 'Urlop można dopisać także wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.'
+  const coordinatorLine = 'Urlop można dopisać albo usunąć gumką także wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.'
   const pickBeata = async () => fireEvent.change(await screen.findByRole('combobox', { name: 'Osoba' }), { target: { value: (await screen.findByRole('option', { name: 'Beata Lis' })).getAttribute('value') } })
 
   it('keeps a member\'s own past closed for every brush and says who corrects it', async () => {
@@ -2003,11 +2003,91 @@ describe('MineScreen leave after the fact', () => {
     expect(frame).toHaveTextContent('Zmieni to Twój oczekiwany udział w oknie 12 miesięcy.')
     expect(screen.queryByText(/nie jest objęty urlopem/)).not.toBeInTheDocument()
 
-    // Every other brush closes the past again.
+    // Every other kind closes the past again.
     fireEvent.click(screen.getByRole('radio', { name: 'wolę nie' }))
     expect(cell(/wt 01-09-2026/)).toBeDisabled()
+  })
+
+  it('lets a coordinator clear a leave from days that have passed, and nothing else there', async () => {
+    loadRealStylesheet()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    vi.spyOn(api, 'availability').mockResolvedValue([
+      leave('2026-09-01', '2026-09-02'),
+      { ...leave('2026-09-03', '2026-09-03'), kind: 'unavailable' as const },
+    ])
+    const replace = vi.spyOn(api, 'replaceAvailabilityRange').mockResolvedValue(null)
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+    const onLeave = await screen.findByRole('gridcell', { name: /śr 02-09-2026, Urlop/ })
+
     fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
-    expect(cell(/wt 01-09-2026/)).toBeDisabled()
+    // Of the days that have passed only those with a leave open, at full opacity.
+    expect(onLeave).toBeEnabled()
+    expect(getComputedStyle(onLeave).opacity).toBe('1')
+    expect(cell(/czw 03-09-2026, Nie mogę/)).toBeDisabled()
+    expect(cell(/pt 04-09-2026/)).toBeDisabled()
+    expect(cell(/czw 10-09-2026/)).toBeEnabled()
+
+    fireEvent.click(onLeave)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith({ kind: null, starts_on: '2026-09-02', ends_on: '2026-09-02', note: undefined, undo_id: expect.any(String) }))
+    // Clearing a leave there changes the share as adding one does, and the toast says so.
+    const toast = (await screen.findByText('Wyczyszczono: śr 2 wrz')).closest('.toast') as HTMLElement
+    expect(toast).toHaveTextContent('Zmieni to Twój oczekiwany udział w oknie 12 miesięcy.')
+  })
+
+  it('draws a cleared range as the server will leave it: past days lose a leave only', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    const busy = (starts_on: string, ends_on: string) => ({ ...leave(starts_on, ends_on), id: `busy-${starts_on}`, kind: 'unavailable' as const })
+    vi.spyOn(api, 'memberAvailability').mockResolvedValue([
+      leave('2026-09-01', '2026-09-01'),
+      busy('2026-09-02', '2026-09-03'),
+      leave('2026-09-04', '2026-09-04'),
+      busy('2026-09-08', '2026-09-11'),
+    ])
+    // The saves never answer, so the calendar shows what it drew for them.
+    const replace = vi.spyOn(api, 'replaceMemberAvailabilityRange').mockReturnValue(new Promise(() => {}))
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await pickBeata()
+    await idleCalendar()
+    await screen.findByRole('gridcell', { name: /wt 01-09-2026, Urlop/ })
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+
+    // From one leave to the next, over a "nie mogę" that is wholly over.
+    fireEvent.pointerDown(cell(/wt 01-09-2026/), { button: 0 })
+    fireEvent.pointerEnter(cell(/pt 04-09-2026/))
+    fireEvent.pointerUp(window)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('m-beata', expect.objectContaining({ kind: null, starts_on: '2026-09-01', ends_on: '2026-09-04' })))
+    expect(cell(/wt 01-09-2026/)).toHaveAccessibleName('wt 01-09-2026')
+    expect(cell(/śr 02-09-2026/)).toHaveAccessibleName(/Nie mogę/)
+    expect(cell(/czw 03-09-2026/)).toHaveAccessibleName(/Nie mogę/)
+    expect(cell(/pt 04-09-2026/)).toHaveAccessibleName('pt 04-09-2026')
+
+    // From today back over a "nie mogę" that began on Tuesday: its passed days stay.
+    fireEvent.pointerDown(cell(/pt 11-09-2026/), { button: 0 })
+    fireEvent.pointerEnter(cell(/czw 10-09-2026/))
+    fireEvent.pointerUp(window)
+    await waitFor(() => expect(cell(/czw 10-09-2026/)).toHaveAccessibleName('czw 10-09-2026'))
+    expect(cell(/pt 11-09-2026/)).toHaveAccessibleName('pt 11-09-2026')
+    expect(cell(/śr 09-09-2026/)).toHaveAccessibleName(/Nie mogę/)
+  })
+
+  it('turns the month with the eraser only to a month that has a passed leave to clear', async () => {
+    const user = userEvent.setup()
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    vi.spyOn(api, 'availability').mockResolvedValue([leave('2026-08-20', '2026-08-21')])
+    const { router } = renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    await idleCalendar()
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+
+    cell(/czw 10-09-2026/).focus()
+    await user.keyboard('{PageUp}')
+    // 10 August holds nothing to clear; the leave of the 20th is the first open day.
+    await waitFor(() => expect(cell(/czw 20-08-2026, Urlop/)).toHaveFocus())
+    await user.keyboard('{PageUp}')
+    expect(router.state.location.search).toBe('?miesiac=2026-08')
   })
 
   it('says nothing about the share after a leave that begins today', async () => {
@@ -2088,6 +2168,12 @@ describe('MineScreen leave after the fact', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     const frame = (await screen.findByText('Zapisano: czw 3 wrz „urlop”', { selector: '.box b' })).closest('.box') as HTMLElement
     expect(frame).toHaveTextContent('Zmieni to oczekiwany udział tej osoby w oknie 12 miesięcy.')
+
+    // Clearing it again says the same in its toast, about the same person.
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+    fireEvent.click(await screen.findByRole('gridcell', { name: /czw 03-09-2026, Urlop/ }))
+    const cleared = (await screen.findByText('Wyczyszczono: czw 3 wrz')).closest('.toast') as HTMLElement
+    expect(cleared).toHaveTextContent('Zmieni to oczekiwany udział tej osoby w oknie 12 miesięcy.')
   })
 
   it('keeps a conflict on any other brush in the toast, where every failed save is said', async () => {
