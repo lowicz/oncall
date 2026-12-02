@@ -72,13 +72,26 @@ describe('the winter decorations', () => {
     }
   })
 
-  it('lets the same snow fall on every rendering', async () => {
-    const first = render(<StripDecor />)
-    await waitFor(() => expect(first.container.querySelector('.fx-flake')).not.toBeNull())
-    const second = render(<StripDecor />)
-    await waitFor(() => expect(second.container.querySelector('.fx-flake')).not.toBeNull())
+  it('draws the same snow and stars every time the page is loaded', async () => {
+    const load = async () => {
+      vi.resetModules()
+      const art = await import('./art')
+      const { container } = render(
+        <>
+          <art.StripDecor />
+          <art.LoginNight mark={() => null} />
+        </>,
+      )
+      return ['.fx-strip-snow', '.fx-sky'].map((layer) => container.querySelector(layer)!)
+    }
+    const first = await load()
+    const second = await load()
 
-    expect(second.container.innerHTML).toBe(first.container.innerHTML)
+    for (const [index, layer] of first.entries()) {
+      expect(layer.querySelector('.fx-flake')).not.toBeNull()
+      expect(second[index].innerHTML).toBe(layer.innerHTML)
+    }
+    expect(first[1].querySelector('.fx-star')).not.toBeNull()
   })
 
   it('draws the winter night of the sign-in screen: stars, snow and a tree of role marks', async () => {
@@ -143,16 +156,23 @@ const moves = (element: Element) => {
 
 const nods = (hat: Element) => getComputedStyle(hat).animationName.split(', ')
 
-/** The hat on the logo of the rail, with the pointer still elsewhere. */
-async function brandHat() {
+/** Each place that shows the logo: the class it is drawn in, and the part that the pointer passes over. */
+const LOGOS = [
+  ['the rail', 'brand', '.brand'],
+  ['the bar of a narrow window', 'mob-top', '.mark'],
+  ['the sign-in screen', 'login-box', '.mark'],
+]
+
+/** The hat on a logo, with the pointer still elsewhere. */
+async function hatOn(place: string, target: string) {
   act(() => applyAccent('winter'))
-  const { container } = render(<a className="brand" href="/"><Mark /></a>)
+  const { container } = render(<div className={place}><Mark /></div>)
   await waitFor(() => expect(container.querySelector('.fx-hat')).not.toBeNull())
-  const brand = container.querySelector('.brand')!
+  const hovered = container.querySelector(target)!
   return {
     hat: container.querySelector('.fx-hat')!,
-    enter: () => brand.classList.add(HOVERED),
-    leave: () => brand.classList.remove(HOVERED),
+    enter: () => hovered.classList.add(HOVERED),
+    leave: () => hovered.classList.remove(HOVERED),
   }
 }
 
@@ -214,9 +234,9 @@ describe('the accent as the stylesheet draws it', () => {
     }
   })
 
-  it('nods the hat once more when the pointer comes over the logo, and not when it leaves', async () => {
+  it.each(LOGOS)('nods the hat once more when the pointer comes over the logo of %s, and not when it leaves', async (_name, place, target) => {
     loadAccentStylesheet()
-    const { hat, enter, leave } = await brandHat()
+    const { hat, enter, leave } = await hatOn(place, target)
     const atRest = nods(hat)
     expect(atRest).toHaveLength(1)
 
@@ -235,9 +255,9 @@ describe('the accent as the stylesheet draws it', () => {
     }
   })
 
-  it('keeps the hat still under reduced motion when the pointer comes over the logo', async () => {
+  it.each(LOGOS)('keeps the hat still under reduced motion when the pointer comes over the logo of %s', async (_name, place, target) => {
     loadAccentStylesheet({ reducedMotion: true })
-    const { hat, enter } = await brandHat()
+    const { hat, enter } = await hatOn(place, target)
 
     enter()
     expect(moves(hat)).toBe(false)

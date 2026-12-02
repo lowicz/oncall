@@ -91,7 +91,7 @@
   .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1; }
   /* The load nod stays first in the list: were its name dropped here, it would
      start again when the pointer leaves. */
-  .brand:hover .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1, fx-nod-again 0.9s ease-in-out 1; }
+  :is(.brand, .mark):hover .fx-hat { animation: fx-nod 0.9s ease-in-out 0.4s 1, fx-nod-again 0.9s ease-in-out 1; }
   .fx-sparkle path { animation: fx-spark 1.2s ease-in-out 0.4s 1; }
 
   .fx-flake { top: -6px; animation: fx-fall var(--d) linear var(--dl) infinite, fx-sway var(--sd) ease-in-out var(--dl) infinite alternate; }
