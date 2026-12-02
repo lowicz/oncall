@@ -120,7 +120,7 @@ function dutyDays(calendar: CalendarData | undefined, displayName: string, from:
  * The upcoming duties as a list: day and roles, then the coverage window,
  * the multiplier and who else is on that day. Today's row is highlighted the
  * way "today" is in the matrix; a day that collides with an "unavailable"
- * entry gets the warning rule on the left.
+ * or leave entry gets the warning rule on the left.
  */
 function DutyList({ duties, today, collides, onShowCollision }: {
   duties: DutyDay[]

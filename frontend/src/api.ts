@@ -161,7 +161,7 @@ export type SwapScope = 'whole' | 'single'
 export interface SwapOption {
   member_id: string
   display_name: string
-  /** Soft preference reported for that day; hard 'unavailable' never appears. */
+  /** Soft preference reported for that day; an entry that blocks duty never appears. */
   availability: AvailabilityKind | null
   /** Already holds some role that day. */
   on_duty_that_day: boolean
@@ -313,7 +313,7 @@ export interface DraftSchedule {
   continuity_gap?: number | null
   assignments: Array<Assignment & { member_id?: string | null }>
   warnings?: ScheduleWarning[]
-  /** Assignments landing on a hard „nie mogę"; the draft matrix banners them. */
+  /** Assignments landing on a „nie mogę" or leave day; the draft matrix banners them. */
   unavailability_conflicts?: UnavailabilityConflict[]
   uncovered_before?: string[]
   stale_changes_count?: number

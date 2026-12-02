@@ -95,7 +95,7 @@ class ScheduleWarningResponse(BaseModel):
 
 
 class UnavailabilityConflictResponse(BaseModel):
-    """One assignment that lands on a hard `unavailable` entry of the person assigned.
+    """One assignment that lands on an `unavailable` or `leave` entry of the person assigned.
 
     Structured, not prerendered, because the draft matrix counts people and the
     409 detail renders sentences from the same list.

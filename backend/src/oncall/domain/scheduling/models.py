@@ -212,7 +212,7 @@ class ScheduleSummary:
 
 @dataclass(frozen=True)
 class UnavailabilityConflict:
-    """An assignment landing on a hard `unavailable` entry of the person assigned."""
+    """An assignment landing on a day the person assigned has an entry that blocks duty."""
 
     service_date: date
     role: AssignmentRole

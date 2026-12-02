@@ -137,7 +137,7 @@ class AvailabilityDeclared:
     entry: AvailabilityEntry
     member: Member
     on_behalf: bool
-    #: Duties the member holds inside a hard `unavailable` entry; it does not
+    #: Duties the member holds inside an entry that blocks duty; it does not
     #: remove them.
     duty_conflicts: tuple[Duty, ...]
     warning: str | None
