@@ -695,24 +695,32 @@ def schedule_published(
 
 
 def availability_duty_conflict(
-    *, member_name: str, duties: list[tuple[date, AssignmentRole]], app: Brand
+    *,
+    member_name: str,
+    duties: list[tuple[date, AssignmentRole]],
+    app: Brand,
+    leave: bool = False,
 ) -> RenderedEmail:
-    subject = f"Niedostępność koliduje z dyżurem: {member_name}"
+    """An entry that keeps a person off duty landed on days they hold a duty.
+    The words name the entry: leave, or "nie mogę"."""
+    title = "Urlop koliduje z dyżurem" if leave else "Niedostępność koliduje z dyżurem"
+    reported = (
+        " wpisał(a) urlop obejmujący istniejące dyżury:"
+        if leave
+        else " zgłosił(a) twardą niedostępność obejmującą istniejące dyżury:"
+    )
+    subject = f"{title}: {member_name}"
     slots = "\n".join(_slot_line(day, role) for day, role in duties)
     body = (
-        f"{member_name} zgłosił(a) twardą niedostępność obejmującą istniejące dyżury:\n"
-        f"{slots}\n\nSprawdź grafik i uzgodnij zmianę obsady: {app.url}/\n"
+        f"{member_name}{reported}\n{slots}\n\nSprawdź grafik i uzgodnij zmianę obsady: {app.url}/\n"
     )
     return _render(
         app=app,
         subject=subject,
         body=body,
         eyebrow="Dostępność",
-        title="Niedostępność koliduje z dyżurem",
-        lead=join(
-            strong(member_name),
-            text(" zgłosił(a) twardą niedostępność obejmującą istniejące dyżury:"),
-        ),
+        title=title,
+        lead=join(strong(member_name), text(reported)),
         slots=[_slot(day, role) for day, role in duties],
         note=Note("Sprawdź grafik i uzgodnij zmianę obsady.", Tone.bad),
         action=Action("Otwórz grafik", f"{app.url}/"),
@@ -727,8 +735,10 @@ def availability_created_on_behalf(
     ends_on: date,
     note: str | None,
     app: Brand,
+    leave: bool = False,
 ) -> RenderedEmail:
-    subject = f"Zgłoszono dostępność w Twoim imieniu: {format_range(starts_on, ends_on)}"
+    title = "Wpisano urlop w Twoim imieniu" if leave else "Zgłoszono dostępność w Twoim imieniu"
+    subject = f"{title}: {format_range(starts_on, ends_on)}"
     body = (
         f"{coordinator_name} zapisał(a) w Twoim imieniu: „{kind_label}” "
         f"od {format_date(starts_on)} do {format_date(ends_on)}.\n"
@@ -752,7 +762,7 @@ def availability_created_on_behalf(
         subject=subject,
         body=body,
         eyebrow="Dostępność",
-        title="Zgłoszono dostępność w Twoim imieniu",
+        title=title,
         lead=join(
             strong(coordinator_name),
             text(" zapisał(a) w Twoim imieniu: "),

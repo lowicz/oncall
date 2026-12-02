@@ -23,8 +23,8 @@ po końcu opublikowanego grafiku.
 
 Pod nagłówkiem jest rząd znaczników ryzyka, tylko o widocznym zakresie: dni
 bez pełnej obsady, dni poza opublikowanym zakresem i, dla koordynatora,
-osoby z dyżurem w dniu zgłoszonego „nie mogę”. Znacznik, który prowadzi do
-dnia, kończy się strzałką.
+dyżury osób, które mają tego dnia urlop albo „nie mogę”. Znacznik, który
+prowadzi do dnia, kończy się strzałką.
 
 Niżej jest sekcja **Najbliższe 4 tygodnie** z tą samą macierzą co na ekranie
 Grafik i tym samym pasem kontrolek w nagłówku sekcji: długość 2 / 4 / 8
@@ -42,7 +42,13 @@ Na telefonie ekran zamienia pasek „Dyżur teraz” na trzy karty - `PRIMARY`,
 **SMS** i **E-mail** (gdy dane kontaktowe są uzupełnione; na własnej karcie
 ich nie ma) oraz informacją, kto obejmuje rolę jako następny. Karta `11–19` w sobotę, niedzielę lub święto
 pokazuje, że ta zmiana **nie występuje** - to nie jest luka w obsadzie. Pod
-kartami członek zespołu widzi swój najbliższy dyżur, a grafik jest listą dni.
+kartami członek zespołu widzi swój najbliższy dyżur, a grafik jest listą dni;
+przy dniu stoi też, kto z zespołu ma wtedy urlop („Na urlopie: Marek Nowak”).
+
+Gdy osoba z dzisiejszym dyżurem ma na dziś wpisany urlop, a nikt dyżuru nie
+przejął, pasek „Dyżur teraz” i karta mówią to przy nazwisku: **na urlopie**
+i **bez zastępstwa**. Widzą to zalogowani członkowie zespołu, koordynatorzy i
+administratorzy; konto podglądowe i link nie dostają danych o dostępności.
 
 ## Przekazanie numeru
 
@@ -167,8 +173,12 @@ Komórka łączy dwie informacje:
 | Co | Jak wygląda |
 | --- | --- |
 | dyżur | `P` (`PRIMARY`), `S` (`SECONDARY`), `11–19` |
-| dostępność | „nie mogę”, „wolę nie”, „chętnie wezmę” |
+| dostępność | „nie mogę”, „urlop”, „wolę nie”, „chętnie wezmę” |
 | korekta lub zamiana | osobny status, nie tylko inny kolor |
+
+Urlop jest w macierzy pasmem w wierszu osoby: jaśniejsze tło i kreska u dołu
+przez wszystkie dni urlopu, z literą `U` w każdym dniu. Znak roli na takim
+paśmie to dyżur w czasie urlopu.
 
 Kolor nigdy nie jest jedynym nośnikiem informacji - każdy stan ma też etykietę
 tekstową, czytaną również przez czytnik ekranu. Pozycja **Legenda** w menu
@@ -178,8 +188,9 @@ tekstową, czytaną również przez czytnik ekranu. Pozycja **Legenda** w menu
 
 Na ekranie Teraz nad macierzą jest rząd znaczników: dni opublikowanego
 grafiku bez pełnej obsady (kliknięcie przeskakuje do pierwszego takiego dnia),
-dni poza opublikowanym zakresem, osoby z dyżurem w dniu zgłoszonego „nie
-mogę” (kliknięcie przeskakuje do pierwszego takiego dnia) albo **Pełna
+dni poza opublikowanym zakresem, dyżury osób, które mają tego dnia urlop albo
+„nie mogę” (znacznik liczy dyżury, na przykład „4 dyżury osób na urlopie”;
+kliknięcie przeskakuje do pierwszego takiego dnia) albo **Pełna
 obsada**, gdy wszystko gra. Zawężenie widoku nie może ukryć aktywnego konfliktu bez tego
 komunikatu. Grafik pokazuje tę samą macierz bez rzędu ryzyk; dni bez obsady
 są w nim zaznaczone na czerwono w nagłówku kolumny i w panelu dnia, a
@@ -280,13 +291,21 @@ Z tego panelu:
   się z panelu dnia; usunięcie działa od razu, a powiadomienie ma przycisk
   **Cofnij**, który przez kilka sekund przywraca wydarzenie.
 
-Gdy ktoś ma dyżur w dniu, na który zgłosił „nie mogę”, koordynator widzi nad
-obsadą dnia ramkę „Kolizja: Jan Wiśniewski ma PRIMARY 14 mar mimo zgłoszenia
-„Nie mogę””, z powodem zgłoszenia i przyciskiem **Zmień osobę…**, który otwiera
-zmianę obsady tej roli. Czytnik ekranu czyta ten sam tekst przy wierszu roli.
+Gdy ktoś ma dyżur w dniu, na który zgłosił „nie mogę” albo urlop, koordynator
+widzi nad obsadą dnia ramkę, jedną na osobę: „Kolizja: Jan Wiśniewski ma
+PRIMARY 14 mar mimo zgłoszenia „Nie mogę”” albo „Kolizja: Marek Nowak ma
+SECONDARY i 11–19 mimo urlopu (7 – 11 gru)”, z powodem zgłoszenia i
+przyciskiem **Zmień osobę na SECONDARY i 11–19…**, który otwiera zmianę
+obsady tych ról. Gdy ten sam wpis koliduje z dyżurami w kilku dniach, ramka
+mówi, która to kolizja („Kolizja 2 z 3 w tym urlopie.”), i ma link
+**Następna: pt 11 gru** do kolejnego takiego dnia; po ostatniej komunikat
+potwierdza, że wszystkie dyżury z tego urlopu mają zastępstwo. Czytnik ekranu
+czyta ten sam tekst przy wierszu roli, a komórka macierzy z dyżurem w takim
+dniu ma w nazwie słowo „kolizja”.
 
 Zgłoszoną dostępność każdej osoby widzi w macierzy i w panelu dnia cały
-zespół. Powody niedostępności pozostają prywatne: koordynator widzi je w szczegółach,
+zespół; urlop jest w panelu dnia podany z całym zakresem („Marek Nowak: Urlop
+(7 – 11 gru)”). Powody niedostępności pozostają prywatne: koordynator widzi je w szczegółach,
 członek zespołu tylko przy własnych wpisach, a konto podglądowe nie dostaje
 danych o dostępności w ogóle.
 

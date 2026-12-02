@@ -694,7 +694,7 @@ describe('CalendarMatrix risk chips', () => {
     expect(screen.getAllByRole('button', { name: /^Anna Kowalska, wt 08-09-2026/ })[0]).toHaveAttribute('tabindex', '0')
 
     // A chip that leads to a day names it, ends in a chevron and says where it leads.
-    const clash = within(riskRow()).getByRole('button', { name: '1 osoba z dyżurem w dniu niedostępności' })
+    const clash = within(riskRow()).getByRole('button', { name: '1 dyżur mimo „nie mogę”' })
     expect(clash).toHaveClass('chip-bad')
     expect(clash).toHaveAccessibleDescription('Pokaż pierwszy taki dzień')
     expect(clash.querySelector('.chip-go')).toBeInTheDocument()
@@ -710,7 +710,7 @@ describe('CalendarMatrix risk chips', () => {
 
     // Sunday has duties but is outside the publication: no gap, so full coverage.
     expect(await within(await screen.findByRole('list', { name: 'Ryzyka w zakresie' })).findByText('Pełna obsada w całym zakresie')).toBeInTheDocument()
-    expect(screen.queryByText(/z dyżurem w dniu niedostępności/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/mimo „nie mogę”/)).not.toBeInTheDocument()
   })
 
   it('tells a member that unstaffed days past the publication wait for the coordinator', async () => {
@@ -725,8 +725,21 @@ describe('CalendarMatrix risk chips', () => {
       availability: [{ member_id: 'm2', kind: 'unavailable', starts_on: '2026-09-09', ends_on: '2026-09-09', note: null }],
     }))
     renderScreen(<CalendarMatrix role="admin" displayName="Administrator" range={WEEK_OF_TODAY} />)
-    expect(await screen.findByRole('button', { name: /1 osoba z dyżurem w dniu niedostępności/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /1 dyżur mimo „nie mogę”/ })).toBeInTheDocument()
     expect(within(riskRow()).queryByText('Pełna obsada w całym zakresie')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['one duty during a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-09', ends_on: '2026-09-09', note: null }], '1 dyżur osoby na urlopie'],
+    ['the duties of a leave', [{ member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', note: null }], '5 dyżurów osób na urlopie'],
+    ['leave and "unavailable" together', [
+      { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-08', note: null },
+      { member_id: 'm1', kind: 'unavailable' as const, starts_on: '2026-09-10', ends_on: '2026-09-10', note: null },
+    ], '3 dyżury mimo „nie mogę” lub urlopu'],
+  ])('counts duties, not people, for %s', async (_, availability, chip) => {
+    vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability }))
+    renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
+    expect(await within(await screen.findByRole('list', { name: 'Ryzyka w zakresie' })).findByRole('button', { name: chip })).toBeInTheDocument()
   })
 
   it('names a clean week as fully staffed for a coordinator', async () => {
@@ -1310,7 +1323,14 @@ describe('CalendarMatrix day correction', () => {
     // The role row reads the same words to a screen reader.
     expect(within(dialog).getByRole('button', { name: `PRIMARY: Anna Kowalska. Zmień osobę. ${COLLISION}` })).toBeInTheDocument()
 
-    fireEvent.click(within(frame as HTMLElement).getByRole('button', { name: 'Zmień osobę…' }))
+    // One collision on that entry: nothing to count, nowhere to go next.
+    expect(frame).not.toHaveTextContent('Kolizja 1 z')
+    expect(within(frame as HTMLElement).queryByRole('button', { name: /^Następna/ })).not.toBeInTheDocument()
+    // The frame carries the day's one primary action; the footer's steps back.
+    const change = within(frame as HTMLElement).getByRole('button', { name: 'Zmień osobę na PRIMARY…' })
+    expect(change).toHaveClass('btn-pri')
+    expect(within(dialog).getByRole('button', { name: 'Zmień osobę…' })).not.toHaveClass('btn-pri')
+    fireEvent.click(change)
     expect(await within(dialog).findByRole('checkbox', { name: 'PRIMARY' })).toBeChecked()
     // The form takes the panel's attention: the frame waits until it closes.
     expect(within(dialog).queryByText(COLLISION, { selector: 'b' })).not.toBeInTheDocument()
@@ -1335,6 +1355,117 @@ describe('CalendarMatrix day correction', () => {
     expect(within(frame as HTMLElement).queryByRole('button')).not.toBeInTheDocument()
     // Off the publication the role rows are not buttons; the text is still read.
     expect(within(dialog).getByRole('group', { name: 'Obsada dnia' })).toHaveTextContent(COLLISION)
+  })
+
+  describe('during a leave', () => {
+    const leave = { member_id: 'm2', kind: 'leave' as const, starts_on: '2026-09-07', ends_on: '2026-09-11', note: null }
+    // Marek holds SECONDARY on Wednesday and Friday of his leave, and 11–19 with it on Friday.
+    const duties = [
+      ...covered(['2026-09-09', '2026-09-11']),
+      duty('2026-09-11', 'late_shift', 'Marek Nowak', 'm2'),
+      ...['2026-09-07', '2026-09-08', '2026-09-10', '2026-09-12', '2026-09-13'].flatMap((date) => [duty(date, 'primary', 'Anna Kowalska', 'm1'), duty(date, 'secondary', 'Ola Wiśniewska', 'm3')]),
+    ]
+    const cell = (name: RegExp) => screen.findAllByRole('button', { name }).then(([first]) => first)
+
+    it('draws the leave as a band along the row and says "kolizja" in a cell with a duty on it', async () => {
+      vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      renderScreen(<CalendarMatrix role="member" displayName="Anna Kowalska" range={WEEK_OF_TODAY} />)
+
+      const monday = await cell(/^Marek Nowak, pon 07-09-2026/)
+      expect(monday).toHaveAccessibleName('Marek Nowak, pon 07-09-2026, brak dyżuru, Urlop')
+      expect(monday.closest('td')).toHaveClass('lv')
+      expect(within(monday).getByText('U')).toHaveClass('am-ur')
+      expect(await cell(/^Marek Nowak, śr 09-09-2026/)).toHaveAccessibleName('Marek Nowak, śr 09-09-2026, SECONDARY kolizja, Urlop')
+      // The band ends with the leave, and nobody else's row carries it.
+      expect((await cell(/^Marek Nowak, sob 12-09-2026/)).closest('td')).not.toHaveClass('lv')
+      expect((await cell(/^Anna Kowalska, pon 07-09-2026/)).closest('td')).not.toHaveClass('lv')
+
+      // The day panel gives the leave with its whole range.
+      fireEvent.click(monday)
+      expect(within(await screen.findByRole('dialog')).getByText('Marek Nowak: Urlop (7 – 11 wrz)')).toBeInTheDocument()
+    })
+
+    it('frames each colliding day once, says where it stands in the leave and leads to the next', async () => {
+      vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
+      fireEvent.click(await cell(/^Marek Nowak, śr 09-09-2026/))
+      const dialog = await screen.findByRole('dialog', { name: /^śr 09-09-2026/ })
+
+      const frame = within(dialog).getByText('Kolizja: Marek Nowak ma SECONDARY mimo urlopu (7 – 11 wrz)', { selector: 'b' }).closest('.box') as HTMLElement
+      expect(frame).toHaveTextContent('Kolizja 1 z 2 w tym urlopie.')
+      expect(within(frame).getByRole('button', { name: 'Zmień osobę na SECONDARY…' })).toBeInTheDocument()
+
+      fireEvent.click(within(frame).getByRole('button', { name: 'Następna: pt 11 wrz' }))
+      const friday = await screen.findByRole('dialog', { name: /^pt 11-09-2026/ })
+      // Two roles of one person are one frame; 11–19 travels with SECONDARY, so one button moves both.
+      const last = within(friday).getByText('Kolizja: Marek Nowak ma SECONDARY i 11–19 mimo urlopu (7 – 11 wrz)', { selector: 'b' }).closest('.box') as HTMLElement
+      expect(within(friday).getAllByText(/^Kolizja:/, { selector: 'b' })).toHaveLength(1)
+      expect(last).toHaveTextContent('Kolizja 2 z 2 w tym urlopie.')
+      expect(within(last).queryByRole('button', { name: /^Następna/ })).not.toBeInTheDocument()
+      fireEvent.click(within(last).getByRole('button', { name: 'Zmień osobę na SECONDARY i 11–19…' }))
+      expect(await within(friday).findByRole('checkbox', { name: 'SECONDARY' })).toBeChecked()
+      expect(within(friday).getByRole('checkbox', { name: '11–19 · razem z SECONDARY' })).toBeChecked()
+    })
+
+    it('opens the change on 11–19 alone when that is the only duty of the day', async () => {
+      vi.spyOn(api, 'calendar').mockResolvedValue(week({
+        availability: [{ ...leave, kind: 'unavailable', note: 'szkolenie' }],
+        assignments: [...covered().filter((item) => item.assignee_name !== 'Marek Nowak'), duty('2026-09-09', 'late_shift', 'Marek Nowak', 'm2'), duty('2026-09-10', 'late_shift', 'Marek Nowak', 'm2')],
+      }))
+      renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
+      fireEvent.click(await cell(/^Marek Nowak, czw 10-09-2026/))
+      const dialog = await screen.findByRole('dialog')
+
+      const frame = within(dialog).getByText('Kolizja: Marek Nowak ma 11–19 10 wrz mimo zgłoszenia „Nie mogę”', { selector: 'b' }).closest('.box') as HTMLElement
+      expect(frame).toHaveTextContent('Powód: „szkolenie”. Kolizja 2 z 2 w tym wpisie.')
+      fireEvent.click(within(frame).getByRole('button', { name: 'Zmień osobę na 11–19…' }))
+      expect(await within(dialog).findByRole('checkbox', { name: /^11–19/ })).toBeChecked()
+    })
+
+    it('says once that every duty of the leave is covered, and nothing when the range or the entry goes', async () => {
+      const load = vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      const refresh = () => act(() => { focusManager.setFocused(false); focusManager.setFocused(true) })
+      const { rerender } = renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
+      await screen.findByRole('button', { name: '3 dyżury osób na urlopie' })
+
+      // Friday is handed over: one colliding day is left, so nothing is said yet.
+      const wednesdayOnly = duties.map((item) => (item.service_date === '2026-09-11' && item.member_id === 'm2' ? { ...item, assignee_name: 'Ola Wiśniewska', member_id: 'm3' } : item))
+      load.mockResolvedValue(week({ availability: [leave], assignments: wednesdayOnly }))
+      refresh()
+      await screen.findByRole('button', { name: '1 dyżur osoby na urlopie' })
+      expect(screen.queryByText(/mają zastępstwo/)).not.toBeInTheDocument()
+
+      // Then Wednesday too.
+      const none = wednesdayOnly.map((item) => (item.member_id === 'm2' ? { ...item, assignee_name: 'Ola Wiśniewska', member_id: 'm3' } : item))
+      load.mockResolvedValue(week({ availability: [leave], assignments: none }))
+      refresh()
+      expect(await screen.findByText('Wszystkie dyżury z urlopu 7 – 11 wrz mają zastępstwo.')).toBeInTheDocument()
+
+      // An "unavailable" entry is named as one; an entry that is removed is not "covered".
+      const busy = { ...leave, kind: 'unavailable' as const, starts_on: '2026-09-09', ends_on: '2026-09-09' }
+      load.mockResolvedValue(week({ availability: [busy], assignments: duties }))
+      refresh()
+      await screen.findByRole('button', { name: '1 dyżur mimo „nie mogę”' })
+      load.mockResolvedValue(week({ availability: [busy], assignments: none }))
+      refresh()
+      expect(await screen.findByText('Wszystkie dyżury z wpisu „nie mogę” 9 wrz mają zastępstwo.')).toBeInTheDocument()
+      load.mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      refresh()
+      await screen.findByRole('button', { name: '3 dyżury osób na urlopie' })
+      load.mockResolvedValue(week({ availability: [], assignments: duties }))
+      refresh()
+      await waitFor(() => expect(screen.queryByRole('button', { name: /osób na urlopie/ })).not.toBeInTheDocument())
+
+      // Moving the range away from the colliding days says nothing either.
+      load.mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      refresh()
+      await screen.findByRole('button', { name: '3 dyżury osób na urlopie' })
+      load.mockResolvedValue({ ...week({ availability: [leave], assignments: [] }), starts_on: '2026-09-14', ends_on: '2026-09-20', days: week().days.map((item, index) => ({ ...item, service_date: addDaysIso('2026-09-14', index) })) })
+      rerender(<CalendarMatrix role="coordinator" displayName="Koordynator" range={{ starts_on: '2026-09-14', ends_on: '2026-09-20' }} />)
+      await screen.findAllByRole('button', { name: /^Marek Nowak, pon 14-09-2026/ })
+      expect(screen.getAllByText(/mają zastępstwo/)).toHaveLength(2)
+      act(() => { focusManager.setFocused(undefined) })
+    })
   })
 
   it('keeps the conflict frame to coordinators, like the risk chip', async () => {

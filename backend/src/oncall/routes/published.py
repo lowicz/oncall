@@ -40,6 +40,7 @@ async def published_schedule(
             is_override=item.duty.is_override,
             next_assignee_name=item.next_assignee_name,
             next_service_date=item.next_service_date,
+            on_leave=item.on_leave,
         )
         for item in board.current
     ]

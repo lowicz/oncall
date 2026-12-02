@@ -106,7 +106,7 @@ describe('MineScreen duties', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Następny miesiąc' }))
     await screen.findByRole('grid', { name: 'Kalendarz dostępności, październik 2026' })
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Kolizja z Twoją niedostępnością sob 19 wrz/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Kolizja z Twoim wpisem dostępności sob 19 wrz/ }))
     expect(await screen.findByRole('grid', { name: 'Kalendarz dostępności, wrzesień 2026' })).toBeInTheDocument()
     expect(scroll).toHaveBeenCalled()
   })
@@ -130,7 +130,7 @@ describe('MineScreen duties', () => {
     fireEvent.change(picker, { target: { value: 'm-beata' } })
     expect(await screen.findByRole('heading', { name: 'Dostępność: Beata Lis' })).toBeInTheDocument()
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Kolizja z Twoją niedostępnością sob 19 wrz/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Kolizja z Twoim wpisem dostępności sob 19 wrz/ }))
     expect(await screen.findByRole('heading', { name: 'Moja dostępność' })).toBeInTheDocument()
     expect(picker).toHaveValue('')
   })
@@ -157,7 +157,7 @@ describe('MineScreen duties', () => {
     // Saturday: round-the-clock cover (coverage.py), 2X, the SECONDARY partner named.
     const saturday = (await screen.findByText('sob 19 wrz · PRIMARY')).closest('.list-row') as HTMLElement
     expect(within(saturday).getByText(/całodobowo · 2X · Secondary: Marek/)).toBeInTheDocument()
-    expect(within(saturday).getByRole('button', { name: 'Kolizja z Twoją niedostępnością sob 19 wrz: pokaż w kalendarzu' })).toHaveTextContent(/^kolizja$/)
+    expect(within(saturday).getByRole('button', { name: 'Kolizja z Twoim wpisem dostępności sob 19 wrz: pokaż w kalendarzu' })).toHaveTextContent(/^kolizja$/)
     expect(within(saturday).getByRole('link', { name: 'Poproś o zamianę…' })).toHaveAttribute('href', '/zamiany?data=2026-09-19&rola=primary')
     // Two roles on one day are one row, with both windows.
     const monday = screen.getByText('pon 21 wrz · SECONDARY + 11–19').closest('.list-row') as HTMLElement
@@ -315,7 +315,7 @@ describe('MineScreen availability calendar', () => {
     await idleCalendar()
 
     const kinds = screen.getByRole('radiogroup', { name: 'Zaznaczam jako' })
-    expect(within(kinds).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['nie mogę', 'wolę nie', 'chętnie'])
+    expect(within(kinds).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['nie mogę', 'urlop', 'wolę nie', 'chętnie'])
     const eraser = screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' })
     expect(eraser).toHaveAttribute('aria-pressed', 'false')
 
@@ -338,8 +338,10 @@ describe('MineScreen availability calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Legenda' }))
     const legend = await screen.findByRole('dialog', { name: 'Legenda kalendarza' })
     expect(within(legend).getByText('Kropka: masz w tym dniu dyżur.')).toBeInTheDocument()
-    expect(within(legend).getByText('Bursztynowa obwódka: wpis „nie mogę” w dniu z dyżurem.')).toBeInTheDocument()
-    expect(within(legend).getAllByText(/^(N|W|C)$/).map((mark) => mark.textContent)).toEqual(['N', 'W', 'C'])
+    // The outline is named as a shape, not as a colour.
+    expect(within(legend).getByText('Obwódka: masz dyżur w dniu z wpisem „nie mogę” albo „urlop”.')).toBeInTheDocument()
+    expect(within(legend).getAllByText(/^(N|U|W|C)$/).map((mark) => mark.textContent)).toEqual(['N', 'U', 'W', 'C'])
+    expect(within(legend).getByText('U')).toHaveClass('am-ur')
     expect(within(legend).getByText('Chętnie wezmę')).toBeInTheDocument()
   })
 
@@ -463,18 +465,26 @@ describe('MineScreen availability calendar', () => {
       assignment('2026-09-22', 'secondary', 'Julia Nowak'),
       assignment('2026-09-20', 'secondary', 'Ola Wiśniewska'),
     ] })
-    vi.spyOn(api, 'availability').mockResolvedValue([])
-    vi.spyOn(api, 'replaceAvailabilityRange').mockResolvedValue(null)
+    const list = vi.spyOn(api, 'availability').mockResolvedValue([])
+    let answer: (value: null) => void = () => {}
+    vi.spyOn(api, 'replaceAvailabilityRange').mockReturnValue(new Promise((resolve) => { answer = resolve }))
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
     await idleCalendar()
-    expect(screen.queryByText(/a zgłaszasz/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
     fireEvent.click(cell(/niedz 20-09-2026/))
+    // The day is outlined at once; the frame waits for the save, so it never flashes for one that fails.
+    await waitFor(() => expect(cell(/niedz 20-09-2026/)).toHaveClass('avail-day-conflict'))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    list.mockResolvedValue([{ id: 'n1', kind: 'unavailable', starts_on: '2026-09-20', ends_on: '2026-09-20', note: null, created_at: '2026-09-10T07:00:00Z' }])
+    await act(async () => answer(null))
 
-    const frame = (await screen.findByText('Masz dyżur PRIMARY 20 wrz, a zgłaszasz „nie mogę”')).closest('.box') as HTMLElement
+    const frame = (await screen.findByText('W dniu „nie mogę” masz dyżur: 20 wrz')).closest('.box') as HTMLElement
     expect(frame).toHaveClass('box-warn')
-    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżuru. Poproś kogoś o zamianę tego dnia.')
-    expect(within(frame).getByRole('link', { name: 'Poproś o zamianę · 20 wrz' })).toHaveAttribute('href', '/zamiany?data=2026-09-20&rola=primary')
+    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżuru: jest Twój, dopóki ktoś go nie przejmie. Koordynatorzy dostają o tym e-mail.')
+    const request = within(frame).getByRole('link', { name: 'Poproś o zamianę · 20 wrz' })
+    expect(request).toHaveTextContent('Poproś o zamianę…')
+    expect(request).toHaveAttribute('href', '/zamiany?data=2026-09-20&rola=primary')
   })
 
   it('lists every future collision of the month and leaves the past ones out', async () => {
@@ -490,8 +500,13 @@ describe('MineScreen availability calendar', () => {
     ])
     renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
 
-    const frame = (await screen.findByText('Masz 3 dyżury w dni „nie mogę”')).closest('.box') as HTMLElement
-    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżurów. Poproś kogoś o zamianę tych dni.')
+    const frame = (await screen.findByText('W dni „nie mogę” masz dyżury: 20 i 22 wrz')).closest('.box') as HTMLElement
+    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżurów: są Twoje, dopóki ktoś ich nie przejmie. Koordynatorzy dostają o tym e-mail.')
+    // One row a day: the day, every role held on it, the way to a swap.
+    expect(Array.from(frame.querySelectorAll('.avail-coll-row')).map((row) => row.textContent)).toEqual([
+      'niedz 20 wrzS11–19Poproś o zamianę…',
+      'wt 22 wrzPPoproś o zamianę…',
+    ])
     expect(within(frame).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
       '/zamiany?data=2026-09-20&rola=secondary',
       '/zamiany?data=2026-09-22&rola=primary',
@@ -1434,9 +1449,11 @@ describe('MineScreen availability Undo', () => {
     await screen.findByRole('option', { name: 'Beata Lis' })
     fireEvent.change(picker, { target: { value: 'm-beata' } })
 
-    const frame = (await screen.findByText('Beata Lis ma dyżur PRIMARY 20 wrz, a wpis to „nie mogę”')).closest('.box') as HTMLElement
+    const frame = (await screen.findByText('Beata Lis ma w dniu „nie mogę” dyżur: 20 wrz')).closest('.box') as HTMLElement
     expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżuru. Zmień obsadę tego dnia w grafiku.')
-    expect(within(frame).getByRole('link', { name: 'Pokaż dzień · 20 wrz' })).toHaveAttribute('href', '/grafik?dzien=2026-09-20')
+    const show = within(frame).getByRole('link', { name: 'Pokaż dzień · 20 wrz' })
+    expect(show).toHaveTextContent('Pokaż dzień')
+    expect(show).toHaveAttribute('href', '/grafik?dzien=2026-09-20')
   })
 })
 
@@ -1606,5 +1623,246 @@ describe('MineScreen ICS states', () => {
     expect(await within(confirm).findByText('Subskrypcja już odwołana')).toBeInTheDocument()
     // The panel behind the modal confirmation keeps the error too, hidden from the tree while the confirmation is up.
     expect(within(panel).getByRole('alert', { hidden: true })).toHaveTextContent('Subskrypcja już odwołana')
+  })
+})
+
+describe('MineScreen leave', () => {
+  const cell = (label: RegExp) => screen.getByRole('gridcell', { name: label })
+  type Kind = 'unavailable' | 'leave' | 'prefer_not' | 'prefer'
+  const entry = (kind: Kind, starts_on: string, ends_on: string, note: string | null = null) => ({
+    id: `${kind}-${starts_on}`, kind, starts_on, ends_on, note, created_at: '2026-09-01T10:00:00Z',
+  })
+  /** The API as a paint meets it: the list answers with `kept` and whatever was saved last. */
+  const saving = (initial: ReturnType<typeof entry>[] = [], kept: ReturnType<typeof entry>[] = []) => {
+    const list = vi.spyOn(api, 'availability').mockResolvedValue(initial)
+    return vi.spyOn(api, 'replaceAvailabilityRange').mockImplementation(async (input: AvailabilityRangeInput) => {
+      const saved = input.kind ? [entry(input.kind, input.starts_on, input.ends_on)] : []
+      list.mockResolvedValue([...kept, ...saved])
+      return saved[0] ?? null
+    })
+  }
+  const paintRange = (from: RegExp, to: RegExp) => {
+    fireEvent.pointerDown(cell(from), { button: 0 })
+    fireEvent.pointerEnter(cell(to))
+    fireEvent.pointerUp(window)
+  }
+  const weekendHint = /nie jest objęty urlopem/
+
+  it('puts leave second on the brush and says under it what the selected position means', async () => {
+    stub()
+    renderScreen(<MineScreen displayName="Julia Nowak" />)
+    await idleCalendar()
+
+    const kinds = screen.getByRole('radiogroup', { name: 'Zaznaczam jako' })
+    // The default stays "nie mogę", and its hint is the rule that tells it from a leave.
+    expect(screen.getByRole('radio', { name: 'nie mogę' })).toBeChecked()
+    expect(kinds).toHaveAccessibleDescription('Nie weźmiesz dyżuru tego dnia, np. zajęte popołudnie. Gdy nie ma Cię w pracy cały dzień, wybierz „urlop”.')
+    expect(screen.getByRole('textbox', { name: 'Powód do kolejnych wpisów' })).toHaveAccessibleDescription('Opcjonalny · widzą koordynatorzy i administratorzy.')
+
+    // A reason typed for one kind does not travel to the next.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Powód do kolejnych wpisów' }), { target: { value: 'dentysta' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    expect(screen.getByRole('radio', { name: 'urlop' })).toHaveAttribute('data-tone', 'ur')
+    expect(kinds).toHaveAccessibleDescription('Nie ma Cię w pracy cały dzień. Blokuje dyżur jak „nie mogę”, a zespół widzi urlop w grafiku.')
+    const note = screen.getByRole('textbox', { name: 'Notatka do urlopu' })
+    expect(note).toHaveValue('')
+    expect(note).toHaveAccessibleDescription('Opcjonalna · widzą koordynatorzy i administratorzy. Nie wpisuj powodów zdrowotnych.')
+
+    fireEvent.change(note, { target: { value: 'wyjazd' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+    expect(screen.getByText('Usuwa wpis z zaznaczonych dni.')).toHaveClass('avail-brush-hint')
+    expect(screen.getByRole('textbox', { name: 'Powód do kolejnych wpisów' })).toHaveValue('')
+  })
+
+  it('announces the new brush once: until it is closed', async () => {
+    stub()
+    const { unmount } = renderScreen(<MineScreen displayName="Julia Nowak" />)
+    await idleCalendar()
+
+    const intro = screen.getByText('Nowe: „urlop”').closest('.box') as HTMLElement
+    expect(intro).toHaveTextContent('Zaznacz nim dni, w które nie ma Cię w pracy. Zespół widzi urlop w grafiku.')
+    fireEvent.click(within(intro).getByRole('button', { name: 'Zamknij' }))
+    expect(screen.queryByText('Nowe: „urlop”')).not.toBeInTheDocument()
+
+    // It stays closed on the next visit.
+    unmount()
+    renderScreen(<MineScreen displayName="Julia Nowak" />)
+    await idleCalendar()
+    expect(screen.queryByText('Nowe: „urlop”')).not.toBeInTheDocument()
+  })
+
+  it('paints a leave as a gold day with its letter and stops announcing the brush', async () => {
+    stub()
+    const replace = saving()
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    await idleCalendar()
+    expect(screen.getByText('Nowe: „urlop”')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Notatka do urlopu' }), { target: { value: 'wyjazd' } })
+    fireEvent.click(cell(/śr 23-09-2026/))
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith({ kind: 'leave', starts_on: '2026-09-23', ends_on: '2026-09-23', note: 'wyjazd', undo_id: expect.any(String) }))
+    expect(await screen.findByText('Zapisano: śr 23 wrz „urlop”')).toBeInTheDocument()
+    expect(screen.getByText('powód: wyjazd')).toBeInTheDocument()
+    const day = await screen.findByRole('gridcell', { name: /^śr 23-09-2026, Urlop$/ })
+    expect(day).toHaveClass('avail-day-ur')
+    expect(day).toHaveTextContent('23U')
+    expect(screen.queryByText('Nowe: „urlop”')).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('oncall-leave-intro')).toBe('seen')
+    // A leave in the middle of a week leaves no weekend beside it to speak of.
+    expect(screen.queryByText(weekendHint)).not.toBeInTheDocument()
+  })
+
+  it('says what a leave painted over and offers the weekends beside it with one click each', async () => {
+    stub()
+    const replace = saving([entry('prefer_not', '2026-09-22', '2026-09-23')])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    await screen.findByRole('gridcell', { name: /wt 22-09-2026, Wolę nie/ })
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    fireEvent.pointerDown(cell(/pon 21-09-2026/), { button: 0 })
+    fireEvent.pointerEnter(cell(/pt 25-09-2026/))
+    expect(cell(/śr 23-09-2026/)).toHaveClass('avail-day-sel', 'avail-day-ur')
+    expect(cell(/śr 23-09-2026/)).toHaveTextContent('23U')
+    fireEvent.pointerUp(window)
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith({ kind: 'leave', starts_on: '2026-09-21', ends_on: '2026-09-25', note: undefined, undo_id: expect.any(String) }))
+    expect(await screen.findByText('Zapisano: 21 – 25 wrz „urlop”')).toBeInTheDocument()
+    expect(screen.getByText('Zastąpiono: „wolę nie” 22 – 23 wrz')).toBeInTheDocument()
+
+    // Monday to Friday: the weekend before and the one after are still open to the generator.
+    const after = (await screen.findByText('Weekend 26 – 27 wrz nie jest objęty urlopem')).closest('.box') as HTMLElement
+    expect(after).toHaveAttribute('role', 'status')
+    expect(after).toHaveTextContent('Generator może Ci wtedy przydzielić dyżur.')
+    expect(screen.getByText('Weekend 19 – 20 wrz nie jest objęty urlopem')).toBeInTheDocument()
+
+    // The click extends the leave itself, so it stays one entry.
+    fireEvent.click(within(after).getByRole('button', { name: 'Dodaj weekend do urlopu' }))
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ kind: 'leave', starts_on: '2026-09-21', ends_on: '2026-09-27', note: undefined, undo_id: expect.any(String) }))
+    await waitFor(() => expect(screen.queryByText('Weekend 26 – 27 wrz nie jest objęty urlopem')).not.toBeInTheDocument())
+    const before = (await screen.findByText('Weekend 19 – 20 wrz nie jest objęty urlopem')).closest('.box') as HTMLElement
+    fireEvent.click(within(before).getByRole('button', { name: 'Dodaj weekend do urlopu' }))
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ kind: 'leave', starts_on: '2026-09-19', ends_on: '2026-09-27', note: undefined, undo_id: expect.any(String) }))
+    await waitFor(() => expect(screen.queryByText(weekendHint)).not.toBeInTheDocument())
+
+    // Another kind painted next is no leave to speak about.
+    fireEvent.click(screen.getByRole('radio', { name: 'chętnie' }))
+    fireEvent.click(cell(/wt 29-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'prefer' })))
+  })
+
+  it('keeps quiet about a weekend that has begun or that the person already blocked', async () => {
+    // A Sunday: the weekend before a leave that starts tomorrow is under way.
+    vi.setSystemTime(new Date('2026-09-13T09:00:00+02:00'))
+    stub()
+    const blocked = entry('unavailable', '2026-09-19', '2026-09-19')
+    const replace = saving([blocked], [blocked])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    await screen.findByRole('gridcell', { name: /sob 19-09-2026, Nie mogę/ })
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    paintRange(/pon 14-09-2026/, /pt 18-09-2026/)
+
+    await waitFor(() => expect(replace).toHaveBeenCalled())
+    expect(await screen.findByRole('gridcell', { name: /^pt 18-09-2026, Urlop$/ })).toBeInTheDocument()
+    expect(screen.queryByText(weekendHint)).not.toBeInTheDocument()
+  })
+
+  it('says that duties handed over stay where they are when a leave is erased', async () => {
+    stub()
+    saving([entry('leave', '2026-09-21', '2026-09-25', 'wyjazd')])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    await screen.findByRole('gridcell', { name: /pon 21-09-2026, Urlop/ })
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gumka (usuwa wpis z dnia)' }))
+    paintRange(/pon 21-09-2026/, /pt 25-09-2026/)
+
+    expect(await screen.findByText('Wyczyszczono: 21 – 25 wrz')).toBeInTheDocument()
+    expect(screen.getByText('Dyżury przekazane w czasie urlopu zostają u zastępców.')).toBeInTheDocument()
+  })
+
+  it('lists the duties of a leave day by day, with the swap already asked for, and raises its voice for today', async () => {
+    stub()
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: [
+      assignment('2026-09-10', 'primary', 'Julia Nowak'),
+      assignment('2026-09-12', 'secondary', 'Julia Nowak'),
+      assignment('2026-09-12', 'late_shift', 'Julia Nowak'),
+      assignment('2026-09-14', 'primary', 'Julia Nowak'),
+      assignment('2026-09-15', 'primary', 'Julia Nowak'),
+    ] })
+    vi.spyOn(api, 'availability').mockResolvedValue([entry('leave', '2026-09-10', '2026-09-15')])
+    vi.spyOn(api, 'swaps').mockResolvedValue([
+      swap({ id: 'w1', service_date: '2026-09-12', role: 'secondary', requester_name: 'Julia Nowak', replacement_name: 'Piotr Zieliński' }),
+      swap({ id: 'w2', service_date: '2026-09-14', requester_name: 'Julia Nowak', replacement_name: 'Ola Wiśniewska', status: 'pending_coordinator' }),
+      // Somebody else's request for the day and a settled one of mine do not count.
+      swap({ id: 'w3', service_date: '2026-09-15', requester_name: 'Piotr Zieliński', replacement_name: 'Julia Nowak' }),
+      swap({ id: 'w4', service_date: '2026-09-15', requester_name: 'Julia Nowak', replacement_name: 'Ola Wiśniewska', status: 'rejected' }),
+    ])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+
+    const frame = (await screen.findByText('W czasie urlopu masz dyżury: 10, 12, 14 i 15 wrz')).closest('.box') as HTMLElement
+    // Today's duty is too close for an e-mail to settle.
+    expect(frame).toHaveClass('box-bad')
+    expect(frame).toHaveAttribute('role', 'status')
+    expect(frame).toHaveTextContent('Urlop nie zdejmuje dyżurów: są Twoje, dopóki ktoś ich nie przejmie. Koordynatorzy dostają o tym e-mail.')
+    expect(frame).toHaveTextContent('Dyżur dziś (PRIMARY) jest nadal Twój. Zadzwoń do koordynatora.')
+    expect(await within(frame).findByText('prośba wysłana: Piotr Zieliński, oczekuje')).toBeInTheDocument()
+    expect(within(frame).getByText('prośba wysłana: Ola Wiśniewska, czeka na koordynatora')).toBeInTheDocument()
+    expect(within(frame).getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual([
+      ['Poproś o zamianę · 10 wrz', '/zamiany?data=2026-09-10&rola=primary'],
+      ['Poproś o zamianę · 15 wrz', '/zamiany?data=2026-09-15&rola=primary'],
+    ])
+    // The day itself is today and in collision: both rings.
+    expect(cell(/^czw 10-09-2026/)).toHaveClass('avail-day-today', 'avail-day-conflict', 'avail-day-ur')
+    expect(cell(/^czw 10-09-2026/)).toHaveAccessibleName('czw 10-09-2026, Urlop, dyżur: PRIMARY, kolizja z dyżurem')
+  })
+
+  it('names both kinds when a leave and "nie mogę" each sit on a duty', async () => {
+    stub()
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: [
+      assignment('2026-09-20', 'primary', 'Julia Nowak'),
+      assignment('2026-09-22', 'primary', 'Julia Nowak'),
+    ] })
+    vi.spyOn(api, 'availability').mockResolvedValue([entry('unavailable', '2026-09-20', '2026-09-20'), entry('leave', '2026-09-22', '2026-09-22')])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+
+    const frame = (await screen.findByText('Masz dyżury w dni z wpisem „nie mogę” albo „urlop”: 20 i 22 wrz')).closest('.box') as HTMLElement
+    expect(frame).toHaveClass('box-warn')
+    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżurów: są Twoje, dopóki ktoś ich nie przejmie.')
+  })
+
+  it('points whoever files a leave for a colleague to the schedule and to the open weekend', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...EMPTY_CALENDAR, assignments: [
+      assignment('2026-09-11', 'primary', 'Beata Lis'),
+      assignment('2026-09-18', 'secondary', 'Beata Lis'),
+    ] })
+    const list = vi.spyOn(api, 'memberAvailability').mockResolvedValue([])
+    const replace = vi.spyOn(api, 'replaceMemberAvailabilityRange').mockImplementation(async (_member, input) => {
+      list.mockResolvedValue([entry('leave', input.starts_on, input.ends_on)])
+      return null
+    })
+    // An admin outside the rotation: no swaps of their own to read.
+    renderScreen(<MineScreen role="admin" hasTeamMember={false} displayName="Administrator" />)
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Osoba' }), { target: { value: (await screen.findByRole('option', { name: 'Beata Lis' })).getAttribute('value') } })
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    paintRange(/pt 11-09-2026/, /pt 18-09-2026/)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('m-beata', expect.objectContaining({ kind: 'leave', starts_on: '2026-09-11', ends_on: '2026-09-18' })))
+
+    const frame = (await screen.findByText('Beata Lis ma w czasie urlopu dyżury: 11 i 18 wrz')).closest('.box') as HTMLElement
+    // Tomorrow's duty colours the frame, but the call to make is the reader's own job here.
+    expect(frame).toHaveClass('box-bad')
+    expect(frame).not.toHaveTextContent('Zadzwoń do koordynatora')
+    expect(frame).toHaveTextContent('Wpis nie zdejmuje dyżurów. Zmień obsadę tych dni w grafiku.')
+    expect(within(frame).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/grafik?dzien=2026-09-11', '/grafik?dzien=2026-09-18'])
+    const weekend = (await screen.findByText('Weekend 19 – 20 wrz nie jest objęty urlopem')).closest('.box') as HTMLElement
+    expect(weekend).toHaveTextContent('Generator może wtedy przydzielić dyżur: Beata Lis.')
   })
 })

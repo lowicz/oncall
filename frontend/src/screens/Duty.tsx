@@ -35,7 +35,7 @@ export function DutyCard({ duty, role, viewerName, todayDayOff, holidayName, num
   holidayName?: string | null
   numberRow?: ReactNode
 }) {
-  const t = useMessages().duty.card
+  const { card: t, nowStrip } = useMessages().duty
   const notApplicable = !duty && role === 'late_shift' && Boolean(todayDayOff)
   // The number as printed and, without its spaces, as dialled.
   const contactPhone = duty?.contact_phone ?? null
@@ -53,6 +53,12 @@ export function DutyCard({ duty, role, viewerName, todayDayOff, holidayName, num
           ? t.notApplicable(holidayName ? t.holiday(holidayName) : t.dayOff)
           : duty?.assignee_name ?? t.unassigned}
       </div>
+      {duty?.on_leave && (
+        <div className="row row-gap-6">
+          <Tag>{nowStrip.onLeave}</Tag>
+          <Tag tone="bad">{nowStrip.uncovered}</Tag>
+        </div>
+      )}
       {duty && !notApplicable ? (
         <>
           <div className="dcard-win">

@@ -77,7 +77,7 @@ Po rozpoczęciu wniosku zamknięcie panelu, przejście na inny ekran albo odświ
 1. W polu **Mój dyżur** wybierz swój nadchodzący dyżur. Lista ma jedną pozycję
    na dzień: datę, wszystkie Twoje role tego dnia (na przykład „SECONDARY +
    11–19”) i jak daleko jest ten dzień. Dyżur kolidujący z Twoim wpisem
-   „nie mogę” jest oznaczony. Dzień z dwiema rolami ma pod polem wybór
+   „nie mogę” albo „urlop” jest oznaczony. Dzień z dwiema rolami ma pod polem wybór
    **Oddaję** (patrz niżej).
 2. Pod polem pojawia się lista **Zastępca**: osoby eligible i dostępne, które
    nie mają tego dnia przeciwnej roli, od najlepszego dopasowania. Karta osoby
@@ -194,7 +194,7 @@ Zasady wymiany:
   (wyjątek od powiązania, tylko ostrzeżenie); wzięcie jednej roli z
   powiązanej pary rozdziela ją i wymaga potwierdzenia,
 - do każdej roli branej w zamian musisz mieć eligibility i nie możesz mieć
-  tego dnia wpisu „nie mogę”,
+  tego dnia wpisu „nie mogę” ani „urlop”,
 - dyżuru branego w zamian nie może obejmować inna otwarta prośba,
 - oba dyżury mogą należeć do różnych opublikowanych grafików.
 

@@ -300,6 +300,22 @@ describe('DutyScreen on a phone', () => {
     expect(await screen.findByRole('list', { name: 'Grafik dzień po dniu' })).toBeInTheDocument()
   })
 
+  it('says on the card that its holder is on leave and nobody took the duty over', async () => {
+    pretendNarrow(true)
+    const published = publication()
+    vi.spyOn(api, 'publishedSchedule').mockResolvedValue({ ...published, current: published.current.map((item) => ({ ...item, on_leave: item.role === 'primary' })) })
+    vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => calendar(a, b))
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    renderScreen(<DutyScreen role="member" displayName="Marek Nowak" hasTeamMember />)
+
+    const primary = await screen.findByRole('article', { name: 'PRIMARY' })
+    expect(within(primary).getByText('na urlopie')).toHaveClass('tag')
+    expect(within(primary).getByText('bez zastępstwa')).toHaveClass('tag', 'tag-bad')
+    // The number is still theirs, so the way to reach them stays.
+    expect(within(primary).getByRole('link', { name: /Zadzwoń/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'SECONDARY' })).queryByText('na urlopie')).not.toBeInTheDocument()
+  })
+
   it('puts the call buttons on the card of somebody else on duty', async () => {
     pretendNarrow(true)
     vi.spyOn(api, 'publishedSchedule').mockResolvedValue(publication())

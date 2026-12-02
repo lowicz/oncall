@@ -20,7 +20,7 @@ Lista dyżurów z najbliższych 60 dni, jeden wiersz na dzień: dzień i rola
 kto jeszcze ma tego dnia dyżur (`Secondary: Marek`). Dyżur trwający dziś jest
 podświetlony i ma przycisk **Szczegóły** (otwiera ten dzień na Grafiku);
 każdy inny ma przycisk **Poproś o zamianę…**, który otwiera ekran Zamiany z tym dyżurem
-już wybranym. Dzień, który koliduje ze zgłoszonym „nie mogę”, ma bursztynową
+już wybranym. Dzień, który koliduje ze zgłoszonym „nie mogę” albo „urlop”, ma bursztynową
 krawędź i dopisek **kolizja**; kliknięcie go przewija do kalendarza
 dostępności otwartego na miesiącu tego dnia. Link **Grafik** w
 nagłówku sekcji otwiera macierz z podświetleniem Twojego wiersza.
@@ -32,9 +32,12 @@ W nagłówku sekcji jest nazwa miesiąca jako nagłówek kalendarza, ze
 strzałkami zmieniającymi miesiąc po obu stronach. Na telefonie wiersz z
 miesiącem zostaje przyklejony pod górnym paskiem, gdy przewijasz kalendarz.
 Nad kalendarzem wybierasz, jak zaznaczasz (**Zaznaczam jako**): **nie mogę**,
-**wolę nie** albo **chętnie**. Obok jest gumka (**Gumka (usuwa wpis z
-dnia)**), czwarty tryb zaznaczania, i pole **Powód do kolejnych wpisów**: najpierw wybierasz, co i
-dlaczego, potem zaznaczasz dni. Miesiąc jest w adresie strony
+**urlop**, **wolę nie** albo **chętnie**; zdanie pod przełącznikiem mówi, co
+znaczy wybrany tryb. Obok jest gumka (**Gumka (usuwa wpis z
+dnia)**), piąty tryb zaznaczania, i pole **Powód do kolejnych wpisów** (przy
+urlopie **Notatka do urlopu**): najpierw wybierasz, co i
+dlaczego, potem zaznaczasz dni. Zmiana trybu czyści to pole, żeby powód
+jednego wpisu nie trafił do innego. Miesiąc jest w adresie strony
 (`/moje?miesiac=2026-10`), więc odświeżenie zostawia ten sam kalendarz.
 
 - Kliknięcie dnia zapisuje ten jeden dzień wybranym trybem.
@@ -53,7 +56,8 @@ dlaczego, potem zaznaczasz dni. Miesiąc jest w adresie strony
   więcej dni, pozostałe zostają.
 - Zapis jest natychmiastowy; potwierdza go jeden komunikat na cały zakres,
   na przykład „Zapisano: 12 – 16 paź „nie mogę”” z powodem pod spodem
-  („powód: urlop”), jeśli go podano.
+  („powód: szkolenie”), jeśli go podano. Gdy zapis zastąpił wpis innego
+  rodzaju, komunikat to mówi („Zastąpiono: „wolę nie” 14 paź”).
 - Komunikat ma przycisk **Cofnij**, aktywny przez 10 sekund; pasek u dołu
   komunikatu pokazuje, ile z tego czasu zostało. Cofnięcie
   przywraca zaznaczone dni do stanu sprzed zapisu: wpisy, które tam były,
@@ -65,22 +69,38 @@ dlaczego, potem zaznaczasz dni. Miesiąc jest w adresie strony
 
 Pod kalendarzem stoi jedno zdanie o gestach i link **Legenda**, który
 wyjaśnia kropkę, obwódkę i litery. Dni już zgłoszone mają kolor trybu i
-literę (`N` - nie mogę, `W` - wolę nie, `C` - chętnie); dzień z powodem ma w
+literę (`N` - nie mogę, `U` - urlop, `W` - wolę nie, `C` - chętnie), a dzień
+urlopu także kreskę u dołu; dzień z powodem ma w
 rogu małą ikonę notatki, a sam powód widać po najechaniu na dzień; na
 telefonie pierwsze dotknięcie dnia z powodem pokazuje go w ramce „Zakres: od…”. Kropka w
 rogu dnia to Twój dyżur. Dni minionych nie da się zaznaczyć.
 
-Jeśli „nie mogę” trafia na dzień z dyżurem, dzień dostaje bursztynową
-obwódkę, a pod kalendarzem pojawia się ramka, na przykład „Masz dyżur PRIMARY
-9 mar, a zgłaszasz „nie mogę””. Zgłoszenie nie zdejmuje dyżuru, dlatego
-ramka ma dla każdego takiego dnia przycisk **Poproś o zamianę…**, który
-otwiera ekran Zamiany z tym dyżurem już wybranym. Ramka obejmuje wszystkie
-nadchodzące kolizje w wyświetlanym miesiącu i znika, gdy żadnej nie ma.
+Jeśli „nie mogę” albo „urlop” trafia na dzień z dyżurem, dzień dostaje
+obwódkę, a po zapisie pod kalendarzem pojawia się ramka, na przykład „W
+czasie urlopu masz dyżury: 7, 10 i 11 gru”. Wpis nie zdejmuje dyżuru: jest
+Twój, dopóki ktoś go nie przejmie, a koordynatorzy dostają o tym e-mail.
+Ramka ma wiersz na każdy taki dzień: datę, role i przycisk **Poproś o
+zamianę…**, który otwiera ekran Zamiany z tym dyżurem już wybranym; gdy
+prośba o ten dzień już czeka, zamiast przycisku jest jej stan („prośba
+wysłana: Anna Kowalska, oczekuje”). Gdy najbliższy taki dyżur jest dziś albo
+jutro, ramka jest czerwona i każe zadzwonić do koordynatora. Ramka obejmuje
+wszystkie nadchodzące kolizje w wyświetlanym miesiącu i znika, gdy żadnej
+nie ma.
+
+Urlop obejmuje tylko zaznaczone dni. Po zapisaniu urlopu, który kończy się w
+piątek albo zaczyna w poniedziałek, pod kalendarzem jest podpowiedź „Weekend
+12 – 13 gru nie jest objęty urlopem”, bo generator może wtedy przydzielić
+dyżur. Przycisk **Dodaj weekend do urlopu** wydłuża urlop o te dwa dni.
 
 ### Co znaczy który tryb
 
 - **Nie mogę** - reguła **twarda**. Generator nie przydzieli Ci dyżuru w tym
-  zakresie. Używaj do urlopu, szkolenia, nieobecności.
+  zakresie. Używaj, gdy jesteś w pracy, ale dyżuru nie weźmiesz, na przykład
+  masz zajęte popołudnie.
+- **Urlop** - ta sama reguła **twarda**. Używaj, gdy nie ma Cię w pracy cały
+  dzień, niezależnie od powodu. Zespół widzi urlop w grafiku jako pasmo w
+  Twoim wierszu; aplikacja nie pyta o powód ani nie prowadzi akceptacji
+  urlopów.
 - **Wolę nie** - preferencja **miękka**. Generator będzie unikał tych dni, ale
   może je przydzielić, jeśli inaczej nie da się obsadzić grafiku albo gdyby
   kosztowało to zbyt wiele równości.
@@ -92,9 +112,10 @@ generatora. Nie są obietnicą.
 ### Prywatność powodu
 
 Powód widzą wyłącznie: Ty, koordynatorzy i administratorzy. Inni członkowie
-zespołu widzą w macierzy i w panelu dnia, co zgłosiłeś („nie mogę”, „wolę
-nie” albo „chętnie”), ale bez powodu, i nie mogą tego zmienić. Konta
-podglądowe nie widzą dostępności w ogóle.
+zespołu widzą w macierzy i w panelu dnia, co zgłosiłeś („nie mogę”, „urlop”,
+„wolę nie” albo „chętnie”), ale bez powodu, i nie mogą tego zmienić. Konta
+podglądowe nie widzą dostępności w ogóle. W notatce do urlopu nie wpisuj
+powodów zdrowotnych.
 
 ## Zgłoszenie w imieniu innej osoby
 
@@ -106,9 +127,9 @@ imieniu (wybrana osoba też jest w adresie strony, jako `osoba=`):
 - może wpis usunąć,
 - operacja trafia do audytu jako „Zgłoszono dostępność (w imieniu)”.
 
-Jeśli „nie mogę” trafia na dyżur tej osoby, ramka pod kalendarzem mówi o tym
-jej imieniem, na przykład „Beata Lis ma dyżur PRIMARY 9 mar, a wpis to „nie
-mogę””. Zamiast **Poproś o zamianę…** ma dla każdego takiego dnia przycisk
+Jeśli „nie mogę” albo „urlop” trafia na dyżur tej osoby, ramka pod
+kalendarzem mówi o tym jej imieniem, na przykład „Beata Lis ma w czasie
+urlopu dyżur: 9 mar”. Zamiast **Poproś o zamianę…** każdy wiersz ma przycisk
 **Pokaż dzień**, który otwiera ten dzień w grafiku, gdzie można zmienić
 obsadę.
 
@@ -120,7 +141,9 @@ kalendarza; pozostałych sekcji ekranu wtedy nie ma.
 
 Dostępność wpływa na grafik tylko wtedy, gdy istnieje **przed** wygenerowaniem
 szkicu obejmującego te dni. Zgłoszenie po publikacji nie zmienia grafiku
-samo z siebie - trzeba wtedy skorzystać z [zamiany](zamiany.md).
+samo z siebie - trzeba wtedy skorzystać z [zamiany](zamiany.md). Dotyczy to
+także urlopu: wpisany na dzień z dyżurem zostawia dyżur u Ciebie, dopóki
+ktoś go nie przejmie albo koordynator nie zmieni obsady.
 
 ## Moje punkty
 

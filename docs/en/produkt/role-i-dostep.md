@@ -67,7 +67,8 @@ availability on behalf of a person who cannot do it themselves.
 A team member only views the availability others reported: it is changed by
 the author of the entry or by the coordinator and the administrator. The
 reason for unavailability is private between team members too: it is seen
-by the author of the entry and by the coordinator and the administrator.
+by the author of the entry and by the coordinator and the administrator. The
+same holds for leave: the team sees that someone is on leave, not the note.
 
 ## Accounts and sign-in
 

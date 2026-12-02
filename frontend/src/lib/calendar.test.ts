@@ -3,6 +3,7 @@ import { CalendarData } from '../api'
 import {
   assignmentsByCell,
   availabilityDutyConflicts,
+  blocksDuty,
   coverageGaps,
   hasDutyInRange,
   isCurrentAssignee,
@@ -126,26 +127,34 @@ describe('isCurrentAssignee', () => {
   })
 })
 
-describe('availabilityDutyConflicts', () => {
-  it('finds a hard unavailability covering an assigned slot', () => {
-    const calendar = data({
-      assignments: [assignment('2026-09-01', 'primary', 'Anna')],
-      availability: [{
-        member_id: 'm1',
-        kind: 'unavailable',
-        starts_on: '2026-09-01',
-        ends_on: '2026-09-02',
-        note: null,
-      }],
-    })
+describe('blocksDuty', () => {
+  it('holds for "unavailable" and leave, and for nothing else', () => {
+    expect((['unavailable', 'leave', 'prefer_not', 'prefer', 'clear', null, undefined] as const).map(blocksDuty))
+      .toEqual([true, true, false, false, false, false, false])
+  })
+})
 
-    expect(availabilityDutyConflicts(calendar)).toEqual([{
+describe('availabilityDutyConflicts', () => {
+  const on = (kind: CalendarData['availability'][number]['kind']) => data({
+    assignments: [assignment('2026-09-01', 'primary', 'Anna')],
+    availability: [{ member_id: 'm1', kind, starts_on: '2026-09-01', ends_on: '2026-09-02', note: null }],
+  })
+
+  it.each(['unavailable', 'leave'] as const)('finds a duty on a day its holder marked "%s", with the entry it collides with', (kind) => {
+    expect(availabilityDutyConflicts(on(kind))).toEqual([{
       member_id: 'm1',
       display_name: 'Anna',
       service_date: '2026-09-01',
       role: 'primary',
       note: null,
+      kind,
+      starts_on: '2026-09-01',
+      ends_on: '2026-09-02',
     }])
+  })
+
+  it('leaves a duty on a day of a soft preference alone', () => {
+    expect(availabilityDutyConflicts(on('prefer_not'))).toEqual([])
   })
 })
 
@@ -195,11 +204,11 @@ describe('staffingCandidates (MED6-03)', () => {
     expect(result.find((item) => item.id === 'm2')?.disabledReason).toBeUndefined()
   })
 
-  it('disables a person who is hard-unavailable that day', () => {
+  it.each(['unavailable', 'leave'] as const)('disables a person whose entry that day is "%s"', (kind) => {
     const calendar = roster({
       availability: [{
         member_id: 'm2',
-        kind: 'unavailable',
+        kind,
         starts_on: '2026-09-01',
         ends_on: '2026-09-01',
         note: null,

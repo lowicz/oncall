@@ -607,6 +607,7 @@ async def notify_availability_duty_conflict(
     *,
     member_name: str,
     duties: list[tuple[date, AssignmentRole]],
+    leave: bool = False,
     undo_id: uuid.UUID | None = None,
 ) -> None:
     settings = get_settings()
@@ -624,6 +625,7 @@ async def notify_availability_duty_conflict(
         member_name=member_name,
         duties=duties,
         app=Brand.from_settings(settings),
+        leave=leave,
     )
     first_day = min(day for day, _ in duties)
     for coordinator in coordinators:
@@ -653,6 +655,7 @@ async def notify_availability_created_on_behalf(
     starts_on: date,
     ends_on: date,
     note: str | None,
+    leave: bool = False,
     undo_id: uuid.UUID | None = None,
 ) -> None:
     """Tell the member that a coordinator filed availability in their name."""
@@ -670,6 +673,7 @@ async def notify_availability_created_on_behalf(
             ends_on=ends_on,
             note=note,
             app=Brand.from_settings(settings),
+            leave=leave,
         ),
         context={
             "event": "availability_created_on_behalf",

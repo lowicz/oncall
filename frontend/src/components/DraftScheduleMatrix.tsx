@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AssignmentRole, CalendarData, DraftSchedule, api } from '../api'
 import { useMessages } from '../i18n'
 import { availabilityLabels, cellLabel } from '../lib/labels'
-import { REQUIRED_ROLES, Roster, assignmentsByCell, availabilityByDay, monthGroups, startsWeek } from '../lib/calendar'
+import { REQUIRED_ROLES, Roster, assignmentsByCell, availabilityByDay, blocksDuty, monthGroups, startsWeek } from '../lib/calendar'
 import { formatDate, formatWeekday, warsawDate } from '../lib/dates'
 import { useDraftRoleSwap } from '../hooks/useDraftRoleSwap'
 import { useDraftStaffChange } from '../hooks/useDraftStaffChange'
@@ -80,7 +80,7 @@ export function DraftScheduleMatrix({ result, onChange, focus }: {
   const cellAvailability = useMemo(() => availabilityByDay(metadata.data?.availability ?? [], days), [metadata.data, days])
   const availabilityOf = (memberId: string, serviceDate: string) => cellAvailability.get(`${memberId}|${serviceDate}`)
   const selectedAvailability = selected ? availabilityOf(selected.member.id, selected.day.service_date) : undefined
-  const unavailable = selectedAvailability?.kind === 'unavailable'
+  const unavailable = blocksDuty(selectedAvailability?.kind)
   const staffChange = useDraftStaffChange({
     draft: result,
     roster,
@@ -167,7 +167,7 @@ export function DraftScheduleMatrix({ result, onChange, focus }: {
                     const conflict = conflictKeys.has(`${day.service_date}:${member.display_name}`)
                     const isSelected = selected?.day.service_date === day.service_date && selected.member.id === member.id
                     return (
-                      <td key={day.service_date} className={cx(day.is_day_off && 'we', startsWeek(day) && 'wk', day.service_date === today && 'td', conflict && 'gap')}>
+                      <td key={day.service_date} className={cx(day.is_day_off && 'we', startsWeek(day) && 'wk', day.service_date === today && 'td', conflict && 'gap', availability?.kind === 'leave' && 'lv')}>
                         <button
                           type="button"
                           className={cx('cell', isSelected && 'cell-sel', day.events.length > 0 && 'cell-ev')}

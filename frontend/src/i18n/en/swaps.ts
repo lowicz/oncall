@@ -140,7 +140,7 @@ export const swaps: Messages['swaps'] = {
     splitsPairTolerated: (given: string, kept: string) => `You give only ${given}, and ${kept} stays with you. The replacement cannot take ${kept} that day, so this is an allowed exception to the pair rule.`,
     noUpcomingDuties: 'No upcoming duties',
     pickDuty: 'Pick a duty',
-    unavailableCollision: 'conflict: unavailable',
+    unavailableCollision: 'conflict: unavailable or leave',
     replacement: 'Replacement',
     candidatesMeta: 'best fit first',
     bestMatch: 'best match',

@@ -489,7 +489,7 @@ describe('GeneratorPanel hard unavailability conflicts', () => {
     expect(decision).toHaveTextContent('Blokują publikację: Anna Kowalska · PRIMARY wt 3 lis, Anna Kowalska · SECONDARY śr 4 lis.')
     expect(screen.queryByText('Reguły twarde spełnione')).not.toBeInTheDocument()
     // The problems table lists both conflicts by person, with a way to the cell.
-    expect(screen.getAllByText('Dyżur w dniu „nie mogę”')).toHaveLength(2)
+    expect(screen.getAllByText('Dyżur w dniu „nie mogę” lub urlopu')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Popraw' })).toHaveLength(2)
   })
 

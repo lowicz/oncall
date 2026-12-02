@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from oncall.domain.team import Member
-from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
+from oncall.domain.vocabulary import AssignmentRole
 from oncall.fairness import EligibilityPeriod, FairnessMemberInput
 from oncall.infrastructure.sqlalchemy.team import to_member
 from oncall.infrastructure.sqlalchemy.team_models import TeamMember
@@ -70,7 +70,7 @@ class SqlAlchemySchedulingTeam:
                 unavailable_periods=[
                     (entry.starts_on, entry.ends_on)
                     for entry in member.availability
-                    if entry.kind == AvailabilityKind.unavailable
+                    if entry.kind.blocks_duty
                 ],
             )
             for member in rows

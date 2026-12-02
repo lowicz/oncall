@@ -13,7 +13,7 @@ Reguły twarde dotyczące slotów:
 - `11–19` występuje **wyłącznie w polskie dni robocze**. W soboty, niedziele i
   dni ustawowo wolne nie jest generowana ani możliwa do dodania ręcznie.
 - Obsadzić slot może tylko osoba z ważnym eligibility na tę rolę i ten dzień.
-- Osoba ze zgłoszonym „nie mogę” w danym dniu nie zostanie do niego przydzielona.
+- Osoba ze zgłoszonym „nie mogę” albo „urlop” w danym dniu nie zostanie do niego przydzielona.
 
 ## Pokrycie dobowe
 
@@ -44,13 +44,21 @@ od” i opcjonalne „wyjście do”.
 
 ## Dostępność
 
-Członek zespołu zgłasza zakresy dat w trzech rodzajach:
+Członek zespołu zgłasza zakresy dat w czterech rodzajach:
 
 | Rodzaj | Etykieta | Siła |
 | --- | --- | --- |
 | `unavailable` | **Nie mogę** | **reguła twarda** - solver nie obsadzi tego dnia |
+| `leave` | **Urlop** | **reguła twarda**, ta sama co „nie mogę” - cały dzień poza pracą |
 | `prefer_not` | Wolę nie | preferencja miękka - solver unika, ale może przydzielić |
 | `prefer` | Chętnie wezmę | preferencja miękka - solver preferuje |
+
+„Nie mogę” i „urlop” blokują dyżur tak samo: w generatorze, przy korekcie,
+zamianie i publikacji, i tak samo obniżają oczekiwany udział w raporcie
+sprawiedliwości. Są osobnymi wpisami, bo znaczą co innego dla zespołu: „nie
+mogę” to ograniczenie w dniu pracy, a urlop to dzień nieobecności, który
+zespół widzi w grafiku. Urlop to zawsze całe dni; aplikacja nie prowadzi
+akceptacji, limitów ani rodzajów urlopu.
 
 Powód jest opcjonalny i prywatny: widzi go autor wpisu oraz koordynator i
 administrator. Koordynator i administrator mogą zgłosić dostępność w imieniu

@@ -26,8 +26,10 @@ export function LegendPopover({ showAvailability, gridKeys = false, trigger, ope
           <>
             <div className="pop-h">{t.legend.availability}</div>
             <div className="pop-row"><AvailabilityMark kind="unavailable" withLabel /></div>
+            <div className="pop-row"><AvailabilityMark kind="leave" withLabel /></div>
             <div className="pop-row"><AvailabilityMark kind="prefer_not" withLabel /></div>
             <div className="pop-row"><AvailabilityMark kind="prefer" withLabel /></div>
+            <div className="pop-row"><span className="pop-swatch pop-swatch-leave" aria-hidden="true" /> {t.legend.leaveBand}</div>
           </>
         )}
         <div className="pop-h">{t.legend.marks}</div>

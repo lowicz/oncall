@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMonday, isoWeek, monthFromName, relativeDay, warsawDate, weekdays, weekdaysFromMonday, formatMoment, formatClock, formatDate, formatDateLong, formatDay, formatDayShort, formatMonth, formatRange, formatShortDate, formatWeekday, fourWeekRangeEnd, isIsoDate, daysBetween, weeksBetween, weeksWord } from './dates'
+import { isMonday, isoWeek, monthFromName, relativeDay, warsawDate, weekdays, weekdaysFromMonday, formatMoment, formatClock, formatDate, formatDateLong, formatDay, formatDayList, formatDayShort, formatMonth, formatRange, formatShortDate, formatWeekday, fourWeekRangeEnd, isIsoDate, daysBetween, weeksBetween, weeksWord } from './dates'
 
 describe('global date formatting', () => {
   it('formats API dates and timestamps as DD-MM-YYYY', () => {
@@ -81,6 +81,10 @@ describe('dates in running text', () => {
     expect(formatRange('2026-10-04', '2026-10-04')).toBe('4 paź')
     expect(formatRange('2026-10-04', '2026-10-31')).toBe('4 – 31 paź')
     expect(formatRange('2026-12-20', '2027-01-03')).toBe('20 gru 2026 – 3 sty 2027')
+    // Several days in running text share the month when they can.
+    expect(formatDayList(['2026-12-07'])).toBe('7 gru')
+    expect(formatDayList(['2026-12-07', '2026-12-10', '2026-12-11'])).toBe('7, 10 i 11 gru')
+    expect(formatDayList(['2026-11-30', '2026-12-01'])).toBe('30 lis i 1 gru')
   })
 
   it('counts and declines weeks', () => {

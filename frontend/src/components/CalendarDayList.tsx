@@ -45,6 +45,9 @@ export function CalendarDayList({ data, displayName, gaps, onSelectDay, selected
       {data.days.map((day, index) => {
         const missing = gapsByDate.get(day.service_date) ?? []
         const mine = me && dayAvailability.get(`${me.id}|${day.service_date}`)
+        // The band of the matrix, in words: the colleagues on leave that day
+        // (the reader's own entry is the mark beside it).
+        const onLeave = data.members.filter((member) => member.id !== me?.id && dayAvailability.get(`${member.id}|${day.service_date}`)?.kind === 'leave')
         return (
           <Fragment key={day.service_date}>
             {weekHeading(day, index)}
@@ -83,6 +86,8 @@ export function CalendarDayList({ data, displayName, gaps, onSelectDay, selected
                     </button>
                   )
                 })}
+                {/* A span: a `div` here is the two-column role row. */}
+                {onLeave.length > 0 && <span className="small muted">{t.onLeave(onLeave.map((member) => member.display_name).join(', '))}</span>}
                 {(day.is_day_off || day.events.length > 0 || mine) && (
                   <div className="row row-gap-6 small">
                     {day.is_day_off && <Tag>{day.holiday_name ?? '2X'}</Tag>}

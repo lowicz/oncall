@@ -35,7 +35,7 @@ temu można zamienić pojedynczy dzień, nie ruszając reszty tygodnia.
 | --- | --- |
 | **dyżur (on-call)** | obsada jednej roli w jednym dniu |
 | **eligibility** | uprawnienie osoby do pełnienia danej roli w danym zakresie dat |
-| **dostępność** | zgłoszenie osoby: „nie mogę”, „wolę nie”, „chętnie wezmę” |
+| **dostępność** | zgłoszenie osoby: „nie mogę”, „urlop”, „wolę nie”, „chętnie wezmę” |
 | **szkic (draft)** | wynik generatora; nie obowiązuje nikogo |
 | **publikacja** | moment, od którego grafik obowiązuje i jest widoczny dla wszystkich |
 | **override** | ręczna korekta jednego slotu opublikowanego grafiku |

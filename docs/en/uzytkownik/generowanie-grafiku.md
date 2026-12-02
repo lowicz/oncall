@@ -85,7 +85,8 @@ Above the matrix there is **one decision panel**:
   fairness criterion (met, missed, or missed through **an imbalance from before
   the draft**),
 - **why** - the people on duty on an “Unavailable” day who block the publication,
-  with the role and the day; with an incomplete solver solution, a hint to
+  with the role and the day (leave counts here and below exactly as
+  “Unavailable” does); with an incomplete solver solution, a hint to
   click a cell with a gap and enter a person; under it the points spread
   before and after the draft,
 - **one main action**: on a draft with hard problems **Fix *N* problems**

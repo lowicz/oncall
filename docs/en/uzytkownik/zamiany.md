@@ -82,7 +82,7 @@ Once a request has been started, closing the panel, going to another screen, or 
 1. In the **My duty** field pick your upcoming duty. The list has one item a
    day: the date, every role you hold that day (for example “SECONDARY +
    11–19”) and how far away the day is. A duty colliding with your
-   “Unavailable” entry is marked. A day with two roles has the **I give**
+   “Unavailable” or “Leave” entry is marked. A day with two roles has the **I give**
    choice under the field (see below).
 2. Under the field appears the **Replacement** list: eligible and available
    people who do not hold the opposite role that day, best fit first. A
@@ -203,7 +203,7 @@ The rules of an exchange:
   stays with the replacement (the exception to the anchor, a warning only);
   taking one role of an anchored pair splits it and needs an acknowledgement,
 - you need eligibility for every role taken in return and must have no
-  “Unavailable” entry that day,
+  “Unavailable” or “Leave” entry that day,
 - no other open request may cover the duty taken in return,
 - the two duties may belong to different published schedules.
 

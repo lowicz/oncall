@@ -11,6 +11,7 @@ MAX_ENTRY_DAYS = 366
 
 KIND_LABELS = {
     AvailabilityKind.unavailable: "nie mogę",
+    AvailabilityKind.leave: "urlop",
     AvailabilityKind.prefer_not: "wolę nie",
     AvailabilityKind.prefer: "chętnie wezmę",
 }

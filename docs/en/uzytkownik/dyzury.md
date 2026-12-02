@@ -25,8 +25,8 @@ a range starting the day after the end of the published schedule.
 
 Under the header is a row of risk badges, about the visible range only: days
 without full coverage, days outside the published range and, for a
-coordinator, people on duty on a day of a filed “Unavailable”. A badge that
-leads to a day ends in an arrow.
+coordinator, duties of people who are on leave or “Unavailable” that day. A
+badge that leads to a day ends in an arrow.
 
 Below is the **Next 4 weeks** section with the same matrix as on the Schedule
 screen and the same strip of controls in the section header: length 2 / 4 / 8
@@ -45,7 +45,14 @@ On a phone the screen replaces the “On duty now” strip with three cards -
 in; your own card has none) and who takes the role next. On a Saturday, Sunday or holiday the `11–19`
 card shows that this shift is **not applicable** - it is not a gap in the
 staffing. Under the cards a team member sees their next duty, and the schedule
-is a list of days.
+is a list of days; a day also says who of the team is on leave then (“On
+leave: Marek Nowak”).
+
+When the person holding today's duty has a leave entry for today and nobody
+took the duty over, the “On duty now” strip and the card say so beside the
+name: **on leave** and **no cover**. Signed-in team members, coordinators and
+administrators see it; a viewer account and a share link get no availability
+data.
 
 ## Handing over the number
 
@@ -173,8 +180,12 @@ A cell combines two pieces of information:
 | What | How it looks |
 | --- | --- |
 | duty | `P` (`PRIMARY`), `S` (`SECONDARY`), `11–19` |
-| availability | “Unavailable”, “Prefer not”, “Willing” |
+| availability | “Unavailable”, “Leave”, “Prefer not”, “Willing” |
 | correction or swap | a separate status, not just a different colour |
+
+Leave is a band along the person's row in the matrix: a lighter background
+and a line along the bottom across all the days of the leave, with the letter
+`L` in each day. A role mark on that band is a duty during the leave.
 
 Colour is never the only carrier of information - every state also has a text
 label, read by a screen reader as well. The **Legend** item in the **⋯** menu
@@ -184,8 +195,9 @@ above the matrix expands the list of symbols; `Esc` closes it.
 
 On the Now screen, above the matrix, is a row of badges: days of the published
 schedule without full coverage (clicking jumps to the first such day), days
-outside the published range, people on duty on a day of a filed
-“Unavailable” (clicking jumps to the first such day), or **Full coverage**
+outside the published range, duties of people who are on leave or
+“Unavailable” that day (the badge counts duties, for example “4 duties held
+by people on leave”; clicking jumps to the first such day), or **Full coverage**
 when everything is fine.
 Narrowing the view cannot hide an active conflict without this message. The
 Schedule shows the same matrix without the risk row; days without coverage
@@ -289,14 +301,22 @@ From this panel:
   from the day panel; deleting works at once, and the notification has an
   **Undo** button that brings the event back for a few seconds.
 
-When someone holds a duty on a day they reported “Unavailable” for, a
-coordinator sees a frame above the day's staffing, “Conflict: Jan Wiśniewski
-holds PRIMARY on 14 Mar despite reporting “Unavailable””, with the reason given
-and a **Change person…** button that opens the staffing change of that
-role. A screen reader reads the same text with the role row.
+When someone holds a duty on a day they reported “Unavailable” or leave for, a
+coordinator sees a frame above the day's staffing, one per person: “Conflict:
+Jan Wiśniewski holds PRIMARY on 14 Mar despite reporting “Unavailable”” or
+“Conflict: Marek Nowak holds SECONDARY and 11–19 despite being on leave (7 –
+11 Dec)”, with the reason given and a **Change person on SECONDARY and
+11–19…** button that opens the staffing change of those roles. When the same
+entry collides with duties on several days, the frame says which conflict
+this is (“Conflict 2 of 3 in this leave.”) and has a **Next: Fri 11 Dec**
+link to the following such day; after the last one a message confirms that
+every duty in that leave is covered. A screen reader reads the same text with
+the role row, and a matrix cell with a duty on such a day carries the word
+“conflict” in its name.
 
 The whole team sees everyone's reported availability in the matrix and in
-the day panel. Reasons for unavailability stay private: a coordinator sees them in the
+the day panel; a leave is given there with its whole range (“Marek Nowak:
+Leave (7 – 11 Dec)”). Reasons for unavailability stay private: a coordinator sees them in the
 details, a team member only on their own entries, and a viewer account gets
 no availability data at all.
 

@@ -118,6 +118,9 @@ export interface CurrentDuty {
   is_override: boolean
   next_assignee_name: string | null
   next_service_date: string | null
+  /** The holder has a leave entry today and still holds the duty. Never
+   *  true for a viewer or a share link, who see no availability. */
+  on_leave?: boolean
 }
 
 export interface PublishedSchedule {
@@ -214,7 +217,7 @@ export interface SwapRequest {
   rule_violations?: RuleViolation[]
 }
 
-export type AvailabilityKind = 'unavailable' | 'prefer_not' | 'prefer'
+export type AvailabilityKind = 'unavailable' | 'leave' | 'prefer_not' | 'prefer'
 
 export interface AvailabilityEntry {
   id: string

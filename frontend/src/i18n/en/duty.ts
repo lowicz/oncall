@@ -16,6 +16,8 @@ export const duty: Messages['duty'] = {
     holiday: (name: string) => `holiday · ${name}`,
     dayOff: 'day off · 2X',
     offline: 'no connection',
+    onLeave: 'on leave',
+    uncovered: 'no cover',
   },
   card: {
     now: 'now',

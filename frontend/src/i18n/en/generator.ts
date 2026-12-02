@@ -308,7 +308,7 @@ export const generator: Messages['generator'] = {
   },
   problems: {
     kinds: {
-      conflict: 'Duty on an “Unavailable” day',
+      conflict: 'Duty on an “Unavailable” or leave day',
       rule: 'Hard rule broken',
       solver: 'Solver warning',
       gap: 'Gap before the draft',
@@ -333,7 +333,7 @@ export const generator: Messages['generator'] = {
     soft: 'soft',
     fix: 'Fix',
     showDay: 'Show day',
-    hardRulesSummary: (violations: string) => `Hard rules (one on-call role per person and day, at most 3 on-call duties in 7 days and 2 days of rest after a run, an undivided block of days off, 11–19 on working days only, eligibility, “Unavailable”): ${violations}.`,
+    hardRulesSummary: (violations: string) => `Hard rules (one on-call role per person and day, at most 3 on-call duties in 7 days and 2 days of rest after a run, an undivided block of days off, 11–19 on working days only, eligibility, “Unavailable” and leave): ${violations}.`,
     violations: (count: number) => pluralEn(count, ['violation', 'violations']),
     docsLink: 'Full list of rules in the documentation',
   },

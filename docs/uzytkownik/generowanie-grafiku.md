@@ -80,7 +80,8 @@ Nad macierzą jest **jeden panel decyzji**:
   sprawiedliwości (spełnione, niespełnione albo niespełnione przez **nierówność
   sprzed szkicu**),
 - **dlaczego** - osoby, które mają dyżur w dniu „nie mogę” i blokują
-  publikację, z rolą i dniem; przy niepełnym rozwiązaniu solvera wskazówka,
+  publikację, z rolą i dniem (urlop liczy się tu i niżej tak samo jak „nie
+  mogę”); przy niepełnym rozwiązaniu solvera wskazówka,
   aby kliknąć komórkę z luką i wpisać osobę; pod spodem rozrzut punktów przed
   i po szkicu,
 - **jedna akcja główna**: w szkicu z problemami twardymi **Popraw *N*

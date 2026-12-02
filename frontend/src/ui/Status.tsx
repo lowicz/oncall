@@ -3,7 +3,7 @@ import { cx } from './cx'
 import { Icon } from './Icon'
 import { Tooltip } from './Tooltip'
 import { AssignmentRole, AvailabilityKind } from '../api'
-import { availabilityLabels, roleLabels, shortRoleLabels } from '../lib/labels'
+import { availabilityCodes, availabilityLabels, availabilityTone, roleLabels, shortRoleLabels } from '../lib/labels'
 import { printedPoints, signedPoints } from '../lib/numbers'
 import { useMessages } from '../i18n/messages'
 
@@ -101,15 +101,12 @@ export function RoleLabel({ role, className }: { role: AssignmentRole; className
   return <span className={cx('lbl', `lbl-${roleClass[role]}`, className)}>{roleLabels()[role]}</span>
 }
 
-const availClass: Record<AvailabilityKind, string> = { unavailable: 'na', prefer_not: 'wn', prefer: 'ch' }
-const availCode: Record<AvailabilityKind, string> = { unavailable: 'N', prefer_not: 'W', prefer: 'C' }
-
-/** One-letter availability code on its colour: N (nie mogę), W (wolę nie), C (chętnie). */
+/** One-letter availability code on its colour; the letter follows the language. */
 export function AvailabilityMark({ kind, className, withLabel }: { kind: AvailabilityKind; className?: string; withLabel?: boolean }) {
   return (
     <span className={cx('am-wrap', className)}>
-      <span className={cx('am', `am-${availClass[kind]}`)} aria-hidden={withLabel ? true : undefined} title={withLabel ? undefined : availabilityLabels()[kind]}>
-        {availCode[kind]}
+      <span className={cx('am', `am-${availabilityTone[kind]}`)} aria-hidden={withLabel ? true : undefined} title={withLabel ? undefined : availabilityLabels()[kind]}>
+        {availabilityCodes()[kind]}
       </span>
       {withLabel && <span>{availabilityLabels()[kind]}</span>}
       {!withLabel && <span className="sr-only">{availabilityLabels()[kind]}</span>}

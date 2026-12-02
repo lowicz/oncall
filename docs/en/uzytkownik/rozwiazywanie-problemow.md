@@ -79,7 +79,7 @@ The hard rules contradict the staffing. The screen gives the specific
 conflicts. Typical causes:
 
 - too few people eligible for the role on a given day,
-- overlapping “Unavailable” entries,
+- overlapping “Unavailable” entries and leaves,
 - a weekend block that nobody can take in its entirety,
 - `11–19` required from a person without eligibility under a hard anchor.
 

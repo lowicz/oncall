@@ -159,6 +159,9 @@ class CurrentDuty:
     is_day_off: bool
     next_assignee_name: str | None
     next_service_date: date | None
+    #: The holder has a leave entry on this day and nobody took the duty
+    #: over. Known to the team only, like every availability entry.
+    on_leave: bool = False
 
 
 @dataclass(frozen=True)

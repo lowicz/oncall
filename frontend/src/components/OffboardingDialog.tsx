@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { AssignmentRole, RuleViolation, TeamMember, api } from '../api'
 import { addDays, formatDate, formatDayShort, formatRange } from '../lib/dates'
 import { useDutiesAfterExit } from '../hooks/useDutiesAfterExit'
+import { blocksDuty } from '../lib/calendar'
 import { roleLabels } from '../lib/labels'
 import { inOrder } from '../lib/sequence'
 import { locale, useMessages } from '../i18n'
@@ -64,7 +65,7 @@ export function OffboardingDialog({ open, member, activeUntil, onClose, onDone, 
     (load.get(left.id) ?? 0) - (load.get(right.id) ?? 0) || left.display_name.localeCompare(right.display_name, locale())
   const candidates = (day: string, role: AssignmentRole) => found.members.filter((candidate) => candidate.id !== member.id
     && candidate.eligibility?.some((period) => period.role === role && period.starts_on <= day && (!period.ends_on || period.ends_on >= day))
-    && !found.availability.some((entry) => entry.member_id === candidate.id && entry.kind === 'unavailable' && entry.starts_on <= day && entry.ends_on >= day))
+    && !found.availability.some((entry) => entry.member_id === candidate.id && blocksDuty(entry.kind) && entry.starts_on <= day && entry.ends_on >= day))
     .sort(byLoad)
   // "The same replacement for all" offers anyone who can take at least one
   // duty and fills only the duties they can take; the rest keep their pick.

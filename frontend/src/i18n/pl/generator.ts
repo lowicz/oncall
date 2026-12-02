@@ -318,7 +318,7 @@ export const generator = {
   },
   problems: {
     kinds: {
-      conflict: 'Dyżur w dniu „nie mogę”',
+      conflict: 'Dyżur w dniu „nie mogę” lub urlopu',
       rule: 'Złamana reguła twarda',
       solver: 'Ostrzeżenie solvera',
       gap: 'Luka przed szkicem',
@@ -343,7 +343,7 @@ export const generator = {
     soft: 'miękka',
     fix: 'Popraw',
     showDay: 'Pokaż dzień',
-    hardRulesSummary: (violations: string) => `Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę”): ${violations}.`,
+    hardRulesSummary: (violations: string) => `Reguły twarde (jedna rola on-call na osobę i dzień, najwyżej 3 dyżury on-call w 7 dniach i 2 dni przerwy po serii, nierozdzielny blok dni wolnych, 11–19 tylko w dni robocze, kwalifikacje, „nie mogę” i urlop): ${violations}.`,
     violations: (count: number) => (count === 0 ? '0 naruszeń' : `${count} ${count === 1 ? 'naruszenie' : count < 5 ? 'naruszenia' : 'naruszeń'}`),
     docsLink: 'Pełna lista reguł w dokumentacji',
   },

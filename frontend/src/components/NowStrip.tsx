@@ -5,7 +5,7 @@ import { roleLabels } from '../lib/labels'
 import { coverageEnd, formatUntil } from '../lib/coverage'
 import { phoneTextNational, telHref } from '../lib/phone'
 import { locale, useMessages } from '../i18n'
-import { RoleLabel, Skeleton, cx } from '../ui'
+import { RoleLabel, Skeleton, Tag, cx } from '../ui'
 import { heldNumber, useForwardingNow } from '../hooks/useForwardingNow'
 import { useBelowWide } from '../hooks/useMediaQuery'
 import { NumberPill } from './NumberHandover'
@@ -71,12 +71,14 @@ export function NowStrip({ children }: { children?: React.ReactNode }) {
             ) : duty ? (
               <>
                 <span className="now-who" title={duty.assignee_name}>{duty.assignee_name}</span>
+                {duty.on_leave && <Tag>{t.onLeave}</Tag>}
                 {duty.contact_phone && (
                   <a className="now-tel" href={telHref(duty.contact_phone)}>
                     {phoneTextNational(duty.contact_phone)}
                   </a>
                 )}
                 {slotPill(role, duty.assignee_name)}
+                {duty.on_leave && <span className="now-uncovered">{t.uncovered}</span>}
                 <span className={cx('now-until', stale && 'now-stale')} title={stale && updated ? t.asOf(updated.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })) : undefined}>
                   {stale && updated
                     ? t.asOfInline(updated.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }))

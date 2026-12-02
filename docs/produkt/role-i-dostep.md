@@ -67,7 +67,8 @@ zrobić tego sama.
 Dostępność zgłoszoną przez innych członek zespołu tylko ogląda: zmienia ją
 autor wpisu albo koordynator i administrator. Powód niedostępności jest
 prywatny również między członkami zespołu: widzi go autor wpisu oraz
-koordynator i administrator.
+koordynator i administrator. Dotyczy to także urlopu: zespół widzi, że ktoś
+ma urlop, ale nie widzi notatki.
 
 ## Konta i logowanie
 

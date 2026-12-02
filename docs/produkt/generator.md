@@ -16,7 +16,7 @@ zestaw reguł jest sprzeczny, pokazuje konkretne konflikty.
 - `PRIMARY` ≠ `SECONDARY` w tym samym dniu,
 - `11–19` wyłącznie w polskie dni robocze,
 - eligibility na rolę i dzień,
-- zgłoszone „nie mogę”,
+- zgłoszone „nie mogę” i „urlop”,
 - nierozdzielny blok weekendowy i świąteczny,
 - limit 3 dyżurów w 7 dniach i 2 dni odpoczynku po serii (poza trybem
   tygodniowym; zawieszane z jawnym ostrzeżeniem, gdy są niewykonalne),

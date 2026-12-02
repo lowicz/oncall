@@ -298,6 +298,20 @@ describe('DraftScheduleMatrix inspector', () => {
     expect(within(panel).queryByRole('button', { name: /Zamień miejscami/ })).not.toBeInTheDocument()
   })
 
+  it('draws a leave as a band and refuses a duty on it like "nie mogę"', async () => {
+    vi.spyOn(api, 'calendar').mockResolvedValue({ ...weekend, availability: [{ member_id: 'm2', kind: 'leave', starts_on: '2026-09-26', ends_on: '2026-09-26', note: null }] })
+    vi.spyOn(api, 'draftFairnessImpact').mockResolvedValue(impact)
+    renderScreen(<DraftScheduleMatrix result={weekendDraft} onChange={() => {}} />)
+
+    const saturday = await screen.findByRole('button', { name: /^Marek Nowak, sob 26-09-2026/ })
+    expect(saturday.closest('td')).toHaveClass('lv')
+    expect((await screen.findByRole('button', { name: /^Marek Nowak, niedz 27-09-2026/ })).closest('td')).not.toHaveClass('lv')
+    fireEvent.click(saturday)
+    const panel = await screen.findByRole('dialog', { name: 'Wstaw: Marek Nowak · 26-09-2026' })
+    expect(within(panel).getByText('Marek Nowak: Urlop').closest('.box')).toHaveTextContent('Przydział zostanie odrzucony.')
+    expect(within(panel).getByRole('button', { name: 'Przypisz w szkicu' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('opens on the role a person holds, prices a day off at two points and names the holiday', async () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(weekend)
     vi.spyOn(api, 'draftFairnessImpact').mockResolvedValue({

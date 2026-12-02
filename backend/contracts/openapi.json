@@ -464,8 +464,10 @@
         "type": "object"
       },
       "AvailabilityKind": {
+        "description": "What a person reports about a day.\n\n`unavailable` and `leave` both keep the person off duty that day; they\nstay two entries because the team reads them apart: one is a constraint\non a day at work, the other a whole day away. The other two are wishes.",
         "enum": [
           "unavailable",
+          "leave",
           "prefer_not",
           "prefer"
         ],
@@ -1369,6 +1371,11 @@
               }
             ],
             "title": "Next Service Date"
+          },
+          "on_leave": {
+            "default": false,
+            "title": "On Leave",
+            "type": "boolean"
           },
           "role": {
             "$ref": "#/components/schemas/AssignmentRole"

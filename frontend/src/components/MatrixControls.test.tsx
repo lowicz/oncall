@@ -82,6 +82,9 @@ describe('MatrixControls', () => {
     await chooseFromMenu('Więcej', 'Legenda')
     const legend = await screen.findByRole('dialog', { name: 'Legenda' })
     expect(within(legend).getByText('Dostępność')).toBeInTheDocument()
+    // Leave has its letter among the marks and a row for the band it draws in the matrix.
+    expect(within(legend).getByText('Urlop')).toBeInTheDocument()
+    expect(within(legend).getByText('Pasmo w wierszu osoby: urlop')).toBeInTheDocument()
     expect(within(legend).getByText(/po zamianie/)).toBeInTheDocument()
   })
 

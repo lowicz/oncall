@@ -23,7 +23,7 @@ export const mine: Messages['mine'] = {
     partnerRoles: { primary: 'Primary', secondary: 'Secondary', late_shift: '11–19' },
     afterCorrection: 'after a correction',
     collision: 'clash',
-    showCollision: (day: string) => `Clash with your unavailability on ${day}: show in the calendar`,
+    showCollision: (day: string) => `Clash with your availability entry on ${day}: show in the calendar`,
   },
   calendar: {
     label: (month: string) => `Availability calendar, ${month}`,
@@ -32,11 +32,6 @@ export const mine: Messages['mine'] = {
     duty: (roles: string) => `duty: ${roles}`,
     dutyCollision: 'collides with a duty',
     entryTitle: (kind: string, note: string) => `${kind}: ${note}`,
-    marks: {
-      unavailable: 'U',
-      prefer_not: 'P',
-      prefer: 'W',
-    },
   },
   availability: {
     heading: 'My availability',
@@ -47,9 +42,21 @@ export const mine: Messages['mine'] = {
     brush: 'Mark as',
     brushes: {
       unavailable: 'unavailable',
+      leave: 'leave',
       prefer_not: 'prefer not',
       prefer: 'willing',
       clear: "Eraser (removes the day's entry)",
+    },
+    brushHints: {
+      unavailable: 'You will not take a duty that day, for example a busy afternoon. When you are away from work the whole day, pick “leave”.',
+      leave: 'You are away from work the whole day. It blocks a duty like “unavailable”, and the team sees the leave in the schedule.',
+      prefer_not: 'You would rather have no duty that day. The generator takes it into account, but may still assign you.',
+      prefer: 'You are willing to take a duty that day. The generator takes it into account.',
+      clear: 'Removes the entry from the marked days.',
+    },
+    intro: {
+      title: 'New: “leave”',
+      body: 'Mark the days you are away from work with it. The team sees the leave in the schedule.',
     },
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
@@ -62,10 +69,12 @@ export const mine: Messages['mine'] = {
       link: 'Legend',
       title: 'Calendar legend',
       duty: 'Dot: you have a duty that day.',
-      collision: 'Amber outline: an “unavailable” entry on a day with a duty.',
+      collision: 'Outline: you have a duty on a day marked “unavailable” or “leave”.',
     },
     note: 'Reason for the next entries',
     noteHint: 'Optional · visible to coordinators and administrators.',
+    leaveNote: 'Note for the leave',
+    leaveNoteHint: 'Optional · visible to coordinators and administrators. Do not write health reasons.',
     range: {
       from: (day: string) => `Range: from ${day}`,
       entry: (kind: string, note: string) => `This day: “${kind}”, reason: ${note}.`,
@@ -73,26 +82,46 @@ export const mine: Messages['mine'] = {
       closeToClear: 'Tap the last day to clear the whole range.',
     },
     collision: {
-      title: (days: number, duties: number, roles: string, day: string) => (days === 1
-        ? `You have a ${roles} duty on ${day} and are filing “unavailable”`
-        : `You have ${pluralEn(duties, ['duty', 'duties'])} on “unavailable” days`),
-      titleFor: (name: string, days: number, duties: number, roles: string, day: string) => (days === 1
-        ? `${name} has a ${roles} duty on ${day} and the entry is “unavailable”`
-        : `${name} has ${pluralEn(duties, ['duty', 'duties'])} on “unavailable” days`),
-      askForSwap: (count: number) => (count === 1
-        ? 'The entry does not lift the duty. Ask someone to swap that day.'
-        : 'The entry does not lift the duties. Ask someone to swap those days.'),
-      fixInSchedule: (count: number) => (count === 1
-        ? 'The entry does not lift the duty. Change who covers that day in the schedule.'
-        : 'The entry does not lift the duties. Change who covers those days in the schedule.'),
-      requestSwap: (day: string) => `Request a swap · ${day}`,
-      openDay: (day: string) => `Show day · ${day}`,
+      title: (entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+        leave: count === 1 ? `You have a duty during your leave: ${days}` : `You have duties during your leave: ${days}`,
+        unavailable: count === 1 ? `You have a duty on an “unavailable” day: ${days}` : `You have duties on “unavailable” days: ${days}`,
+        both: `You have duties on days marked “unavailable” or “leave”: ${days}`,
+      }[entry]),
+      titleFor: (name: string, entry: 'leave' | 'unavailable' | 'both', count: number, days: string) => ({
+        leave: count === 1 ? `${name} has a duty during the leave: ${days}` : `${name} has duties during the leave: ${days}`,
+        unavailable: count === 1 ? `${name} has a duty on an “unavailable” day: ${days}` : `${name} has duties on “unavailable” days: ${days}`,
+        both: `${name} has duties on days marked “unavailable” or “leave”: ${days}`,
+      }[entry]),
+      stays: (entry: 'leave' | 'unavailable' | 'both', count: number): string => {
+        const what = entry === 'leave' ? 'Leave' : 'The entry'
+        return count === 1
+          ? `${what} does not lift the duty: it stays yours until someone takes it over. The coordinators get an e-mail about it.`
+          : `${what} does not lift the duties: they stay yours until someone takes them over. The coordinators get an e-mail about it.`
+      },
+      fixInSchedule: (count: number): string => (count === 1
+        ? 'The entry does not lift the duty. Change the staffing of that day in the schedule.'
+        : 'The entry does not lift the duties. Change the staffing of those days in the schedule.'),
+      soon: (when: string, roles: string) => `The duty ${when} (${roles}) is still yours. Call the coordinator.`,
+      requestSwap: 'Request a swap…',
+      requestSwapOn: (day: string) => `Request a swap · ${day}`,
+      openDay: 'Show day',
+      openDayOn: (day: string) => `Show day · ${day}`,
+      requested: (name: string) => `request sent: ${name}, pending`,
+      awaitingCoordinator: (name: string) => `request sent: ${name}, waiting for the coordinator`,
+    },
+    weekend: {
+      title: (range: string) => `The weekend ${range} is not covered by the leave`,
+      body: 'The generator may assign you a duty then.',
+      bodyFor: (name: string) => `The generator may then assign a duty to ${name}.`,
+      add: 'Add the weekend to the leave',
     },
     onBehalfBefore: 'Filing on behalf of:',
     onBehalfAfter: 'they will be notified and can remove the entry.',
     notInRotation: 'Your account is not in the rotation - pick the person you are filing for.',
     cleared: (range: string) => `Cleared: ${range}`,
     saved: (range: string, kind: string) => `Saved: ${range} “${kind}”`,
+    replaced: (entries: Array<{ kind: string; range: string }>) => `Replaced: ${entries.map(({ kind, range }) => `“${kind}” ${range}`).join(', ')}`,
+    clearedLeave: 'Duties handed over during the leave stay with the people who took them.',
     undo: 'Undo',
     undoFailed: (range: string) => `Not undone: ${range}. Try again.`,
     notSaved: (range: string) => `Not saved: ${range}. Try again.`,
