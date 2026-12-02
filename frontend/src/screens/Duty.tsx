@@ -54,7 +54,7 @@ export function DutyCard({ duty, role, viewerName, todayDayOff, holidayName, num
           : duty?.assignee_name ?? t.unassigned}
       </div>
       {duty?.on_leave && (
-        <div className="row row-gap-6">
+        <div className="now-leave row-gap-6">
           <Tag>{nowStrip.onLeave}</Tag>
           <Tag tone="bad">{nowStrip.uncovered}</Tag>
         </div>
