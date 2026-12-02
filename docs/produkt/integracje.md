@@ -284,10 +284,12 @@ Treść zawiera `starts_on`, `ends_on`, opcjonalne `note` i `kind`: `unavailable
 Serwer przycina zachodzące wpisy do części poza zakresem i zapisuje usunięcia, zachowane części oraz nowy wpis w jednej transakcji.
 Zachowane części, także te sprzed dzisiaj, zachowują autora i notatkę i nie wysyłają ponownie powiadomień; powiadomienia i audyt dotyczą tylko zmienionych dni.
 Błąd dowolnej części wycofuje całą operację.
+Żądanie, które zmieniłoby zamknięty dzień miniony, dostaje `422`, a urlop na dzień z odbytym dyżurem tej osoby `409`; kto i jak daleko wstecz może dopisać albo usunąć urlop, opisuje [Urlop dopisany po fakcie](../uzytkownik/dostepnosc.md#urlop-dopisany-po-fakcie).
+Czyszczenie (`kind: null`) omija dni, do których nie sięga: koordynatorowi zdejmuje z dni minionych tylko urlop, a zakres członka zespołu, który sięga dziś albo dalej, czyści od dziś.
 Treść może też nieść `undo_id`, identyfikator UUID nadany przez klienta: serwer zapamiętuje wtedy, co zakres zawierał, a e-maile tego zapisu czekają na koniec okna „Cofnij” (`undo_window_seconds`).
 `POST /api/v1/availability/me/range/undo/{undo_id}` (dla koordynatora `POST /api/v1/availability/members/{member_id}/range/undo/{undo_id}`) jednym żądaniem przywraca zakres do stanu sprzed zapisu: wpisy wracają z autorem i notatką, dni poza zakresem zostają bez zmian, a e-maile zapisu, które jeszcze czekają, nie wychodzą.
-Cofnąć może tylko konto, które zapisało zakres, i tylko raz; w innym razie odpowiedź to `404`.
-Dotychczasowe punkty `POST` i `DELETE` pozostają dostępne dla starszych klientów.
+Cofnąć może tylko konto, które zapisało zakres, i tylko raz, a członek zespołu tylko wtedy, gdy nie zmieniłoby to dnia, który już minął; w innym razie odpowiedź to `404`.
+Dotychczasowe punkty `POST` i `DELETE` pozostają dostępne dla starszych klientów; dni minione zamyka w nich ta sama reguła, a `DELETE` wpisu, który zaczął się przed dziś, usuwa tylko koordynator i tylko urlop.
 
 Przed korektą grafiku klient może pobrać naruszenia reguł twardych bez zmiany danych.
 `POST /api/v1/calendar/override/check` sprawdza pojedynczy slot, a `POST /api/v1/calendar/override/batch/check` listę `batches`: wsad `assignments` dla każdego grafiku, którego dotyczy jedna decyzja.

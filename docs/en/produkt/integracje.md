@@ -290,10 +290,12 @@ The body contains `starts_on`, `ends_on`, an optional `note`, and `kind`: `unava
 The server cuts overlapping entries into the pieces outside the range and stores removals, preserved pieces, and the new entry in one transaction.
 Preserved pieces, including those before today, keep their author and note and send no notifications again; notifications and the audit trail cover only the days that changed.
 A failure in any part rolls back the whole operation.
+A request that would change a closed past day gets `422`, and a leave on a day with a served duty of that person `409`; who can add or remove a leave, and how far back, is described in [Leave added after the fact](../uzytkownik/dostepnosc.md#leave-added-after-the-fact).
+Clearing (`kind: null`) skips the days it cannot reach: for a coordinator it takes only leave off past days, and a team member's range that reaches today or later is cleared from today.
 The body may also carry `undo_id`, a UUID chosen by the client: the server then keeps what the range held, and the save's e-mails wait until the Undo window (`undo_window_seconds`) closes.
 `POST /api/v1/availability/me/range/undo/{undo_id}` (for a coordinator `POST /api/v1/availability/members/{member_id}/range/undo/{undo_id}`) puts the range back as it was before the save in one request: the entries return with their author and note, days outside the range stay as they are, and the save's e-mails still waiting are not sent.
-Only the account that saved the range can undo it, and only once; otherwise the answer is `404`.
-The existing `POST` and `DELETE` endpoints remain available for older clients.
+Only the account that saved the range can undo it, and only once, and a team member only when that would change no day that has passed; otherwise the answer is `404`.
+The existing `POST` and `DELETE` endpoints remain available for older clients; the same rule closes past days there, and only a coordinator can `DELETE` an entry that began before today, and only a leave.
 
 Before a schedule correction, a client can retrieve hard-rule violations without changing data.
 `POST /api/v1/calendar/override/check` checks one slot, while `POST /api/v1/calendar/override/batch/check` takes a list of `batches`: an `assignments` batch for each schedule one decision touches.
