@@ -357,7 +357,9 @@ async def test_availability_audit_names_the_entry_before_the_session_flushes(db,
         None,
     )
     await ledger.record(entry)
-    await ledger.declared(member=anna, entry=entry, on_behalf=False, duty_conflicts=[])
+    await ledger.declared(
+        member=anna, entry=entry, on_behalf=False, duty_conflicts=[], after_the_fact=False
+    )
     recorded = await ledger.recorded_entry()
     await db.commit()
 

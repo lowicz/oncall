@@ -79,8 +79,11 @@ async def test_seeing_a_colleagues_availability_does_not_let_a_member_change_it(
     assert (await client.put(f"{beata}/range", json=entry)).status_code == 403
 
 
-async def test_an_entry_past_the_range_is_cut_to_it_and_keeps_its_whole_dates(client, db) -> None:
-    """Leave of 7 - 18 December read from a 10 - 16 December window."""
+async def test_an_entry_past_the_range_is_cut_to_it_and_keeps_its_whole_dates(
+    client, db, frozen_clock
+) -> None:
+    """Leave of 7 - 18 December, written in September, read from a 10 - 16
+    December window."""
     member = await create_member(db, await create_user(db, "anna"), display_name="Anna")
     db.add(
         Availability(
@@ -107,5 +110,7 @@ async def test_an_entry_past_the_range_is_cut_to_it_and_keeps_its_whole_dates(cl
             "entry_starts_on": "2026-12-07",
             "entry_ends_on": "2026-12-18",
             "note": None,
+            "backfilled_on": None,
+            "backfilled_by": None,
         }
     ]

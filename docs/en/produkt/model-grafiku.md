@@ -60,10 +60,17 @@ different things to the team: “Unavailable” is a constraint on a working day
 leave is a day of absence the team sees in the schedule. Leave is always whole
 days; the application runs no approval, balances or types of leave.
 
+Days that have passed are closed to availability entries. The one exception
+is a leave corrected after the fact: a coordinator or an administrator can
+write it for anyone and for themself, at most 12 months back, as long as the
+person has no served duty on those days, and can remove it from such days.
+The team sees on an added leave who added it and when.
+
 The reason, or the note for a leave, is optional and private: it is seen by the author of the entry and
 by the coordinator and the administrator. The coordinator and the
 administrator can file availability on behalf of another person; the person
-gets a notification about it and can remove the entry.
+gets a notification about it and can remove the entry from days that have not
+passed.
 
 ## Days off and the 2X rate
 

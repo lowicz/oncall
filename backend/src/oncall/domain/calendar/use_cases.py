@@ -8,6 +8,7 @@ than its own date range. Nothing here commits.
 
 import uuid
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import date, timedelta
 
 from oncall.coverage import coverage_window, is_day_off
@@ -16,7 +17,6 @@ from oncall.domain.calendar.models import (
     DASHBOARD_HORIZON_DAYS,
     MAX_RANGE_DAYS,
     Audience,
-    AvailabilityNote,
     CalendarDay,
     CalendarDuty,
     CalendarEvent,
@@ -139,8 +139,8 @@ async def calendar_matrix(
     availability = [
         MemberAvailability(
             member_id=member.id,
-            entry=AvailabilityNote(
-                kind=entry.kind,
+            entry=replace(
+                entry,
                 starts_on=max(entry.starts_on, starts_on),
                 ends_on=min(entry.ends_on, ends_on),
                 # The team reads who reported what; the reason stays the
@@ -149,6 +149,8 @@ async def calendar_matrix(
             ),
             entry_starts_on=entry.starts_on,
             entry_ends_on=entry.ends_on,
+            backfilled_on=entry.backfilled_on,
+            backfilled_by=entry.created_by_name if entry.backfilled_on else None,
         )
         for member in readable
         for entry in member.availability

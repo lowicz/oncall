@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
+import { loadRealStylesheet } from '../test/stylesheet'
 import { renderScreen } from '../test/render'
 import { CalendarMatrix } from './CalendarMatrix'
 import { ScheduleScreen } from '../screens/Schedule'
@@ -1387,6 +1388,26 @@ describe('CalendarMatrix day correction', () => {
       // The day panel gives the leave with its whole range.
       fireEvent.click(monday)
       expect(within(await screen.findByRole('dialog')).getByText('Marek Nowak: Urlop (7 – 11 wrz)')).toBeInTheDocument()
+    })
+
+    it('says in the day panel that a leave was written after the fact, by whom and when', async () => {
+      loadRealStylesheet()
+      const late = { ...leave, backfilled_on: '2026-09-10', backfilled_by: 'Anna Kowalska' }
+      // Ola's account is gone, so her leave says when and no longer who; Anna's "nie mogę" says nothing.
+      const orphan = { ...leave, member_id: 'm3', backfilled_on: '2026-09-09', backfilled_by: null }
+      const plain = { ...leave, member_id: 'm1', kind: 'unavailable' as const, backfilled_on: null, backfilled_by: null }
+      vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [late, orphan, plain], assignments: [] }))
+      renderScreen(<CalendarMatrix role="member" displayName="Anna Kowalska" range={WEEK_OF_TODAY} />)
+
+      fireEvent.click(await cell(/^Marek Nowak, pon 07-09-2026/))
+      const dialog = await screen.findByRole('dialog')
+      const row = (text: string) => within(dialog).getByText(text).closest('.avail-row') as HTMLElement
+      const tag = within(row('Marek Nowak: Urlop (7 – 11 wrz)')).getByText('dopisany po fakcie · Anna Kowalska, 10 wrz')
+      expect(tag).toHaveClass('tag')
+      // A name and a date outgrow the panel on a phone: the tag wraps.
+      expect(getComputedStyle(tag).whiteSpace).toBe('normal')
+      expect(within(row('Ola Wiśniewska: Urlop (7 – 11 wrz)')).getByText('dopisany po fakcie · 9 wrz')).toBeInTheDocument()
+      expect(row('Anna Kowalska: Nie mogę').querySelector('.tag')).toBeNull()
     })
 
     it('frames each colliding day once, says where it stands in the leave and leads to the next', async () => {

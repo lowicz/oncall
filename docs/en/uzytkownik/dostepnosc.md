@@ -75,7 +75,11 @@ carry the colour of the mode and a letter (`N` - unavailable, `L` - leave,
 edge too; a day with a reason or a note for a leave has a small note icon in its corner,
 and the text itself is shown when you hover over the day; on a phone the
 first tap on such a day shows it in the “Range: from…” frame. A dot in the
-corner of a day is your duty. Past days cannot be selected.
+corner of a day is your duty. Past days cannot be selected, and the sentence
+under the calendar says why: “Days that have passed are corrected by a
+coordinator.” The one exception is a
+[leave added after the fact](#leave-added-after-the-fact) by a coordinator or
+an administrator.
 
 If “unavailable” or “leave” lands on a day with a duty, the day gets an
 outline and, once saved, a frame appears under the calendar, for example “You
@@ -130,7 +134,7 @@ and saves entries on their behalf (the person picked is in the page address
 too, as `osoba=`):
 
 - the person gets a notification about it,
-- they can remove the entry,
+- they can remove the entry from days that have not passed,
 - the operation goes to the audit as “Availability filed (on behalf)”.
 
 If “unavailable” or “leave” lands on that person's duty, the frame under the
@@ -141,6 +145,40 @@ the cover can be changed.
 If your own account is not in the rotation, picking a person is mandatory -
 until you do, the section shows the prompt “Pick a person” instead of the
 calendar; the other sections of the screen are absent then.
+
+### Leave added after the fact
+
+A coordinator and an administrator can add a leave on days that have passed,
+and remove one from there, at most 12 months back, which is as far as the
+[fairness](../produkt/sprawiedliwosc.md) window reaches. In the **leave** mode
+past days can be selected; with the eraser only those past days that hold a
+leave are open. In the other modes past days stay closed and a range starts
+today at the earliest, with Shift and on a phone too. A sentence under
+the calendar says so: “Leave can also be added, or removed with the eraser,
+for past days, up to 12 months back. Other entries only from today.” A
+coordinator can correct another person's leave this way, or their own.
+
+- After the save a frame under the calendar says what changes: “This changes
+  this person's expected share in the 12-month window.” Leave days, like
+  “unavailable” days, lower the expected share in the fairness report and in
+  the next generation.
+- A day on which the person has a served duty cannot be marked as leave. The
+  application then refuses the whole save and names the first such day, for
+  example “18-11-2026: a duty was served on this day (PRIMARY). Leave cannot
+  be added here. Correct who held this day in the schedule first.”
+- No e-mail about a conflict with a duty is sent for days that have passed.
+  The person whose leave was added gets a notification about an entry made on
+  their behalf, which asks them to contact a coordinator if it is not right.
+- The team sees such a leave in the day panel of the Schedule with the tag
+  “added after the fact · Anna Kowalska, 2 Dec”: who wrote it and when. The
+  tag comes from the entry itself, so it stays even after the audit entries
+  expire. In the audit the operation carries the words “dopisany po fakcie”.
+- A mistake is undone with the **Undo** button in the save message, for 10
+  seconds, and with the eraser after that. The eraser takes only leave off
+  days that have passed: a selection that also covers other entries leaves
+  them unchanged on those days. Removing a leave changes the expected share
+  too, which the message says. The person the leave concerns cannot correct
+  days that have passed themself.
 
 ## When to file
 

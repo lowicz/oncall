@@ -13,6 +13,7 @@ from oncall.domain.availability.models import (
     NewAvailabilityEntry,
     RangeSnapshot,
 )
+from oncall.domain.clock import as_utc
 from oncall.domain.roster import Duty
 from oncall.domain.team import Member
 from oncall.domain.vocabulary import AvailabilityKind
@@ -34,10 +35,17 @@ def _to_entry(row: Availability, created_by_name: str | None) -> AvailabilityEnt
         starts_on=row.starts_on,
         ends_on=row.ends_on,
         note=row.note,
-        created_at=row.created_at,
+        created_at=as_utc(row.created_at),
         created_by_user_id=row.created_by_user_id,
         created_by_name=created_by_name,
     )
+
+
+def _who(member: Member, actor: User, on_behalf: bool) -> str:
+    """Whose entry an audit summary is about, and who wrote it for them."""
+    if on_behalf:
+        return f"{actor.display_name} w imieniu {member.display_name}"
+    return member.display_name
 
 
 def _on_behalf_details(member: Member, actor: User, on_behalf: bool) -> dict:
@@ -95,6 +103,8 @@ class SqlAlchemyAvailability:
             ends_on=entry.ends_on,
             note=entry.note,
         )
+        if entry.created_at is not None:
+            self._recorded.created_at = entry.created_at
         self._session.add(self._recorded)
 
     async def recorded_entry(self) -> AvailabilityEntry:
@@ -141,6 +151,7 @@ class SqlAlchemyAvailability:
         entry: NewAvailabilityEntry,
         on_behalf: bool,
         duty_conflicts: list[Duty],
+        after_the_fact: bool,
         undo_id: uuid.UUID | None = None,
     ) -> None:
         actor = self._actor
@@ -154,10 +165,8 @@ class SqlAlchemyAvailability:
             entity_type="availability",
             entity_id=self._recorded.id if self._recorded is not None else None,
             summary=(
-                f"{actor.display_name} w imieniu {member.display_name}: "
-                f"{label} {entry.starts_on} – {entry.ends_on}"
-                if on_behalf
-                else f"{member.display_name}: {label} {entry.starts_on} – {entry.ends_on}"
+                f"{_who(member, actor, on_behalf)}: {label} {entry.starts_on} – {entry.ends_on}"
+                + (", dopisany po fakcie" if after_the_fact else "")
             ),
             details={
                 "kind": entry.kind.value,
@@ -182,6 +191,7 @@ class SqlAlchemyAvailability:
                 ends_on=entry.ends_on,
                 note=entry.note,
                 leave=leave,
+                after_the_fact=after_the_fact,
                 undo_id=undo_id,
             )
 
@@ -195,10 +205,7 @@ class SqlAlchemyAvailability:
             entity_type="availability",
             entity_id=entry.id,
             summary=(
-                f"{actor.display_name} w imieniu {member.display_name}: usunięto "
-                f"„{label}” {entry.starts_on} – {entry.ends_on}"
-                if on_behalf
-                else f"{member.display_name}: usunięto „{label}” "
+                f"{_who(member, actor, on_behalf)}: usunięto „{label}” "
                 f"{entry.starts_on} – {entry.ends_on}"
             ),
             details={
@@ -213,11 +220,7 @@ class SqlAlchemyAvailability:
         # A created action, so a draft that read these days sees them change.
         actor = self._actor
         label = KIND_LABELS[entry.kind]
-        who = (
-            f"{actor.display_name} w imieniu {member.display_name}"
-            if on_behalf
-            else member.display_name
-        )
+        who = _who(member, actor, on_behalf)
         record_audit(
             self._session,
             actor=actor,

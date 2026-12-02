@@ -168,7 +168,7 @@ async def test_range_replacement_audits_only_the_withdrawn_days(
     client: AsyncClient, db: AsyncSession
 ) -> None:
     await _member(client, db)
-    original = await _create(client, starts_on=date(2026, 9, 1), ends_on=date(2026, 9, 25))
+    original = await _create(client, starts_on=date(2026, 9, 16), ends_on=date(2026, 9, 25))
 
     response = await client.put(
         "/api/v1/availability/me/range",
@@ -184,7 +184,7 @@ async def test_range_replacement_audits_only_the_withdrawn_days(
         )
     ).all()
     assert [(event.action, event.entity_id, event.summary) for event in audited] == [
-        ("availability.created", original["id"], "Anna Nowak: nie mogę 2026-09-01 – 2026-09-25"),
+        ("availability.created", original["id"], "Anna Nowak: nie mogę 2026-09-16 – 2026-09-25"),
         (
             "availability.deleted",
             original["id"],

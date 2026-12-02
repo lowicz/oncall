@@ -172,6 +172,8 @@ export const schedule = {
     events: 'Wydarzenia',
     delete: 'Usuń',
     availabilityToday: 'Dostępności tego dnia',
+    /** On a leave written after its first day: who wrote it, while that account exists, and when. */
+    backfilled: (by: string | null | undefined, on: string) => `dopisany po fakcie · ${by ? `${by}, ` : ''}${on}`,
     openedFromRow: (name: string) => `Otwarto z wiersza: ${name}`,
     addEventTitle: 'Dodaj wydarzenie tego dnia',
     name: 'Nazwa',

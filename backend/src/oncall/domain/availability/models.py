@@ -95,6 +95,9 @@ class NewAvailabilityEntry:
     starts_on: date
     ends_on: date
     note: str | None
+    #: When the entry this one is a part of was written; None for an entry
+    #: written now.
+    created_at: datetime | None = None
 
 
 @dataclass(frozen=True)

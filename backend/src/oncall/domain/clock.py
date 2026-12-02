@@ -34,6 +34,11 @@ def business_today() -> date:
     return system_clock.business_today()
 
 
+def business_date(instant: datetime) -> date:
+    """The business day an instant fell on."""
+    return as_utc(instant).astimezone(BUSINESS_TIMEZONE).date()
+
+
 def business_day_start(day: date) -> datetime:
     """The instant a business day begins, in UTC: midnight in Warsaw, which
     is 22:00 or 23:00 UTC the evening before."""

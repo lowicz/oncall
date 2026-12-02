@@ -152,6 +152,7 @@ export const schedule: Messages['schedule'] = {
     events: 'Events',
     delete: 'Delete',
     availabilityToday: 'Availability on this day',
+    backfilled: (by: string | null | undefined, on: string) => `added after the fact · ${by ? `${by}, ` : ''}${on}`,
     openedFromRow: (name: string) => `Opened from the row: ${name}`,
     addEventTitle: 'Add an event on this day',
     name: 'Name',

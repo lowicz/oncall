@@ -45,7 +45,9 @@ informacyjna, bo jej przydziały wynikają z roli kotwiczącej. Przy powiązaniu
 
 Udział oczekiwany jest **proporcjonalny do liczby dni eligibility osoby w
 oknie**, a nie do liczby osób w zespole. Osoba eligible przez pół okna ma
-oczekiwany udział o połowę mniejszy.
+oczekiwany udział o połowę mniejszy. Dni „nie mogę” i dni urlopu się nie liczą:
+obniżają oczekiwany udział, także gdy urlop
+[dopisano po fakcie](../uzytkownik/dostepnosc.md#urlop-dopisany-po-fakcie).
 
 Konsekwencja dla nowych osób: ktoś, kto właśnie wszedł do rotacji, **zaczyna z
 neutralnym bilansem**. System nie tworzy mu długu za okres sprzed eligibility i

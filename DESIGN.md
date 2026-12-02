@@ -467,8 +467,10 @@ circle. A 3 px accent on the left is the signature of information frames
 - **Status badge** (`.st`): a pill with a dot, background by state (draft
   `s3`, for approval `sig-soft`, published `ok-bg`, warning, error).
 - **Tag** (`.tag`): a pill without a dot, background `s3`, muted text; the
-  11–19 tag in `--late-text`. In a collision row (`.avail-coll-row`)
-  the tag may wrap, so its radius is 9 px.
+  11–19 tag in `--late-text`. In a collision row (`.avail-coll-row`) and
+  on an availability row of the day panel (`.avail-row`, where a leave added
+  after the fact names who wrote it and when) the tag may wrap, so its radius
+  is 9 px.
 
 ### Cards / Containers
 - **Corner Style:** 12 px (`--r-lg`).

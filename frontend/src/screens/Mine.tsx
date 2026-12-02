@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ApiError,
   AssignmentRole,
   AvailabilityEntry,
   AvailabilityKind,
@@ -64,6 +65,8 @@ import {
 
 /** Set once the line that announces the leave brush is closed or a leave is painted. */
 const LEAVE_INTRO_KEY = 'oncall-leave-intro'
+/** How far back a leave may be written or cleared after the fact: the fairness window, as the API counts it. */
+const PAST_LEAVE_DAYS = 365
 const roleDot: Record<AssignmentRole, string> = { primary: 'dot-p', secondary: 'dot-s', late_shift: 'dot-l' }
 const ROLE_ORDER: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
 
@@ -180,12 +183,14 @@ function DutyList({ duties, today, collides, onShowCollision }: {
  * before it is committed. On a phone, where a drag scrolls the page, the
  * first tap starts a range and the second closes and saves it.
  */
-function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, narrow, onPaint, onStepMonth }: {
+function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, disabled, narrow, onPaint, onStepMonth }: {
   month: string
   entries: AvailabilityEntry[]
   duties: Duty[]
   brush: Brush
   today: string
+  /** The first day the brush may reach: today, or earlier for a leave written or cleared after the fact. */
+  openFrom: string
   disabled: boolean
   narrow: boolean
   onPaint: (startsOn: string, endsOn: string) => void
@@ -204,10 +209,17 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
   // before the first day or after the last has no date.
   const weeks = Array.from({ length: Math.ceil((lead + days.length) / 7) }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => ({ key: `${month}-${week}-${day}`, date: days[week * 7 + day - lead] ?? null })))
+  const entryFor = (date: string) => entries.find((entry) => entry.starts_on <= date && entry.ends_on >= date)
+  // A day the brush cannot reach. Of the days that have passed the eraser
+  // reaches only those with a leave: nothing else is cleared after the fact.
+  const closedDay = (date: string) => date < openFrom || (brush === 'clear' && date < today && entryFor(date)?.kind !== 'leave')
+  // The day with the focus. One that a stroke closes keeps the focus, with
+  // nothing left to paint, so the keys work on from it until the focus moves.
+  const [focused, setFocused] = useState<string | null>(null)
   const grid = useGridNavigation(weeks.length, 7, {
     isCellDisabled: (row, col) => {
       const date = weeks[row]?.[col]?.date
-      return !date || date < today
+      return !date || (closedDay(date) && date !== focused)
     },
     wrap: true,
   })
@@ -215,13 +227,16 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
   const [drag, setDrag] = useState<{ anchor: string; hover: string } | null>(null)
   // A range started by a tap on a phone, waiting for the tap that closes it.
   const [pick, setPick] = useState<{ anchor: string; hover: string } | null>(null)
+  // A range never starts on a day the brush cannot reach: a brush that closes
+  // the first day tapped drops it.
+  if (pick && closedDay(pick.anchor)) setPick(null)
   const lastPainted = useRef<string | null>(null)
+  const shiftAnchor = (date: string) => (lastPainted.current && !closedDay(lastPainted.current) ? lastPainted.current : date)
   const dutiesByDate = useMemo(() => {
     const map = new Map<string, AssignmentRole[]>()
     for (const duty of duties) map.set(duty.service_date, [...(map.get(duty.service_date) ?? []), duty.role])
     return map
   }, [duties])
-  const entryFor = (date: string) => entries.find((entry) => entry.starts_on <= date && entry.ends_on >= date)
   const pickedEntry = pick && entryFor(pick.anchor)
   const paint = (a: string, b: string) => {
     const [startsOn, endsOn] = a <= b ? [a, b] : [b, a]
@@ -254,7 +269,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
     if (!date?.startsWith(month)) return
     turnedTo.current = null
     const cells = weeks.flatMap((week, row) => week.map((cell, col) => ({ date: cell.date, row, col })))
-    const target = cells.find((cell) => cell.date === date && date >= today) ?? cells.find((cell) => cell.date && cell.date >= today)
+    const target = cells.find((cell) => cell.date === date && !closedDay(date)) ?? cells.find((cell) => cell.date && !closedDay(cell.date))
     if (target) grid.focusCell(target.row, target.col)
     // Runs on a turn of the month only; the grid and the weeks belong to it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -263,8 +278,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
     event.preventDefault()
     const months = event.key === 'PageUp' ? -1 : 1
     const days = monthDays(shiftMonth(month, months))
-    // A month wholly passed has no day to land on.
-    if (days.at(-1)! < today) return
+    // A month wholly closed has no day to land on.
+    if (days.every(closedDay)) return
     turnedTo.current = days[Math.min(Number(date.slice(8)), days.length) - 1]
     onStepMonth(months)
   }
@@ -287,7 +302,8 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
               const entry = entryFor(date)
               const roles = dutiesByDate.get(date) ?? []
               const weekend = weekdayIndex(date) >= 5
-              const past = date < today
+              const closed = closedDay(date)
+              const keptFocus = closed && date === focused
               const preview = inPreview(date)
               const conflict = roles.length > 0 && (blocksDuty(entry?.kind) || (preview && blocksDuty(brush)))
               const label = [
@@ -316,23 +332,31 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                     date === today && 'avail-day-today',
                     conflict && 'avail-day-conflict',
                   )}
-                  disabled={past}
+                  disabled={closed && !keptFocus}
+                  aria-disabled={keptFocus || undefined}
                   {...cell}
+                  onFocus={() => {
+                    cell.onFocus()
+                    setFocused(date)
+                  }}
+                  onBlur={(event) => {
+                    // A window that loses focus blurs the day too, but the day stays the active element.
+                    if (document.activeElement !== event.currentTarget) setFocused(null)
+                  }}
                   onKeyDown={(event) => (event.key === 'PageUp' || event.key === 'PageDown' ? turnMonth(event, date) : cell.onKeyDown(event))}
                   onPointerDown={(event) => {
-                    if (disabled || narrow || event.button !== 0) return
+                    if (disabled || closed || narrow || event.button !== 0) return
                     // Shift+click closes a range from the last painted day.
-                    const anchor = event.shiftKey && lastPainted.current ? lastPainted.current : date
-                    setDrag({ anchor, hover: date })
+                    setDrag({ anchor: event.shiftKey ? shiftAnchor(date) : date, hover: date })
                   }}
                   onPointerEnter={() => {
-                    // A browser may report a pointer over a passed day, which is disabled.
-                    if (disabled || past) return
+                    // A browser may report a pointer over a closed day, which is disabled.
+                    if (disabled || closed) return
                     if (drag) setDrag({ anchor: drag.anchor, hover: date })
                     if (pick) setPick({ anchor: pick.anchor, hover: date })
                   }}
                   onClick={(event) => {
-                    if (disabled) return
+                    if (disabled || closed) return
                     if (narrow) {
                       if (pick) paint(pick.anchor, date)
                       setPick(pick ? null : { anchor: date, hover: date })
@@ -341,8 +365,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
                     // A pointer click was already committed on pointerup; the
                     // keyboard (Enter, Space) arrives here with no pointer at all.
                     if (event.detail !== 0) return
-                    if (event.shiftKey && lastPainted.current) paint(lastPainted.current, date)
-                    else paint(date, date)
+                    paint(event.shiftKey ? shiftAnchor(date) : date, date)
                   }}
                 >
                   {roles.map((role) => <i key={role} className={cx('dot', roleDot[role])} aria-hidden="true" />)}
@@ -372,16 +395,20 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
   )
 }
 
-/** Entries the painted range touches, with the pieces that stay outside it. */
-function splitAround(entries: AvailabilityEntry[], startsOn: string, endsOn: string) {
-  const overlapping = entries.filter((entry) => entry.starts_on <= endsOn && entry.ends_on >= startsOn)
-  return overlapping.map((entry) => ({
-    entry,
-    pieces: [
-      { starts_on: entry.starts_on, ends_on: addDays(startsOn, -1) },
-      { starts_on: addDays(endsOn, 1), ends_on: entry.ends_on },
-    ].filter((piece) => piece.starts_on <= piece.ends_on),
-  }))
+/** Entries the painted range cuts into, with the pieces that stay: outside
+ *  it, and before the first day it may take from that entry. */
+function splitAround(entries: AvailabilityEntry[], startsOn: string, endsOn: string, firstDay: (entry: AvailabilityEntry) => string) {
+  return entries.flatMap((entry) => {
+    const from = firstDay(entry)
+    if (from > endsOn || entry.starts_on > endsOn || entry.ends_on < from) return []
+    return [{
+      entry,
+      pieces: [
+        { starts_on: entry.starts_on, ends_on: addDays(from, -1) },
+        { starts_on: addDays(endsOn, 1), ends_on: entry.ends_on },
+      ].filter((piece) => piece.starts_on <= piece.ends_on),
+    }]
+  })
 }
 
 function optimisticRange(
@@ -391,7 +418,9 @@ function optimisticRange(
   brush: Brush,
   note: string | undefined,
 ): AvailabilityEntry[] {
-  const split = splitAround(entries, startsOn, endsOn)
+  // As the API does: the eraser clears a day that has passed only of a leave.
+  const today = warsawDate()
+  const split = splitAround(entries, startsOn, endsOn, (entry) => (brush === 'clear' && entry.kind !== 'leave' && startsOn < today ? today : startsOn))
   const replacedIds = new Set(split.map(({ entry }) => entry.id))
   const result = entries.filter((entry) => !replacedIds.has(entry.id))
   for (const { entry, pieces } of split) {
@@ -546,6 +575,13 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const duties = (calendar.data?.assignments ?? []).filter((item) => item.assignee_name === targetName)
   const [brush, setBrush] = useState<Brush>('unavailable')
   const [note, setNote] = useState('')
+  // Days that have passed open for a leave only: a coordinator or an admin
+  // writes one there with the leave brush and clears one with the eraser, as
+  // far back as the fairness window reaches.
+  const openFrom = canActOnBehalf && (brush === 'leave' || brush === 'clear') ? addDays(today, -PAST_LEAVE_DAYS) : today
+  // A leave the server refused to write on a passed day, said under the
+  // calendar until the next stroke: trying again would not help.
+  const [refusal, setRefusal] = useState<{ member: string; range: string; reason: string } | null>(null)
   // A reason typed for one kind never lands on another: the field empties with the brush.
   const pickBrush = (next: Brush) => {
     setBrush(next)
@@ -557,9 +593,9 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     writeStored(LEAVE_INTRO_KEY, 'seen')
     setIntro(false)
   }
-  // The leave painted last in this visit: once it is saved, the weekends it
-  // leaves open are offered below the calendar.
-  const [paintedLeave, setPaintedLeave] = useState<{ member: string; startsOn: string; endsOn: string; note: string | undefined } | null>(null)
+  // The leave saved by the last stroke, until the next stroke or its Undo:
+  // what it changes and the weekends it leaves open are said below the calendar.
+  const [paintedLeave, setPaintedLeave] = useState<PaintCommand | null>(null)
   const config = usePublicConfig()
   const save = (command: PaintCommand) => {
     const input: AvailabilityRangeInput = {
@@ -586,6 +622,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     mutationFn: ({ command }) => (command.member
       ? api.undoMemberAvailabilityRange(command.member, command.undoId)
       : api.undoAvailabilityRange(command.undoId)),
+    onSuccess: (_result, { command }) => setPaintedLeave((leave) => (leave?.undoId === command.undoId ? null : leave)),
     onSettled: (_result, _error, { command }) => reload(command),
   })
   const paint = useMutation<AvailabilityEntry | null, Error, PaintCommand>({
@@ -607,6 +644,8 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               command.note && !erasing ? reasonOf(command.note, command.brush === 'leave') : '',
               replaced.length > 0 ? t.replaced(replaced.map((step) => ({ kind: t.brushes[step.brush], range: rangeText(step.startsOn, step.endsOn) }))) : '',
               erasing && command.before.some((entry) => entry.kind === 'leave') ? t.clearedLeave : '',
+              // A leave cleared from days that have passed changes the share as one added there does.
+              erasing && command.startsOn < today ? (command.member ? t.past.shareFor : t.past.share) : '',
             ].filter(Boolean).join(' · ') || undefined,
           }
         },
@@ -616,8 +655,15 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
         windowSeconds: config.data?.undo_window_seconds ?? DEFAULT_UNDO_WINDOW_SECONDS,
       })
     },
-    onError: (error, command) => toast.error(t.notSaved(rangeText(command.startsOn, command.endsOn)), { description: error.message }),
-    onSettled: (_result, _error, command) => reload(command),
+    onError: (error, command) => {
+      const range = rangeText(command.startsOn, command.endsOn)
+      if (command.brush === 'leave' && error instanceof ApiError && error.status === 409) setRefusal({ member: command.member, range, reason: error.message })
+      else toast.error(t.notSaved(range), { description: error.message })
+    },
+    onSettled: (_result, error, command) => {
+      setPaintedLeave(!error && command.brush === 'leave' ? command : null)
+      return reload(command)
+    },
   })
   // Paints and Undo steps waiting to be saved are drawn over the list the
   // server returned; one that fails is no longer pending and drops out by itself.
@@ -632,7 +678,8 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   const shown = pending.flat().filter((command) => command.member === member).reduce(applyPaint, confirmed)
   const paintRange = (startsOn: string, endsOn: string, kind: Brush, reason: string | undefined) => {
     if (kind === 'leave') closeIntro()
-    setPaintedLeave(kind === 'leave' ? { member, startsOn, endsOn, note: reason } : null)
+    setRefusal(null)
+    setPaintedLeave(null)
     paint.mutate({
       member,
       startsOn,
@@ -678,6 +725,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
           <>
             {canActOnBehalf && (
               <Select
+                name="osoba"
                 aria-label={t.person}
                 value={target}
                 onChange={(event) => onTarget(event.target.value)}
@@ -740,6 +788,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
             duties={duties}
             brush={brush}
             today={today}
+            openFrom={openFrom}
             disabled={resolving || entries.isLoading}
             narrow={narrow}
             onStepMonth={onStepMonth}
@@ -764,11 +813,21 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
               </div>
             </Popover>
           </span>
+          {/* Why the days that have passed are closed, or open for one brush only. */}
+          <div className="small muted">{canActOnBehalf ? t.past.coordinator : t.past.member}</div>
           {targetMember && (
             <div className="small muted">{t.onBehalfBefore} <b>{targetMember.display_name}</b> · {t.onBehalfAfter}</div>
           )}
           {canActOnBehalf && !onBehalf && !ownMember && team.data && (
             <div className="small muted">{t.notInRotation}</div>
+          )}
+          {refusal?.member === member && (
+            <Box tone="bad" role="alert" title={t.past.refused(refusal.range)}>{refusal.reason}</Box>
+          )}
+          {savedLeave && savedLeave.startsOn < today && (
+            <Box tone="sig" role="status" title={t.saved(rangeText(savedLeave.startsOn, savedLeave.endsOn), t.brushes.leave)}>
+              {targetMember ? t.past.shareFor : t.past.share}
+            </Box>
           )}
           {savedLeave && weekends.map(([saturday, sunday]) => {
             // One entry for the leave and its weekend, so it reads and is undone as one.

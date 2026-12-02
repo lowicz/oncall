@@ -47,6 +47,9 @@ the others.
 The expected share is **proportional to the number of days of the person's
 eligibility in the window**, not to the number of people in the team. A person
 eligible for half of the window has an expected share half as large.
+“Unavailable” days and leave days do not count: they lower the expected share,
+also when the leave was
+[added after the fact](../uzytkownik/dostepnosc.md#leave-added-after-the-fact).
 
 The consequence for new people: someone who has just joined the rotation
 **starts with a neutral balance**. The system does not create a debt for the

@@ -56,9 +56,12 @@ class AvailabilityJournal(Protocol):
         entry: NewAvailabilityEntry,
         on_behalf: bool,
         duty_conflicts: list[Duty],
+        after_the_fact: bool,
         undo_id: uuid.UUID | None = None,
     ) -> None:
-        """With an `undo_id` the e-mails wait for the Undo window."""
+        """With an `undo_id` the e-mails wait for the Undo window. A leave
+        written `after_the_fact` began before the day it was recorded, which
+        the audit entry says."""
         ...
 
     async def withdrawn(

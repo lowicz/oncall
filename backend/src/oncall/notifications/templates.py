@@ -736,7 +736,10 @@ def availability_created_on_behalf(
     note: str | None,
     app: Brand,
     leave: bool = False,
+    after_the_fact: bool = False,
 ) -> RenderedEmail:
+    """A leave written after the fact covers days the member cannot change,
+    so its mail sends them to a coordinator only."""
     title = "Wpisano urlop w Twoim imieniu" if leave else "Zgłoszono dostępność w Twoim imieniu"
     note_label = "Notatka" if leave else "Powód"
     subject = f"{title}: {format_range(starts_on, ends_on)}"
@@ -746,9 +749,15 @@ def availability_created_on_behalf(
     )
     if note:
         body += f"{note_label}: {note}\n"
+    advice = (
+        "Jeśli to się nie zgadza, skontaktuj się z koordynatorem"
+        if after_the_fact
+        else "Jeśli to nie zgadza się z Twoimi planami, otwórz „Moja dostępność” "
+        "i usuń wpis albo skontaktuj się z koordynatorem"
+    )
+    link = f"{app.url}/#moje"
     body += (
-        "\nJeśli to nie zgadza się z Twoimi planami, otwórz „Moja dostępność” "
-        f"i usuń wpis albo skontaktuj się z koordynatorem: {app.url}/#moje\n"
+        f"\n{advice}.\n\nMoja dostępność: {link}\n" if after_the_fact else f"\n{advice}: {link}\n"
     )
     facts = [
         Fact("Rodzaj", strong(kind_label)),
@@ -775,13 +784,8 @@ def availability_created_on_behalf(
             text("."),
         ),
         facts=facts,
-        paragraphs=[
-            text(
-                "Jeśli to nie zgadza się z Twoimi planami, otwórz „Moja dostępność” "
-                "i usuń wpis albo skontaktuj się z koordynatorem."
-            )
-        ],
-        action=Action("Moja dostępność", f"{app.url}/#moje"),
+        paragraphs=[text(f"{advice}.")],
+        action=Action("Moja dostępność", link),
     )
 
 

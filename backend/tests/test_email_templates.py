@@ -268,6 +268,16 @@ RENDERINGS: dict[str, Callable[[], RenderedEmail]] = {
         app=APP,
         leave=True,
     ),
+    "availability_past_leave_on_behalf": lambda: templates.availability_created_on_behalf(
+        coordinator_name="Jan Koordynator",
+        kind_label="urlop",
+        starts_on=DAY,
+        ends_on=NEXT,
+        note=None,
+        app=APP,
+        leave=True,
+        after_the_fact=True,
+    ),
     "assignment_overridden": lambda: templates.assignment_overridden(
         changes=[(DAY, AssignmentRole.primary, "Anna Kowalska", "Marek Nowak")],
         app=APP,
@@ -731,6 +741,21 @@ def test_a_broken_rule_is_named_in_polish_whatever_language_asked_for_the_swap()
         reset_request_language(token)
     assert BROKEN_LINE in rendered.text
     assert "More than" not in rendered.text + rendered.html
+
+
+def test_a_mail_about_a_past_leave_sends_the_member_to_a_coordinator_only() -> None:
+    past = RENDERINGS["availability_past_leave_on_behalf"]()
+    ahead = RENDERINGS["availability_leave_on_behalf"]()
+
+    for body in (past.text, past.html):
+        assert "Jeśli to się nie zgadza, skontaktuj się z koordynatorem." in body
+        assert "usuń wpis" not in body
+    for body in (ahead.text, ahead.html):
+        assert "usuń wpis albo skontaktuj się z koordynatorem" in body
+    assert ahead.text.endswith(
+        "\n\nJeśli to nie zgadza się z Twoimi planami, otwórz „Moja dostępność” i usuń wpis "
+        f"albo skontaktuj się z koordynatorem: {APP.url}/#moje\n"
+    )
 
 
 def test_the_coordinator_copy_wraps_the_accepted_mail() -> None:

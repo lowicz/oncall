@@ -73,7 +73,10 @@ literę (`N` - nie mogę, `U` - urlop, `W` - wolę nie, `C` - chętnie), a dzie�
 urlopu także kreskę u dołu; dzień z powodem albo notatką
 do urlopu ma w rogu małą ikonę notatki, a sam tekst widać po najechaniu na dzień; na
 telefonie pierwsze dotknięcie takiego dnia pokazuje go w ramce „Zakres: od…”. Kropka w
-rogu dnia to Twój dyżur. Dni minionych nie da się zaznaczyć.
+rogu dnia to Twój dyżur. Dni minionych nie da się zaznaczyć, a zdanie pod
+kalendarzem mówi dlaczego: „Dni, które minęły, poprawia koordynator.”
+Jedynym wyjątkiem jest [urlop dopisany po fakcie](#urlop-dopisany-po-fakcie)
+przez koordynatora albo administratora.
 
 Jeśli „nie mogę” albo „urlop” trafia na dzień z dyżurem, dzień dostaje
 obwódkę, a po zapisie pod kalendarzem pojawia się ramka, na przykład „W
@@ -125,7 +128,7 @@ wybraniu kogoś kalendarz pokazuje dostępność tej osoby i zapisuje wpisy w je
 imieniu (wybrana osoba też jest w adresie strony, jako `osoba=`):
 
 - osoba dostaje o tym powiadomienie,
-- może wpis usunąć,
+- może usunąć wpis z dni, które nie minęły,
 - operacja trafia do audytu jako „Zgłoszono dostępność (w imieniu)”.
 
 Jeśli „nie mogę” albo „urlop” trafia na dyżur tej osoby, ramka pod
@@ -137,6 +140,39 @@ obsadę.
 Jeżeli Twoje konto samo nie jest w rotacji, wybór osoby jest obowiązkowy -
 dopóki go nie zrobisz, sekcja pokazuje prośbę „Wybierz osobę” zamiast
 kalendarza; pozostałych sekcji ekranu wtedy nie ma.
+
+### Urlop dopisany po fakcie
+
+Koordynator i administrator mogą dopisać urlop na dni, które minęły, i usunąć
+go stamtąd, najwyżej 12 miesięcy wstecz, czyli tak daleko, jak sięga okno
+[sprawiedliwości](../produkt/sprawiedliwosc.md). W trybie **urlop** dni
+minione dają się zaznaczyć; przy gumce otwarte są tylko te dni minione, w
+których jest urlop. W pozostałych trybach dni minione zostają zamknięte,
+a zakres zaczyna się najwcześniej dziś, także z Shiftem i na telefonie. Pod
+kalendarzem stoi o tym zdanie: „Urlop można dopisać albo usunąć gumką także
+wstecz, do 12 miesięcy. Pozostałe wpisy tylko od dziś.” Koordynator może tak
+poprawić urlop innej osoby albo swój.
+
+- Po zapisie ramka pod kalendarzem mówi, co się zmienia: „Zmieni to
+  oczekiwany udział tej osoby w oknie 12 miesięcy.” Dni urlopu, tak jak dni
+  „nie mogę”, obniżają oczekiwany udział w raporcie sprawiedliwości i przy
+  kolejnym generowaniu.
+- Dnia, w którym osoba ma odbyty dyżur, nie da się oznaczyć urlopem.
+  Aplikacja odrzuca wtedy cały zapis i podaje pierwszy taki dzień, na
+  przykład „18-11-2026: w tym dniu jest odbyty dyżur (PRIMARY). Urlopu nie
+  da się tu dopisać. Najpierw popraw obsadę tego dnia w grafiku.”
+- Za dni minione nie wychodzi e-mail o kolizji z dyżurem. Osoba, której
+  urlop dopisano, dostaje powiadomienie o wpisie w jej imieniu z prośbą, żeby
+  w razie niezgodności skontaktowała się z koordynatorem.
+- Zespół widzi taki urlop w panelu dnia na Grafiku ze znacznikiem „dopisany
+  po fakcie · Anna Kowalska, 2 gru”: kto go wpisał i kiedy. Znacznik bierze
+  się z samego wpisu, więc zostaje także wtedy, gdy wpisy audytu wygasną. W
+  audycie operacja ma dopisek „dopisany po fakcie”.
+- Pomyłkę cofa przycisk **Cofnij** w komunikacie o zapisie, przez 10 sekund,
+  a później gumka. Gumka zdejmuje z dni minionych tylko urlop: zaznaczenie,
+  które obejmuje też inne wpisy, zostawia je w tych dniach bez zmian. Usunięcie
+  urlopu także zmienia oczekiwany udział, o czym mówi komunikat. Osoba, której
+  urlop dotyczy, sama dni minionych nie poprawi.
 
 ## Kiedy zgłaszać
 
