@@ -2065,6 +2065,12 @@ describe('MineScreen leave after the fact', () => {
     fireEvent.pointerUp(window)
     expect(replace).toHaveBeenCalledOnce()
 
+    // Another window takes the focus: the day is blurred, yet stays the active element to come back to.
+    fireEvent.blur(cleared)
+    fireEvent.blur(window)
+    expect(cleared).toBeEnabled()
+    expect(cleared).toHaveAttribute('tabindex', '0')
+
     await user.keyboard('{ArrowRight}')
     expect(cell(/czw 03-09-2026, Urlop/)).toHaveFocus()
     expect(cell(/śr 02-09-2026/)).toBeDisabled()

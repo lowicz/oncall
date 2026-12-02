@@ -339,7 +339,10 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, openFrom, 
                     cell.onFocus()
                     setFocused(date)
                   }}
-                  onBlur={() => setFocused(null)}
+                  onBlur={(event) => {
+                    // A window that loses focus blurs the day too, but the day stays the active element.
+                    if (document.activeElement !== event.currentTarget) setFocused(null)
+                  }}
                   onKeyDown={(event) => (event.key === 'PageUp' || event.key === 'PageDown' ? turnMonth(event, date) : cell.onKeyDown(event))}
                   onPointerDown={(event) => {
                     if (disabled || closed || narrow || event.button !== 0) return
