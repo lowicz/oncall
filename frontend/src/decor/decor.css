@@ -105,11 +105,11 @@
   .fx-garland i:nth-child(5n) { animation-delay: -2.5s; }
 
   /* Nobody can switch the sign-in screen off before signing in, so its
-     motion ends by itself: two falls of snow, a few twinkles, one lighting
-     of the tree. */
+     motion ends by itself: two falls of snow, and a few twinkles of the
+     stars, of the tree's lights and of the star on its top. */
   .fx-sky .fx-flake { animation-iteration-count: 2, 10; }
   .fx-star { animation: fx-twinkle var(--d) ease-in-out var(--dl) 4; }
-  .fx-tree-light { animation: fx-light 0.6s ease-out var(--dl) both; }
+  .fx-tree-light > * { animation: fx-glow 3.4s ease-in-out var(--dl) 6; }
   .fx-tree-top { transform-origin: center; animation: fx-top 3.6s ease-in-out 4; }
 
   .fx-rider { transition: transform 0.4s; }
@@ -122,7 +122,7 @@
   @keyframes fx-sway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)); } }
   @keyframes fx-bulb { 0%, 55%, 100% { opacity: 1; } 75% { opacity: 0.28; } }
   @keyframes fx-twinkle { 0%, 100% { opacity: var(--o); } 50% { opacity: 0.15; } }
-  @keyframes fx-light { from { opacity: 0.2; filter: brightness(0.6); } to { opacity: 1; filter: none; } }
+  @keyframes fx-glow { 0%, 60%, 100% { filter: brightness(1); box-shadow: 0 0 0 0 transparent; } 78% { filter: brightness(1.28); box-shadow: 0 0 14px 1px var(--glow); } }
   @keyframes fx-top { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(0.88) rotate(12deg); } }
   @keyframes fx-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-1.5px) rotate(-1.5deg); } }
 }

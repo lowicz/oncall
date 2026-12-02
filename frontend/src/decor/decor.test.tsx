@@ -103,9 +103,9 @@ describe('the winter decorations', () => {
     expect(container.querySelector('.fx-sky .fx-flake')).not.toBeNull()
     const marks = Array.from(container.querySelectorAll('.fx-tree-light'), (light) => light.textContent)
     expect(new Set(marks)).toEqual(new Set(['P', 'S', '11–19']))
-    // The tree lights up one mark after another, top to bottom.
-    const delays = Array.from(container.querySelectorAll<HTMLElement>('.fx-tree-light'), (light) => parseFloat(light.style.getPropertyValue('--dl')))
-    expect(delays.slice(1).every((delay, index) => delay > delays[index])).toBe(true)
+    // Each light is somewhere else in its twinkle when the screen opens.
+    const starts = Array.from(container.querySelectorAll<HTMLElement>('.fx-tree-light'), (light) => light.style.getPropertyValue('--dl'))
+    expect(new Set(starts).size).toBe(starts.length)
   })
 
   it('lays snow on the sign-in card', async () => {
@@ -223,7 +223,7 @@ describe('the accent as the stylesheet draws it', () => {
     loadAccentStylesheet()
     const container = await everyDrawing()
 
-    for (const moving of ['.fx-hat', '.fx-sparkle path', '.fx-strip-snow .fx-flake', '.fx-garland i', '.fx-sky .fx-flake', '.fx-star', '.fx-rider']) {
+    for (const moving of ['.fx-hat', '.fx-sparkle path', '.fx-strip-snow .fx-flake', '.fx-garland i', '.fx-sky .fx-flake', '.fx-star', '.fx-tree-light > *', '.fx-rider']) {
       expect(moves(container.querySelector(moving)!)).toBe(true)
     }
     for (const once of ['.fx-hat', '.fx-sparkle path']) {
@@ -295,6 +295,26 @@ describe('the accent as the stylesheet draws it', () => {
       expect(heights.filter((top) => top < 50).length).toBeGreaterThan(3)
       expect(heights.filter((top) => top >= 50 && top <= 100).length).toBeGreaterThan(3)
       expect(heights.every((top) => top >= 0 && top <= 100)).toBe(true)
+    }
+  })
+
+  it('twinkles the lights of the tree, each in the colour of its own role mark and no two together', async () => {
+    loadAccentStylesheet()
+    const container = await everyDrawing()
+    const lights = Array.from(container.querySelectorAll<HTMLElement>('.fx-tree-light'))
+    const twinkles = lights.map((light) => getComputedStyle(light.firstElementChild!))
+
+    for (const twinkle of twinkles) {
+      // Lit from the moment the screen opens, and more than one twinkle before it rests.
+      expect(parseFloat(twinkle.animationDelay)).toBeLessThan(0)
+      expect(Number(twinkle.animationIterationCount)).toBeGreaterThan(1)
+    }
+    expect(new Set(twinkles.map((twinkle) => twinkle.animationDelay)).size).toBe(lights.length)
+    for (const light of lights) {
+      const glow = document.createElement('i')
+      glow.style.color = 'var(--glow)'
+      light.append(glow)
+      expect(getComputedStyle(glow).color).toBe(getComputedStyle(light.firstElementChild!).backgroundColor)
     }
   })
 

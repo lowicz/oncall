@@ -130,17 +130,18 @@ export function StripDecor() {
 const NIGHT_STARS = stars(26, 9)
 const NIGHT_SNOW = flakes(30, 19, [2, 4.5], [8, 12])
 const TREE_STAR = 'M5 .6 6.12 3.76 9.47 3.85 6.81 5.89 7.76 9.1 5 7.2 2.24 9.1 3.19 5.89 .53 3.85 3.88 3.76Z'
-const TREE_ROLES: AssignmentRole[][] = [
-  ['primary'],
-  ['secondary', 'primary'],
-  ['late_shift', 'secondary', 'primary'],
-  ['primary', 'late_shift', 'secondary', 'primary'],
-  ['secondary', 'primary', 'secondary', 'late_shift', 'primary'],
+/** What a light glows in when it twinkles: the fill of the role mark it is. */
+const GLOW: Record<AssignmentRole, string> = { primary: 'var(--p-fill)', secondary: 'var(--sec-fill)', late_shift: 'var(--late-fill)' }
+/** The tree, row by row, in the role marks of the schedule. Every light
+ *  twinkles in the same slow cycle but is this many seconds into it when the
+ *  screen opens, so no two twinkle together; that number also names the light. */
+const TREE: Array<Array<[AssignmentRole, number]>> = [
+  [['primary', 0.2]],
+  [['secondary', 1.9], ['primary', 0.9]],
+  [['late_shift', 2.6], ['secondary', 0.4], ['primary', 1.5]],
+  [['primary', 2.2], ['late_shift', 1.1], ['secondary', 3], ['primary', 0.6]],
+  [['secondary', 1.3], ['primary', 2.8], ['secondary', 0.1], ['late_shift', 2], ['primary', 1.7]],
 ]
-let lit = 0
-/** The tree, row by row, in the role marks of the schedule. Each light comes
- *  on a moment after the one before it, top to bottom, and that moment names it. */
-const TREE = TREE_ROLES.map((row) => row.map((role) => ({ role, delay: `${(0.4 + 0.18 * lit++).toFixed(2)}s` })))
 
 /** `mark` draws one role mark of the schedule, the tree's only ornament. */
 export function LoginNight({ mark }: Readonly<{ mark: (role: AssignmentRole) => ReactNode }>) {
@@ -151,8 +152,8 @@ export function LoginNight({ mark }: Readonly<{ mark: (role: AssignmentRole) => 
         <svg className="fx-tree-top" viewBox="0 0 10 10" focusable="false"><path d={TREE_STAR} /></svg>
         {TREE.map((row) => (
           <div key={row.length} className="fx-tree-row">
-            {row.map(({ role, delay }) => (
-              <span key={delay} className="fx-tree-light" style={vars({ '--dl': delay })}>
+            {row.map(([role, phase]) => (
+              <span key={phase} className="fx-tree-light" style={vars({ '--dl': `-${phase}s`, '--glow': GLOW[role] })}>
                 {mark(role)}
               </span>
             ))}
