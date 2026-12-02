@@ -49,6 +49,7 @@ import { PeoplePanel } from '../screens/admin/People'
 import { MonthlyReportsPanel } from '../screens/admin/Reports'
 import { ShareLinksPanel } from '../screens/admin/ShareLinks'
 import { CalendarEventsPanel } from '../screens/admin/CalendarEvents'
+import { LeavePanel } from '../components/LeavePanel'
 import { ForwardingPanel } from '../screens/admin/Forwarding'
 import { HistoryImportPanel } from '../screens/admin/HistoryImport'
 import { AuditPanel } from '../screens/admin/Audit'
@@ -213,6 +214,7 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
     { id: 'm3', display_name: 'Ola Wiśniewska', active_from: '2025-01-01', active_until: '2026-12-31', eligibility: [{ role: 'secondary', starts_on: '2025-01-01', ends_on: null }] },
   ],
   team_has_members: true,
+  leaves: [],
   assignments: [
     { service_date: TODAY, role: 'primary', assignee_name: 'Anna Kowalska', is_override: false, schedule_id: 's1', schedule_version: 7, member_id: 'm1', change_kind: null },
     { service_date: TODAY, role: 'secondary', assignee_name: 'Marek Nowak', is_override: true, schedule_id: 's1', schedule_version: 7, member_id: 'm2', change_kind: 'manual_override' },
@@ -545,6 +547,23 @@ describe('the Polish interface', () => {
     await screen.findByText('Anna Kowalska', { exact: false })
     await waitFor(() => expect(api.fairness).toHaveBeenCalled())
     await snapshotOf('duty-coordinator-day-off')
+  })
+
+  it('leaves of the team under the dashboard', async () => {
+    const leave = (display_name: string, starts_on: string, ends_on: string, working_days: number, duties: CalendarData['leaves'][number]['duties'] = []) =>
+      ({ member_id: display_name, display_name, starts_on, ends_on, working_days, duties })
+    vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => ({
+      ...calendar(a, b),
+      leaves: [
+        // Marek holds SECONDARY and 11–19 today, inside the leave.
+        leave('Marek Nowak', '2026-09-07', '2026-09-11', 5, [{ service_date: TODAY, role: 'secondary' }, { service_date: TODAY, role: 'late_shift' }]),
+        leave('Ola Wiśniewska', '2026-09-23', '2026-10-01', 7),
+        ...['14', '16', '18', '22', '25'].map((day) => leave('Anna Kowalska', `2026-09-${day}`, `2026-09-${day}`, 1)),
+      ],
+    }))
+    renderScreen(<LeavePanel />)
+    await screen.findByText(/Dziś na urlopie/)
+    await snapshotOf('duty-leaves')
   })
 
   it('handing the on-call number over from the dashboard of the PRIMARY', async () => {

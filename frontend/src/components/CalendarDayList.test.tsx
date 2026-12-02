@@ -29,6 +29,7 @@ const data: CalendarData = {
   ],
   members: [{ id: 'm1', display_name: 'Anna Kowalska' }, { id: 'm2', display_name: 'Marek Nowak' }],
   team_has_members: true,
+  leaves: [],
   assignments: [
     duty('2026-09-09', 'primary', 'Anna Kowalska'),
     duty('2026-09-09', 'secondary', 'Marek Nowak', { change_kind: 'swap' }),

@@ -46,6 +46,7 @@ const calendar: CalendarData = {
     { id: 'm2', display_name: 'Marek Nowak' },
   ],
   team_has_members: true,
+  leaves: [],
   assignments: [],
   availability: [],
 }

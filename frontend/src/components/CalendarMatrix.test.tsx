@@ -31,6 +31,7 @@ const calendar = (): CalendarData => ({
     { id: 'm2', display_name: 'Marek Nowak' },
   ],
   team_has_members: true,
+  leaves: [],
   assignments: [
     {
       service_date: day(1),
@@ -666,6 +667,7 @@ const week = (over: Partial<CalendarData> = {}, days: Record<string, Partial<Day
     { id: 'm3', display_name: 'Ola Wiśniewska' },
   ],
   team_has_members: true,
+  leaves: [],
   assignments: covered(),
   availability: [],
   ...over,

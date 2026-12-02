@@ -6,7 +6,8 @@ import { messages } from '../i18n/messages'
  *  only (archive/docs/PLAN.md §3), so a missing one is not a coverage gap. */
 export const REQUIRED_ROLES: AssignmentRole[] = ['primary', 'secondary']
 
-const ALL_ROLES: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
+/** Every role, in the order a day reads them. */
+export const ALL_ROLES: AssignmentRole[] = ['primary', 'secondary', 'late_shift']
 
 /** Who holds what over some days, with the team and its availability: the
  *  published calendar, or a draft's assignments over the calendar's team. */

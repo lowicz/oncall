@@ -1113,6 +1113,68 @@
         "title": "CalendarEventUpdate",
         "type": "object"
       },
+      "CalendarLeaveDutyResponse": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/AssignmentRole"
+          },
+          "service_date": {
+            "format": "date",
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_date",
+          "role"
+        ],
+        "title": "CalendarLeaveDutyResponse",
+        "type": "object"
+      },
+      "CalendarLeaveResponse": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "duties": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarLeaveDutyResponse"
+            },
+            "title": "Duties",
+            "type": "array"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "working_days": {
+            "title": "Working Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "display_name",
+          "starts_on",
+          "ends_on",
+          "working_days",
+          "duties"
+        ],
+        "title": "CalendarLeaveResponse",
+        "type": "object"
+      },
       "CalendarMemberResponse": {
         "properties": {
           "active_from": {
@@ -1186,6 +1248,13 @@
             "title": "Ends On",
             "type": "string"
           },
+          "leaves": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarLeaveResponse"
+            },
+            "title": "Leaves",
+            "type": "array"
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/CalendarMemberResponse"
@@ -1210,7 +1279,8 @@
           "members",
           "team_has_members",
           "assignments",
-          "availability"
+          "availability",
+          "leaves"
         ],
         "title": "CalendarResponse",
         "type": "object"

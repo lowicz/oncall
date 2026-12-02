@@ -48,6 +48,7 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
   days: [{ service_date: startsOn, weekday: 'czw', is_day_off: false, holiday_name: null, published: true, events: [] }],
   members: [{ id: 'm1', display_name: 'Anna Kowalska' }],
   team_has_members: true,
+  leaves: [],
   assignments: [],
   availability: [],
 })
@@ -441,6 +442,32 @@ describe('DutyScreen with nobody in the rotation', () => {
     expect(await screen.findByLabelText('Wczytywanie grafiku…')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '4 tyg.' })).toBeInTheDocument()
     expect(screen.queryByText('Brak osób w rotacji')).not.toBeInTheDocument()
+  })
+})
+
+describe('DutyScreen leaves', () => {
+  it('lists the leaves of the team under the schedule, and gives a viewer none', async () => {
+    vi.spyOn(api, 'publishedSchedule').mockResolvedValue(publication())
+    vi.spyOn(api, 'swaps').mockResolvedValue([])
+    const load = vi.spyOn(api, 'calendar').mockImplementation(async (a, b) => ({
+      ...calendar(a, b),
+      leaves: [{ member_id: 'm1', display_name: 'Anna Kowalska', starts_on: '2026-09-07', ends_on: '2026-09-11', working_days: 5, duties: [] }],
+    }))
+    const { unmount } = renderScreen(<DutyScreen role="member" displayName="Marek Nowak" hasTeamMember />)
+
+    const leaves = await screen.findByRole('region', { name: 'Urlopy · najbliższe 30 dni' })
+    expect(await within(leaves).findByText('Dziś na urlopie: Anna Kowalska (do pt 11 wrz)')).toBeInTheDocument()
+    // Its own read of today and 30 days, whatever range the matrix shows.
+    expect(load).toHaveBeenCalledWith(TODAY, '2026-10-10')
+    // Under the schedule, not above it.
+    expect(screen.getByRole('region', { name: 'Macierz grafiku' }).compareDocumentPosition(leaves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+
+    load.mockClear()
+    renderScreen(<DutyScreen role="viewer" displayName="Podgląd" hasTeamMember={false} />)
+    await screen.findByRole('region', { name: 'Macierz grafiku' })
+    expect(screen.queryByRole('region', { name: /Urlopy/ })).not.toBeInTheDocument()
+    expect(load).not.toHaveBeenCalledWith(TODAY, '2026-10-10')
   })
 })
 

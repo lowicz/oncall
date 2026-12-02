@@ -1189,7 +1189,7 @@ describe('PeoplePanel account deletion', () => {
 
 /** No published duty after the exit date in any of the five pages read. */
 const noDutiesAfterExit = () => vi.spyOn(api, 'calendar').mockImplementation(async (startsOn, endsOn) => ({
-  starts_on: startsOn, ends_on: endsOn, days: [], members: [], team_has_members: true, assignments: [], availability: [],
+  starts_on: startsOn, ends_on: endsOn, days: [], members: [], team_has_members: true, leaves: [], assignments: [], availability: [],
 }))
 
 /**
@@ -1619,7 +1619,7 @@ describe('PeoplePanel rotation tab', () => {
       active_until: rotation.mock.calls.length > 1 ? '2026-09-30' : null,
     })])
     vi.spyOn(api, 'calendar').mockImplementation(async (startsOn) => ({
-      starts_on: startsOn, ends_on: startsOn, days: [], team_has_members: true, availability: [],
+      starts_on: startsOn, ends_on: startsOn, days: [], team_has_members: true, leaves: [], availability: [],
       members: [
         { id: 'm1', display_name: 'Anna Kowalska', eligibility: [{ role: 'primary', starts_on: '2025-01-01', ends_on: null }] },
         { id: 'm2', display_name: 'Marek Nowak', eligibility: [{ role: 'primary', starts_on: '2025-01-01', ends_on: null }] },
@@ -1682,7 +1682,7 @@ describe('PeoplePanel rotation tab', () => {
         { id: 'e3', role: 'secondary', starts_on: '2026-09-20', ends_on: '2026-09-30' },
       ] })])
     vi.spyOn(api, 'calendar').mockImplementation(async (startsOn) => ({
-      starts_on: startsOn, ends_on: startsOn, days: [], team_has_members: true, availability: [],
+      starts_on: startsOn, ends_on: startsOn, days: [], team_has_members: true, leaves: [], availability: [],
       members: [
         { id: 'm1', display_name: 'Anna Kowalska', eligibility: [{ role: 'primary', starts_on: '2025-01-01', ends_on: null }] },
         { id: 'm2', display_name: 'Marek Nowak', eligibility: [{ role: 'primary', starts_on: '2025-01-01', ends_on: null }] },

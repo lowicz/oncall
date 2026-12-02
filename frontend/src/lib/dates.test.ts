@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMonday, isoWeek, monthFromName, relativeDay, warsawDate, weekdays, weekdaysFromMonday, formatMoment, formatClock, formatDate, formatDateLong, formatDay, formatDayList, formatDayShort, formatMonth, formatRange, formatShortDate, formatWeekday, fourWeekRangeEnd, isIsoDate, daysBetween, weeksBetween, weeksWord } from './dates'
+import { isMonday, isoWeek, monthFromName, relativeDay, warsawDate, weekdays, weekdaysFromMonday, formatMoment, formatClock, formatDate, formatDateLong, formatDay, formatDayList, formatDayShort, formatMonth, formatRange, formatShortDate, formatWeekday, formatWeekdayRange, fourWeekRangeEnd, isIsoDate, daysBetween, weeksBetween, weeksWord } from './dates'
 
 describe('global date formatting', () => {
   it('formats API dates and timestamps as DD-MM-YYYY', () => {
@@ -85,6 +85,13 @@ describe('dates in running text', () => {
     expect(formatDayList(['2026-12-07'])).toBe('7 gru')
     expect(formatDayList(['2026-12-07', '2026-12-10', '2026-12-11'])).toBe('7, 10 i 11 gru')
     expect(formatDayList(['2026-11-30', '2026-12-01'])).toBe('30 lis i 1 gru')
+  })
+
+  it('writes a range with the weekday of each end', () => {
+    expect(formatWeekdayRange('2026-12-07', '2026-12-11')).toBe('pon 7 – pt 11 gru')
+    expect(formatWeekdayRange('2026-11-30', '2026-12-11')).toBe('pon 30 lis – pt 11 gru')
+    expect(formatWeekdayRange('2026-12-07', '2026-12-07')).toBe('pon 7 gru')
+    expect(formatWeekdayRange('2026-12-28', '2027-01-08')).toBe('pon 28 gru 2026 – pt 8 sty 2027')
   })
 
   it('counts and declines weeks', () => {

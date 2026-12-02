@@ -100,8 +100,8 @@ dyżur. Przycisk **Dodaj weekend do urlopu** wydłuża urlop o te dwa dni.
   masz zajęte popołudnie.
 - **Urlop** - ta sama reguła **twarda**. Używaj, gdy nie ma Cię w pracy cały
   dzień, niezależnie od powodu. Zespół widzi urlop w grafiku jako pasmo w
-  Twoim wierszu; aplikacja nie pyta o powód ani nie prowadzi akceptacji
-  urlopów.
+  Twoim wierszu i w panelu **Urlopy** na ekranie Teraz; aplikacja nie pyta o
+  powód ani nie prowadzi akceptacji urlopów.
 - **Wolę nie** - preferencja **miękka**. Generator będzie unikał tych dni, ale
   może je przydzielić, jeśli inaczej nie da się obsadzić grafiku albo gdyby
   kosztowało to zbyt wiele równości.

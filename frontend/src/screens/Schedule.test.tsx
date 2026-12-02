@@ -35,6 +35,7 @@ const calendar = (startsOn: string, endsOn: string): CalendarData => ({
     { id: 'm4', display_name: 'Piotr Zieliński' },
   ],
   team_has_members: true,
+  leaves: [],
   assignments: [],
   availability: [],
 })
@@ -43,6 +44,7 @@ const emptyCalendar = (startsOn: string, endsOn: string): CalendarData => ({
   ...calendar(startsOn, endsOn),
   members: [],
   team_has_members: false,
+  leaves: [],
 })
 
 const proposal: ScheduleSummary = {

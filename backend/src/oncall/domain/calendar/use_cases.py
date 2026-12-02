@@ -22,16 +22,18 @@ from oncall.domain.calendar.models import (
     CalendarEvent,
     CalendarEventChange,
     CalendarMatrix,
+    CalendarMember,
     CurrentDuty,
     Dashboard,
     MemberAvailability,
+    MemberLeave,
     NewCalendarEvent,
     weekday_name,
 )
 from oncall.domain.calendar.ports import CalendarPorts
 from oncall.domain.roster import Duty
-from oncall.domain.vocabulary import AssignmentRole
-from oncall.workdays import polish_holiday_names, polish_holidays
+from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
+from oncall.workdays import polish_holiday_names, polish_holidays, polish_working_days
 
 
 def _sorted(duties: Iterable[Duty]) -> list[Duty]:
@@ -133,6 +135,7 @@ async def calendar_matrix(
         own_member_id = next(
             (member.id for member in members if member.user_id == audience.account_id), None
         )
+    readable = [member for member in members if audience.inside_team or member.id == own_member_id]
     availability = [
         MemberAvailability(
             member_id=member.id,
@@ -147,8 +150,7 @@ async def calendar_matrix(
             entry_starts_on=entry.starts_on,
             entry_ends_on=entry.ends_on,
         )
-        for member in members
-        if audience.inside_team or member.id == own_member_id
+        for member in readable
         for entry in member.availability
         if entry.starts_on <= ends_on and entry.ends_on >= starts_on
     ]
@@ -172,7 +174,62 @@ async def calendar_matrix(
         shows_eligibility=coordinates,
         duties=duties,
         availability=availability,
+        leaves=await _leaves(readable, in_force.values(), starts_on, ends_on, ports),
     )
+
+
+async def _leaves(
+    members: Iterable[CalendarMember],
+    in_range: Iterable[Duty],
+    starts_on: date,
+    ends_on: date,
+    ports: CalendarPorts,
+) -> list[MemberLeave]:
+    """The leaves that touch the range, each whole, with the duties still held
+    in it: a leave that outlasts the range has its later duties read as well."""
+    found = [
+        (member, first, last)
+        for member in members
+        for first, last in _leave_runs(member)
+        if first <= ends_on and last >= starts_on
+    ]
+    duties = list(in_range)
+    last_day = max((last for _, _, last in found), default=ends_on)
+    if last_day > ends_on:
+        later = await ports.roster.duties_in_force(ends_on + timedelta(days=1), last_day)
+        duties.extend(later.values())
+    duties = _sorted(duties)
+    return [
+        MemberLeave(
+            member_id=member.id,
+            display_name=member.display_name,
+            starts_on=first,
+            ends_on=last,
+            working_days=polish_working_days(first, last),
+            duties=[
+                duty
+                for duty in duties
+                if first <= duty.service_date <= last
+                and duty.held_by(member.id, member.display_name)
+            ],
+        )
+        for member, first, last in found
+    ]
+
+
+def _leave_runs(member: CalendarMember) -> list[tuple[date, date]]:
+    """The member's leave entries, those on consecutive days joined into one."""
+    runs: list[tuple[date, date]] = []
+    for first, last in sorted(
+        (entry.starts_on, entry.ends_on)
+        for entry in member.availability
+        if entry.kind == AvailabilityKind.leave
+    ):
+        if runs and runs[-1][1] + timedelta(days=1) == first:
+            runs[-1] = (runs[-1][0], last)
+        else:
+            runs.append((first, last))
+    return runs
 
 
 async def dashboard(

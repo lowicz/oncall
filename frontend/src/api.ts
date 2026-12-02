@@ -507,6 +507,19 @@ export interface CalendarData {
     entry_ends_on: string
     note: string | null
   }>
+  /** The leaves that touch the range, each whole: entries on consecutive days
+   *  are one leave, wherever it begins and ends. */
+  leaves: Array<{
+    member_id: string
+    display_name: string
+    starts_on: string
+    ends_on: string
+    /** The Polish working days of the whole leave; the holiday calendar is the API's. */
+    working_days: number
+    /** The duties the person still holds in it, from the start of the range to
+     *  the end of the leave, earliest first. */
+    duties: Array<{ service_date: string; role: AssignmentRole }>
+  }>
 }
 
 export type ForwardingMode = 'off' | 'dry_run' | 'live'

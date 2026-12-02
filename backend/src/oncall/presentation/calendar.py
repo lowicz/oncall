@@ -92,6 +92,20 @@ class CalendarAvailabilityResponse(BaseModel):
     note: str | None
 
 
+class CalendarLeaveDutyResponse(BaseModel):
+    service_date: date
+    role: AssignmentRole
+
+
+class CalendarLeaveResponse(BaseModel):
+    member_id: uuid.UUID
+    display_name: str
+    starts_on: date
+    ends_on: date
+    working_days: int
+    duties: list[CalendarLeaveDutyResponse]
+
+
 class CalendarResponse(BaseModel):
     starts_on: date
     ends_on: date
@@ -100,6 +114,7 @@ class CalendarResponse(BaseModel):
     team_has_members: bool
     assignments: list[CalendarAssignmentResponse]
     availability: list[CalendarAvailabilityResponse]
+    leaves: list[CalendarLeaveResponse]
 
 
 def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
@@ -162,5 +177,19 @@ def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
                 note=item.entry.note,
             )
             for item in matrix.availability
+        ],
+        leaves=[
+            CalendarLeaveResponse(
+                member_id=leave.member_id,
+                display_name=leave.display_name,
+                starts_on=leave.starts_on,
+                ends_on=leave.ends_on,
+                working_days=leave.working_days,
+                duties=[
+                    CalendarLeaveDutyResponse(service_date=duty.service_date, role=duty.role)
+                    for duty in leave.duties
+                ],
+            )
+            for leave in matrix.leaves
         ],
     )

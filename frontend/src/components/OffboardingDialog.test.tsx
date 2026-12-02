@@ -41,6 +41,7 @@ const calendarWith = (assignments: CalendarData['assignments']): CalendarData =>
     { id: 'm2', display_name: 'Marek Nowak', eligibility: everyRole },
   ],
   team_has_members: true,
+  leaves: [],
   assignments,
   availability: [],
 })
