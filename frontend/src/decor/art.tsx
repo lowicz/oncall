@@ -134,7 +134,7 @@ const TREE_STAR = 'M5 .6 6.12 3.76 9.47 3.85 6.81 5.89 7.76 9.1 5 7.2 2.24 9.1 3
 const GLOW: Record<AssignmentRole, string> = { primary: 'var(--p-fill)', secondary: 'var(--sec-fill)', late_shift: 'var(--late-fill)' }
 /** The tree, row by row, in the role marks of the schedule. Every light
  *  twinkles in the same slow cycle but is this many seconds into it when the
- *  screen opens, so no two twinkle together; that number also names the light. */
+ *  screen opens, so they twinkle out of step; that number also names the light. */
 const TREE: Array<Array<[AssignmentRole, number]>> = [
   [['primary', 0.2]],
   [['secondary', 1.9], ['primary', 0.9]],
