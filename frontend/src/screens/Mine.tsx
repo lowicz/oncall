@@ -360,7 +360,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
       </div>
       {pick && (
         <Box tone="sig" role="status" title={range.from(formatShortDate(pick.anchor))}>
-          {/* A phone has no hover, so the reason of the day touched first is said here. */}
+          {/* A phone has no hover, so the reason or note of the day touched first is said here. */}
           {pickedEntry?.note && <div>{range.entry(brushes[pickedEntry.kind], pickedEntry.note, pickedEntry.kind === 'leave')}</div>}
           {brush === 'clear' ? range.closeToClear : range.closeToSave(brushes[brush])}
           <div className="row avail-box-actions">
@@ -440,7 +440,7 @@ const applyPaint = (list: AvailabilityEntry[], command: PaintCommand) => (
 /**
  * How an Undo of a paint draws while the server puts the range back: the
  * painted range cleared, then the part of every entry it touched that lies
- * inside the range, with its kind and reason. Days outside the range are
+ * inside the range, with its kind and note. Days outside the range are
  * never drawn over, as the server never writes them.
  */
 function undoSteps(command: PaintCommand): PaintCommand[] {

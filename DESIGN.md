@@ -447,9 +447,9 @@ circle. A 3 px accent on the left is the signature of information frames
   reason is the `.foot-status` output the button is described by, elsewhere
   a hint under the control.
 - **Segmented** (`.seg`): a bordered pill, 32 px buttons, the selected one
-  in action blue, variants with an availability tone (pink, grey, green) on
-  a 20 % opacity background; on a phone the inbox segments (`.seg-wrap`)
-  share one row in equal columns.
+  in action blue, variants with an availability tone (pink, gold, grey,
+  green) on its tinted background; on a phone the inbox segments
+  (`.seg-wrap`) share one row in equal columns.
 - **Text link button** (`.link-btn`): signal blue; inside a frame, a footer
   note or a section meta it is underlined so it reads as a link. A link that
   opens a new tab (`.ext-link`) ends with the 1 em "external" icon and says
@@ -466,7 +466,8 @@ circle. A 3 px accent on the left is the signature of information frames
 - **Status badge** (`.st`): a pill with a dot, background by state (draft
   `s3`, for approval `sig-soft`, published `ok-bg`, warning, error).
 - **Tag** (`.tag`): a pill without a dot, background `s3`, muted text; the
-  11–19 tag in `--late-text`.
+  11–19 tag in `--late-text`. In a collision row (`.avail-coll-row`)
+  the tag may wrap, so its radius is 9 px.
 
 ### Cards / Containers
 - **Corner Style:** 12 px (`--r-lg`).

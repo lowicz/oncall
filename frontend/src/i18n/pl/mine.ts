@@ -121,7 +121,7 @@ export const mine = {
       requested: (name: string) => `prośba wysłana: ${name}, oczekuje`,
       awaitingCoordinator: (name: string) => `prośba wysłana: ${name}, czeka na koordynatora`,
     },
-    /** After a leave that ends on a Friday: the weekend beside it is still open to the generator. */
+    /** After a leave that ends on a Friday or starts on a Monday: the weekend beside it is still open to the generator. */
     weekend: {
       title: (range: string) => `Weekend ${range} nie jest objęty urlopem`,
       body: 'Generator może Ci wtedy przydzielić dyżur.',

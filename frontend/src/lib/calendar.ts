@@ -64,7 +64,7 @@ export interface AvailabilityDutyConflict {
   display_name: string
   service_date: string
   role: AssignmentRole
-  /** The reason the person gave, if any. */
+  /** The reason the person gave, or their note for a leave, if any. */
   note: string | null
   /** The entry the duty collides with: which of the two blocking kinds, and its whole range. */
   kind: 'unavailable' | 'leave'
