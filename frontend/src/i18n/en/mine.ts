@@ -27,7 +27,7 @@ export const mine: Messages['mine'] = {
   },
   calendar: {
     label: (month: string) => `Availability calendar, ${month}`,
-    reason: (note: string) => `reason: ${note}`,
+    reason: (note: string, leave: boolean) => `${leave ? 'note' : 'reason'}: ${note}`,
     filedBy: (name: string) => `filed by: ${name}`,
     duty: (roles: string) => `duty: ${roles}`,
     dutyCollision: 'collides with a duty',
@@ -77,7 +77,7 @@ export const mine: Messages['mine'] = {
     leaveNoteHint: 'Optional · visible to coordinators and administrators. Do not write health reasons.',
     range: {
       from: (day: string) => `Range: from ${day}`,
-      entry: (kind: string, note: string) => `This day: “${kind}”, reason: ${note}.`,
+      entry: (kind: string, note: string, leave: boolean) => `This day: “${kind}”, ${leave ? 'note' : 'reason'}: ${note}.`,
       closeToSave: (kind: string) => `Tap the last day to save “${kind}” for the whole range.`,
       closeToClear: 'Tap the last day to clear the whole range.',
     },

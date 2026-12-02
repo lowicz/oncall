@@ -305,7 +305,7 @@ When someone holds a duty on a day they reported “Unavailable” or leave for,
 coordinator sees a frame above the day's staffing, one per person: “Conflict:
 Jan Wiśniewski holds PRIMARY on 14 Mar despite reporting “Unavailable”” or
 “Conflict: Marek Nowak holds SECONDARY and 11–19 despite being on leave (7 –
-11 Dec)”, with the reason given and a **Change person on SECONDARY and
+11 Dec)”, with the reason or the note for the leave and a **Change person on SECONDARY and
 11–19…** button that opens the staffing change of those roles. When the same
 entry collides with duties on several days, the frame says which conflict
 this is (“Conflict 2 of 3 in this leave.”) and has a **Next: Fri 11 Dec**
@@ -316,7 +316,7 @@ the role row, and a matrix cell with a duty on such a day carries the word
 
 The whole team sees everyone's reported availability in the matrix and in
 the day panel; a leave is given there with its whole range (“Marek Nowak:
-Leave (7 – 11 Dec)”). Reasons for unavailability stay private: a coordinator sees them in the
+Leave (7 – 11 Dec)”). Reasons for unavailability and notes for a leave stay private: a coordinator sees them in the
 details, a team member only on their own entries, and a viewer account gets
 no availability data at all.
 

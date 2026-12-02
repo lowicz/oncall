@@ -36,7 +36,7 @@ Nad kalendarzem wybierasz, jak zaznaczasz (**Zaznaczam jako**): **nie mogę**,
 znaczy wybrany tryb. Obok jest gumka (**Gumka (usuwa wpis z
 dnia)**), piąty tryb zaznaczania, i pole **Powód do kolejnych wpisów** (przy
 urlopie **Notatka do urlopu**): najpierw wybierasz, co i
-dlaczego, potem zaznaczasz dni. Zmiana trybu czyści to pole, żeby powód
+dlaczego, potem zaznaczasz dni. Zmiana trybu czyści to pole, żeby tekst
 jednego wpisu nie trafił do innego. Miesiąc jest w adresie strony
 (`/moje?miesiac=2026-10`), więc odświeżenie zostawia ten sam kalendarz.
 
@@ -56,12 +56,12 @@ jednego wpisu nie trafił do innego. Miesiąc jest w adresie strony
   więcej dni, pozostałe zostają.
 - Zapis jest natychmiastowy; potwierdza go jeden komunikat na cały zakres,
   na przykład „Zapisano: 12 – 16 paź „nie mogę”” z powodem pod spodem
-  („powód: szkolenie”), jeśli go podano. Gdy zapis zastąpił wpis innego
+  („powód: szkolenie”, a przy urlopie „notatka: wyjazd”), jeśli go podano. Gdy zapis zastąpił wpis innego
   rodzaju, komunikat to mówi („Zastąpiono: „wolę nie” 14 paź”).
 - Komunikat ma przycisk **Cofnij**, aktywny przez 10 sekund; pasek u dołu
   komunikatu pokazuje, ile z tego czasu zostało. Cofnięcie
   przywraca zaznaczone dni do stanu sprzed zapisu: wpisy, które tam były,
-  wracają na te dni z rodzajem, powodem i autorem, a dni poza zaznaczeniem
+  wracają na te dni z rodzajem, powodem albo notatką i autorem, a dni poza zaznaczeniem
   zostają bez zmian. E-maile o zapisie (do osoby, w której imieniu zapisuje
   koordynator, i do koordynatorów o dyżurze) wychodzą dopiero po zamknięciu
   okna „Cofnij”, a po cofnięciu nie wychodzą wcale. Jeśli cofnięcie się nie uda,
@@ -70,9 +70,9 @@ jednego wpisu nie trafił do innego. Miesiąc jest w adresie strony
 Pod kalendarzem stoi jedno zdanie o gestach i link **Legenda**, który
 wyjaśnia kropkę, obwódkę i litery. Dni już zgłoszone mają kolor trybu i
 literę (`N` - nie mogę, `U` - urlop, `W` - wolę nie, `C` - chętnie), a dzień
-urlopu także kreskę u dołu; dzień z powodem ma w
-rogu małą ikonę notatki, a sam powód widać po najechaniu na dzień; na
-telefonie pierwsze dotknięcie dnia z powodem pokazuje go w ramce „Zakres: od…”. Kropka w
+urlopu także kreskę u dołu; dzień z powodem albo notatką
+do urlopu ma w rogu małą ikonę notatki, a sam tekst widać po najechaniu na dzień; na
+telefonie pierwsze dotknięcie takiego dnia pokazuje go w ramce „Zakres: od…”. Kropka w
 rogu dnia to Twój dyżur. Dni minionych nie da się zaznaczyć.
 
 Jeśli „nie mogę” albo „urlop” trafia na dzień z dyżurem, dzień dostaje
@@ -112,9 +112,9 @@ generatora. Nie są obietnicą.
 
 ### Prywatność powodu
 
-Powód widzą wyłącznie: Ty, koordynatorzy i administratorzy. Inni członkowie
+Powód i notatkę do urlopu widzą wyłącznie: Ty, koordynatorzy i administratorzy. Inni członkowie
 zespołu widzą w macierzy i w panelu dnia, co zgłosiłeś („nie mogę”, „urlop”,
-„wolę nie” albo „chętnie”), ale bez powodu, i nie mogą tego zmienić. Konta
+„wolę nie” albo „chętnie”), ale bez powodu i notatki, i nie mogą tego zmienić. Konta
 podglądowe nie widzą dostępności w ogóle. W notatce do urlopu nie wpisuj
 powodów zdrowotnych.
 

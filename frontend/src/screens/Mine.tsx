@@ -293,7 +293,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
               const label = [
                 formatDay(date),
                 entry ? kinds[entry.kind] : null,
-                entry?.note ? t.reason(entry.note) : null,
+                entry?.note ? t.reason(entry.note, entry.kind === 'leave') : null,
                 entry?.created_by_name ? t.filedBy(entry.created_by_name) : null,
                 roles.length ? t.duty(roles.map((role) => roleNames[role]).join(', ')) : null,
                 conflict ? t.dutyCollision : null,
@@ -361,7 +361,7 @@ function AvailabilityCalendar({ month, entries, duties, brush, today, disabled, 
       {pick && (
         <Box tone="sig" role="status" title={range.from(formatShortDate(pick.anchor))}>
           {/* A phone has no hover, so the reason of the day touched first is said here. */}
-          {pickedEntry?.note && <div>{range.entry(brushes[pickedEntry.kind], pickedEntry.note)}</div>}
+          {pickedEntry?.note && <div>{range.entry(brushes[pickedEntry.kind], pickedEntry.note, pickedEntry.kind === 'leave')}</div>}
           {brush === 'clear' ? range.closeToClear : range.closeToSave(brushes[brush])}
           <div className="row avail-box-actions">
             <Button size="sm" onClick={() => setPick(null)}>{words.common.cancel}</Button>
@@ -604,7 +604,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
           return {
             title: erasing ? t.cleared(range) : t.saved(range, t.brushes[command.brush]),
             description: [
-              command.note && !erasing ? reasonOf(command.note) : '',
+              command.note && !erasing ? reasonOf(command.note, command.brush === 'leave') : '',
               replaced.length > 0 ? t.replaced(replaced.map((step) => ({ kind: t.brushes[step.brush], range: rangeText(step.startsOn, step.endsOn) }))) : '',
               erasing && command.before.some((entry) => entry.kind === 'leave') ? t.clearedLeave : '',
             ].filter(Boolean).join(' · ') || undefined,

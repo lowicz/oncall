@@ -151,7 +151,7 @@ export const schedule = {
     /** One frame per person and day: every role held despite the entry. */
     collision: (name: string, roles: string, date: string, kind: string) => `Kolizja: ${name} ma ${roles} ${date} mimo zgłoszenia „${kind}”`,
     collisionLeave: (name: string, roles: string, range: string) => `Kolizja: ${name} ma ${roles} mimo urlopu (${range})`,
-    collisionNote: (note: string) => `Powód: „${note}”.`,
+    collisionNote: (leave: boolean, note: string) => `${leave ? 'Notatka' : 'Powód'}: „${note}”.`,
     /** Where this day stands among the colliding days of the same entry. */
     collisionPosition: (leave: boolean, index: number, total: number) => `Kolizja ${index} z ${total} w tym ${leave ? 'urlopie' : 'wpisie'}.`,
     changePersonFor: (roles: string) => `Zmień osobę na ${roles}…`,

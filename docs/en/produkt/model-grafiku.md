@@ -60,7 +60,7 @@ different things to the team: “Unavailable” is a constraint on a working day
 leave is a day of absence the team sees in the schedule. Leave is always whole
 days; the application runs no approval, balances or types of leave.
 
-The reason is optional and private: it is seen by the author of the entry and
+The reason, or the note for a leave, is optional and private: it is seen by the author of the entry and
 by the coordinator and the administrator. The coordinator and the
 administrator can file availability on behalf of another person; the person
 gets a notification about it and can remove the entry.

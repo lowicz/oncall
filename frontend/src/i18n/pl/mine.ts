@@ -27,7 +27,7 @@ export const mine = {
   },
   calendar: {
     label: (month: string) => `Kalendarz dostępności, ${month}`,
-    reason: (note: string) => `powód: ${note}`,
+    reason: (note: string, leave: boolean) => `${leave ? 'notatka' : 'powód'}: ${note}`,
     filedBy: (name: string) => `wpis: ${name}`,
     duty: (roles: string) => `dyżur: ${roles}`,
     dutyCollision: 'kolizja z dyżurem',
@@ -84,7 +84,7 @@ export const mine = {
     /** A range started by a tap on the phone, waiting for its last day. */
     range: {
       from: (day: string) => `Zakres: od ${day}`,
-      entry: (kind: string, note: string) => `Ten dzień: „${kind}”, powód: ${note}.`,
+      entry: (kind: string, note: string, leave: boolean) => `Ten dzień: „${kind}”, ${leave ? 'notatka' : 'powód'}: ${note}.`,
       closeToSave: (kind: string) => `Dotknij ostatni dzień, żeby zapisać „${kind}” dla całego zakresu.`,
       closeToClear: 'Dotknij ostatni dzień, żeby wyczyścić cały zakres.',
     },

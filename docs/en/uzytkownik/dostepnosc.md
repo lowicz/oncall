@@ -36,7 +36,7 @@ choose how you mark (**Mark as**): **unavailable**, **leave**, **prefer not** or
 Next to it are the eraser (**Eraser (removes the day's
 entry)**), a fifth marking mode, and the **Reason for the next entries** field
 (**Note for the leave** when the mode is leave): first you choose what and why, then you
-mark the days. Changing the mode empties the field, so the reason of one entry
+mark the days. Changing the mode empties the field, so the text of one entry
 never lands on another. The month is part of the page address (`/moje?miesiac=2026-10`),
 so refreshing the page keeps the same calendar.
 
@@ -56,12 +56,12 @@ so refreshing the page keeps the same calendar.
   covered more days, the rest remain.
 - Saving is immediate; one message confirms the whole range, for example
   “Saved: 12 – 16 Oct “unavailable”” with the reason under it (“reason:
-  training”) when one was given. When the save replaced an entry of another
+  training”, or “note: trip” for a leave) when one was given. When the save replaced an entry of another
   kind, the message says so (“Replaced: “prefer not” 14 Oct”).
 - The message has an **Undo** button, active for 10 seconds; a bar along the
   bottom of the message shows how much of that time is left. Undo returns the
   marked days to how they were before the save: the entries that were there
-  come back on those days, with their mode, reason and author, and days
+  come back on those days, with their mode, reason or note, and author, and days
   outside the selection stay as they are. The e-mails about the save (to the
   person a coordinator saves for, and to coordinators about a duty) go out
   only once the Undo window closes, and not at all after an Undo. If Undo
@@ -72,9 +72,9 @@ Under the calendar there is one sentence about the gestures and a **Legend**
 link that explains the dot, the outline and the letters. Days already filed
 carry the colour of the mode and a letter (`N` - unavailable, `L` - leave,
 `W` - prefer not, `C` - willing), and a leave day a line along its bottom
-edge too; a day with a reason has a small note icon in its corner,
-and the reason itself is shown when you hover over the day; on a phone the
-first tap on a day with a reason shows it in the “Range: from…” frame. A dot in the
+edge too; a day with a reason or a note for a leave has a small note icon in its corner,
+and the text itself is shown when you hover over the day; on a phone the
+first tap on such a day shows it in the “Range: from…” frame. A dot in the
 corner of a day is your duty. Past days cannot be selected.
 
 If “unavailable” or “leave” lands on a day with a duty, the day gets an
@@ -116,9 +116,9 @@ in the generator settings. They are not a promise.
 
 ### Privacy of the reason
 
-The reason is seen only by: you, coordinators and administrators. Other team
+The reason and the note for a leave are seen only by: you, coordinators and administrators. Other team
 members see in the matrix and in the day panel what you reported
-(“Unavailable”, “Leave”, “Prefer not” or “Willing”), but not the reason, and cannot
+(“Unavailable”, “Leave”, “Prefer not” or “Willing”), but not the reason or the note, and cannot
 change it. Viewer accounts do not see availability at all. Do not write
 health reasons in the note for a leave.
 

@@ -294,8 +294,8 @@ Z tego panelu:
 Gdy ktoś ma dyżur w dniu, na który zgłosił „nie mogę” albo urlop, koordynator
 widzi nad obsadą dnia ramkę, jedną na osobę: „Kolizja: Jan Wiśniewski ma
 PRIMARY 14 mar mimo zgłoszenia „Nie mogę”” albo „Kolizja: Marek Nowak ma
-SECONDARY i 11–19 mimo urlopu (7 – 11 gru)”, z powodem zgłoszenia i
-przyciskiem **Zmień osobę na SECONDARY i 11–19…**, który otwiera zmianę
+SECONDARY i 11–19 mimo urlopu (7 – 11 gru)”, z powodem zgłoszenia albo
+notatką do urlopu i przyciskiem **Zmień osobę na SECONDARY i 11–19…**, który otwiera zmianę
 obsady tych ról. Gdy ten sam wpis koliduje z dyżurami w kilku dniach, ramka
 mówi, która to kolizja („Kolizja 2 z 3 w tym urlopie.”), i ma link
 **Następna: pt 11 gru** do kolejnego takiego dnia; po ostatniej komunikat
@@ -305,7 +305,7 @@ dniu ma w nazwie słowo „kolizja”.
 
 Zgłoszoną dostępność każdej osoby widzi w macierzy i w panelu dnia cały
 zespół; urlop jest w panelu dnia podany z całym zakresem („Marek Nowak: Urlop
-(7 – 11 gru)”). Powody niedostępności pozostają prywatne: koordynator widzi je w szczegółach,
+(7 – 11 gru)”). Powody niedostępności i notatki do urlopu pozostają prywatne: koordynator widzi je w szczegółach,
 członek zespołu tylko przy własnych wpisach, a konto podglądowe nie dostaje
 danych o dostępności w ogóle.
 

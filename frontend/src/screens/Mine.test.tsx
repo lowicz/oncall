@@ -1479,6 +1479,20 @@ describe('MineScreen availability on a phone', () => {
     expect(screen.getByText('Zakres: od 24 wrz').closest('.box')).not.toHaveTextContent('powód')
   })
 
+  it('calls what was written to a leave a note, in the frame and in the name of the day', async () => {
+    pretendNarrow()
+    stub()
+    vi.spyOn(api, 'availability').mockResolvedValue([
+      { id: 'a1', kind: 'leave', starts_on: '2026-09-22', ends_on: '2026-09-23', note: 'wyjazd', created_at: '2026-08-20T10:00:00Z' },
+    ])
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    const day = await screen.findByRole('gridcell', { name: /wt 22-09-2026, Urlop, notatka: wyjazd/ })
+    await idleCalendar()
+
+    fireEvent.click(day, { detail: 1 })
+    expect(screen.getByText('Zakres: od 22 wrz').closest('.box')).toHaveTextContent('Ten dzień: „urlop”, notatka: wyjazd.')
+  })
+
   it('starts a range with the first tap and saves it with the second', async () => {
     pretendNarrow()
     stub()
@@ -1705,7 +1719,7 @@ describe('MineScreen leave', () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith({ kind: 'leave', starts_on: '2026-09-23', ends_on: '2026-09-23', note: 'wyjazd', undo_id: expect.any(String) }))
     expect(await screen.findByText('Zapisano: śr 23 wrz „urlop”')).toBeInTheDocument()
-    expect(screen.getByText('powód: wyjazd')).toBeInTheDocument()
+    expect(screen.getByText('notatka: wyjazd')).toBeInTheDocument()
     const day = await screen.findByRole('gridcell', { name: /^śr 23-09-2026, Urlop$/ })
     expect(day).toHaveClass('avail-day-ur')
     expect(day).toHaveTextContent('23U')

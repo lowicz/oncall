@@ -1388,13 +1388,13 @@ describe('CalendarMatrix day correction', () => {
     })
 
     it('frames each colliding day once, says where it stands in the leave and leads to the next', async () => {
-      vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [leave], assignments: duties }))
+      vi.spyOn(api, 'calendar').mockResolvedValue(week({ availability: [{ ...leave, note: 'wyjazd' }], assignments: duties }))
       renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
       fireEvent.click(await cell(/^Marek Nowak, śr 09-09-2026/))
       const dialog = await screen.findByRole('dialog', { name: /^śr 09-09-2026/ })
 
       const frame = within(dialog).getByText('Kolizja: Marek Nowak ma SECONDARY mimo urlopu (7 – 11 wrz)', { selector: 'b' }).closest('.box') as HTMLElement
-      expect(frame).toHaveTextContent('Kolizja 1 z 2 w tym urlopie.')
+      expect(frame).toHaveTextContent('Notatka: „wyjazd”. Kolizja 1 z 2 w tym urlopie.')
       expect(within(dialog).getAllByRole('status')).toEqual([frame])
       expect(within(frame).getByRole('button', { name: 'Zmień osobę na SECONDARY…' })).toBeInTheDocument()
 

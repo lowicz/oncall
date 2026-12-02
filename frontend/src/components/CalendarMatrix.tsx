@@ -598,7 +598,7 @@ export function CalendarMatrix({
             )}
             {!staffChange.open && dayFrames.map(({ next, ...frame }) => (
               <Box key={frame.member_id} tone="warn" role="status" title={frame.title}>
-                {frame.note && `${t.inspector.collisionNote(frame.note)} `}
+                {frame.note && `${t.inspector.collisionNote(frame.kind === 'leave', frame.note)} `}
                 {frame.whole && frame.total > 1 && t.inspector.collisionPosition(frame.kind === 'leave', frame.position, frame.total)}
                 {selectedDayPublished && (
                   <div className="box-next row">

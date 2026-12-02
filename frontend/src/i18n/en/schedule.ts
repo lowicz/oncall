@@ -133,7 +133,7 @@ export const schedule: Messages['schedule'] = {
     },
     collision: (name: string, roles: string, date: string, kind: string) => `Conflict: ${name} holds ${roles} on ${date} despite reporting “${kind}”`,
     collisionLeave: (name: string, roles: string, range: string) => `Conflict: ${name} holds ${roles} despite being on leave (${range})`,
-    collisionNote: (note: string) => `Reason: “${note}”.`,
+    collisionNote: (leave: boolean, note: string) => `${leave ? 'Note' : 'Reason'}: “${note}”.`,
     collisionPosition: (leave: boolean, index: number, total: number) => `Conflict ${index} of ${total} in this ${leave ? 'leave' : 'entry'}.`,
     changePersonFor: (roles: string) => `Change person on ${roles}…`,
     nextCollision: (day: string) => `Next: ${day}`,
