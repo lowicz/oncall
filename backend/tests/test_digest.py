@@ -2,7 +2,8 @@
 force to the outbox.
 
 9 October 2026 is a Friday and the 12th the Monday after it. 11 November 2026
-is a Wednesday and a Polish holiday, and so is Friday 1 May 2026.
+is a Wednesday and a Polish holiday, and so is Friday 1 May 2026. 10 December
+2026 is a Thursday; the leave tests are set in its week.
 """
 
 import re
@@ -14,11 +15,13 @@ from sqlalchemy import select
 
 from oncall.config import get_settings
 from oncall.domain.clock import utc_now
-from oncall.domain.vocabulary import AssignmentRole, ScheduleStatus, UserRole
+from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind, ScheduleStatus, UserRole
+from oncall.infrastructure.sqlalchemy.availability_model import Availability
 from oncall.infrastructure.sqlalchemy.notification_models import NotificationOutbox
 from oncall.infrastructure.sqlalchemy.scheduling_models import Assignment, Schedule
+from oncall.infrastructure.sqlalchemy.team_models import TeamMember
 from oncall.worker import notification_cycle, scan_digest, scan_handover
-from tests.conftest import create_user
+from tests.conftest import create_member, create_user
 
 WARSAW = ZoneInfo("Europe/Warsaw")
 
@@ -28,6 +31,8 @@ SUNDAY = date(2026, 10, 11)
 MONDAY = date(2026, 10, 12)
 TUESDAY = date(2026, 10, 13)
 HOLIDAY = date(2026, 11, 11)
+LEAVE_THURSDAY = date(2026, 12, 10)
+LEAVE_FRIDAY = date(2026, 12, 11)
 THURSDAY_BEFORE_MAY_DAY = date(2026, 4, 30)
 
 PRIMARY, SECONDARY, LATE = (
@@ -74,6 +79,23 @@ async def _publish(db, day: date, holders: dict[AssignmentRole, str], *, days: i
             )
     db.add(schedule)
     await db.commit()
+
+
+async def _member(
+    db,
+    name: str,
+    *entries: tuple[date, date],
+    kind: AvailabilityKind = AvailabilityKind.leave,
+) -> TeamMember:
+    """A team member with these entries, leave unless said otherwise."""
+    user = await create_user(db, name.split()[0].lower(), display_name=name)
+    member = await create_member(db, user, display_name=name, active_from=date(2026, 1, 1))
+    db.add_all(
+        Availability(member_id=member.id, kind=kind, starts_on=first, ends_on=last)
+        for first, last in entries
+    )
+    await db.commit()
+    return member
 
 
 async def test_every_coordinator_and_admin_is_told_who_is_on_duty_today(db) -> None:
@@ -341,6 +363,168 @@ async def test_without_a_published_schedule_the_digest_still_goes_out(db) -> Non
         "Aktualny grafik: http://localhost:8080/\n"
     )
     assert "Na te dni nie ma opublikowanego grafiku." in friday.html_body
+
+
+async def test_a_duty_held_on_leave_is_said_where_the_duty_is_read(db) -> None:
+    """Nobody took Marek's duties over: the role lines say so, one sentence
+    asks for the change, and the leave and tomorrow's duty follow."""
+    await _coordinator(db)
+    await _member(db, "Marek Nowak", (date(2026, 12, 7), LEAVE_FRIDAY))
+    await _publish(
+        db,
+        LEAVE_THURSDAY,
+        {PRIMARY: "Anna Kowalska", SECONDARY: "Marek Nowak", LATE: "Marek Nowak"},
+    )
+    await _publish(
+        db,
+        LEAVE_FRIDAY,
+        {PRIMARY: "Marek Nowak", SECONDARY: "Anna Kowalska", LATE: "Anna Kowalska"},
+    )
+
+    assert await scan_digest(db, now_warsaw=warsaw(LEAVE_THURSDAY)) == 1
+    [row] = await _outbox(db)
+    assert row.body == (
+        "Dziś (czw 10-12-2026) na dyżurze:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Marek Nowak (na urlopie, bez zastępstwa)\n"
+        "- 11–19: Marek Nowak (na urlopie, bez zastępstwa)\n"
+        "\n"
+        "Marek Nowak ma dziś SECONDARY i 11–19 i jest na urlopie. Zmień obsadę.\n"
+        "\n"
+        "Na urlopie: Marek Nowak (do pt 11 gru).\n"
+        "Dyżury osób na urlopie w najbliższych 7 dniach: pt 11 gru PRIMARY, Marek Nowak.\n"
+        "\n"
+        "Aktualny grafik: http://localhost:8080/\n"
+    )
+    html = row.html_body
+    assert html.count("(na urlopie, bez zastępstwa)") == 2
+    assert "Marek Nowak ma dziś SECONDARY i 11–19 i jest na urlopie. Zmień obsadę." in html
+    assert "Na urlopie: Marek Nowak (do pt 11 gru)." in html
+    assert "pt 11 gru PRIMARY, Marek Nowak." in html
+
+
+async def test_everyone_holding_a_duty_on_leave_today_is_named_in_role_order(db) -> None:
+    """A member is known by identity where the duty has one, whatever label
+    the schedule prints; a leave of several entries ends where the last does."""
+    await _coordinator(db)
+    await _member(db, "Anna Kowalska", (LEAVE_THURSDAY, LEAVE_THURSDAY))
+    marek = await _member(
+        db,
+        "Marek Nowak",
+        (date(2026, 12, 9), LEAVE_THURSDAY),
+        (LEAVE_FRIDAY, date(2026, 12, 15)),
+    )
+    schedule = Schedule(
+        name="Test schedule",
+        starts_on=LEAVE_THURSDAY,
+        ends_on=LEAVE_THURSDAY,
+        status=ScheduleStatus.published,
+        published_at=utc_now(),
+    )
+    schedule.assignments = [
+        Assignment(service_date=LEAVE_THURSDAY, role=PRIMARY, assignee_name="Anna Kowalska"),
+        Assignment(
+            service_date=LEAVE_THURSDAY,
+            role=SECONDARY,
+            assignee_name="M. Nowak",
+            member_id=marek.id,
+        ),
+    ]
+    db.add(schedule)
+    await db.commit()
+
+    assert await scan_digest(db, now_warsaw=warsaw(LEAVE_THURSDAY)) == 1
+    [row] = await _outbox(db)
+    assert row.body == (
+        "Dziś (czw 10-12-2026) na dyżurze:\n"
+        "- PRIMARY: Anna Kowalska (na urlopie, bez zastępstwa)\n"
+        "- SECONDARY: M. Nowak (na urlopie, bez zastępstwa)\n"
+        "- 11–19: brak obsady\n"
+        "\n"
+        "Anna Kowalska ma dziś PRIMARY i jest na urlopie. "
+        "M. Nowak ma dziś SECONDARY i jest na urlopie. Zmień obsadę.\n"
+        "\n"
+        "Na urlopie: Anna Kowalska (do czw 10 gru), Marek Nowak (do wt 15 gru).\n"
+        "\n"
+        "Nie wszystkie dyżury są obsadzone.\n"
+        "Aktualny grafik: http://localhost:8080/\n"
+    )
+
+
+async def test_a_friday_digest_marks_the_weekend_duties_of_people_on_leave(db) -> None:
+    """Ola's leave begins on Saturday: nothing is asked for today and nobody
+    is on leave today, but her weekend lines say it and the week ahead lists
+    her duties, a day's roles together, up to the seventh day and no further."""
+    await _coordinator(db)
+    await _member(db, "Ola Wiśniewska", (date(2026, 12, 12), date(2026, 12, 31)))
+    await _publish(
+        db, LEAVE_FRIDAY, {PRIMARY: "Anna Kowalska", SECONDARY: "Ola Wiśniewska"}, days=3
+    )
+    await _publish(db, date(2026, 12, 14), {SECONDARY: "Ola Wiśniewska", LATE: "Ola Wiśniewska"})
+    await _publish(db, date(2026, 12, 18), {PRIMARY: "Ola Wiśniewska"}, days=2)
+
+    assert await scan_digest(db, now_warsaw=warsaw(LEAVE_FRIDAY)) == 1
+    [row] = await _outbox(db)
+    assert row.body == (
+        "Dyżury od pt 11-12-2026 do niedz 13-12-2026:\n"
+        "\n"
+        "pt 11-12-2026:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Ola Wiśniewska\n"
+        "- 11–19: brak obsady\n"
+        "\n"
+        "sob 12-12-2026:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Ola Wiśniewska (na urlopie, bez zastępstwa)\n"
+        "- 11–19: brak dyżuru (dzień wolny)\n"
+        "\n"
+        "niedz 13-12-2026:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Ola Wiśniewska (na urlopie, bez zastępstwa)\n"
+        "- 11–19: brak dyżuru (dzień wolny)\n"
+        "\n"
+        "Dyżury osób na urlopie w najbliższych 7 dniach: sob 12 gru SECONDARY, Ola Wiśniewska; "
+        "niedz 13 gru SECONDARY, Ola Wiśniewska; pon 14 gru SECONDARY i 11–19, Ola Wiśniewska; "
+        "pt 18 gru PRIMARY, Ola Wiśniewska.\n"
+        "\n"
+        "Grafik na kolejne dni może się jeszcze zmienić.\n"
+        "Nie wszystkie dyżury są obsadzone.\n"
+        "Aktualny grafik: http://localhost:8080/\n"
+    )
+    assert "Zmień obsadę" not in row.body + row.html_body
+    assert "Na urlopie:" not in row.body + row.html_body
+
+
+async def test_only_leave_on_the_day_of_the_duty_is_said(db) -> None:
+    """A "nie mogę", a leave that ended yesterday and one that begins tomorrow
+    leave today's digest as short as it was."""
+    await _coordinator(db)
+    await _member(
+        db,
+        "Anna Kowalska",
+        (LEAVE_THURSDAY, LEAVE_THURSDAY),
+        kind=AvailabilityKind.unavailable,
+    )
+    await _member(
+        db,
+        "Marek Nowak",
+        (date(2026, 12, 7), date(2026, 12, 9)),
+        (LEAVE_FRIDAY, LEAVE_FRIDAY),
+    )
+    holders = {PRIMARY: "Anna Kowalska", SECONDARY: "Marek Nowak", LATE: "Marek Nowak"}
+    await _publish(db, LEAVE_THURSDAY, holders)
+
+    assert await scan_digest(db, now_warsaw=warsaw(LEAVE_THURSDAY)) == 1
+    [row] = await _outbox(db)
+    assert row.body == (
+        "Dziś (czw 10-12-2026) na dyżurze:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Marek Nowak\n"
+        "- 11–19: Marek Nowak\n"
+        "\n"
+        "Aktualny grafik: http://localhost:8080/\n"
+    )
+    assert "urlop" not in row.html_body
 
 
 async def test_without_a_coordinator_nothing_is_queued(db) -> None:

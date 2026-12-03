@@ -1,6 +1,6 @@
 import uuid
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from oncall.domain.clock import business_date
@@ -115,6 +115,20 @@ class CalendarMember:
     active_until: date | None
     eligibility: tuple[RolePeriod, ...]
     availability: tuple[AvailabilityNote, ...]
+
+    def leave_runs(self) -> list[tuple[date, date]]:
+        """The member's leave entries, those on consecutive days joined into one."""
+        runs: list[tuple[date, date]] = []
+        for first, last in sorted(
+            (entry.starts_on, entry.ends_on)
+            for entry in self.availability
+            if entry.kind == AvailabilityKind.leave
+        ):
+            if runs and runs[-1][1] + timedelta(days=1) == first:
+                runs[-1] = (runs[-1][0], last)
+            else:
+                runs.append((first, last))
+        return runs
 
 
 @dataclass(frozen=True)

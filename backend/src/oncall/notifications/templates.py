@@ -12,13 +12,13 @@ Dates are written the way the screens write them (``frontend/src/lib/dates.ts``)
 ``DD-MM-RRRR – DD-MM-RRRR`` for a range.
 """
 
-from collections.abc import Sequence
+from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
 from oncall.domain.calendar.models import WEEKDAYS
 from oncall.domain.clock import BUSINESS_TIMEZONE
-from oncall.domain.digest import Gap
+from oncall.domain.digest import DayDuties, DutyDigest, Gap
 from oncall.domain.forwarding.job import ForwardingFailure, ForwardingTarget
 from oncall.domain.forwarding.models import NumberHandover
 from oncall.domain.vocabulary import ONCALL_ROLES, ROLE_LABELS, AssignmentRole
@@ -894,13 +894,22 @@ def assignments_overridden_in_batch(
     )
 
 
+def _roles_by[Holder: Hashable](
+    duties: Iterable[tuple[Holder, AssignmentRole]],
+) -> dict[Holder, str]:
+    """The roles of each holder as one phrase, `SECONDARY i 11–19`, holders in
+    the order they first appear."""
+    roles: dict[Holder, list[str]] = {}
+    for holder, role in duties:
+        roles.setdefault(holder, []).append(ROLE_LABELS[role])
+    return {holder: " i ".join(labels) for holder, labels in roles.items()}
+
+
 def swapped_holders(changes: Sequence[tuple[date, AssignmentRole, str, str]]) -> str:
     """`Marek Nowak PRIMARY, Anna Kowalska SECONDARY i 11–19`: who holds which
     roles of the day after a role swap, in the order of the changes."""
-    roles: dict[str, list[str]] = {}
-    for _, role, _, new_name in changes:
-        roles.setdefault(new_name, []).append(ROLE_LABELS[role])
-    return ", ".join(f"{name} {' i '.join(labels)}" for name, labels in roles.items())
+    holders = _roles_by((new_name, role) for _, role, _, new_name in changes)
+    return ", ".join(f"{name} {roles}" for name, roles in holders.items())
 
 
 def roles_swapped(
@@ -1075,29 +1084,65 @@ _MONTHS = (
 )
 
 
-def _holder(holder: str | Gap) -> Html:
+def _leave_mark(duties: DayDuties, role: AssignmentRole) -> str:
+    """What follows the name of a holder who is on leave on the day of the duty."""
+    return " (na urlopie, bez zastępstwa)" if role in duties.held_on_leave else ""
+
+
+def _holder(holder: str | Gap, leave_mark: str) -> Html:
     """Who holds a role on a day. Nobody where somebody should be is a status
     in the interface's alarm colour; no shift on a day off is only said."""
     if holder is Gap.unstaffed:
         return status_tag(holder, Tone.bad)
-    return text(holder) if holder is Gap.day_off else strong(holder)
+    return text(holder) if holder is Gap.day_off else join(strong(holder), text(leave_mark))
 
 
 def _day_of_month(day: date) -> str:
     return f"{day.day} {_MONTHS[day.month - 1]}"
 
 
-def duty_digest(
-    *,
-    days: Sequence[tuple[date, Sequence[tuple[AssignmentRole, str | Gap]]]],
-    app: Brand,
-) -> RenderedEmail:
-    """Sent to every coordinator and admin on a working day. `days` are that
-    day and the days off that follow it, in date order, each with who holds
-    every role, in role order, or why nobody does. With nobody at all, no
-    schedule in force reaches these days, and the mail says so."""
-    first, last = days[0][0], days[-1][0]
-    series = len(days) > 1
+def _short_day(day: date) -> str:
+    """`pt 11 gru`: a day named in a sentence, as the screens name one."""
+    return f"{WEEKDAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1][:3]}"
+
+
+def _replace_today(today: DayDuties) -> list[Note]:
+    """The plea to replace whoever holds a duty today and is on leave: one
+    sentence a person, in the order of their roles. Nothing with nobody."""
+    held = _roles_by(
+        (holder, role) for role, holder in today.holders if role in today.held_on_leave
+    )
+    if not held:
+        return []
+    people = "".join(f"{name} ma dziś {roles} i jest na urlopie. " for name, roles in held.items())
+    return [Note(f"{people}Zmień obsadę.", Tone.bad)]
+
+
+def _leave_lines(digest: DutyDigest) -> list[str]:
+    """Who is on leave today, then the duties of people on leave in the week
+    ahead, a day's roles of one person together. Neither with nothing to say."""
+    lines = []
+    if digest.on_leave:
+        people = ", ".join(f"{name} (do {_short_day(until)})" for name, until in digest.on_leave)
+        lines.append(f"Na urlopie: {people}.")
+    if digest.leave_duties:
+        held = _roles_by(((day, name), role) for day, role, name in digest.leave_duties)
+        duties = "; ".join(
+            f"{_short_day(day)} {roles}, {name}" for (day, name), roles in held.items()
+        )
+        lines.append(f"Dyżury osób na urlopie w najbliższych 7 dniach: {duties}.")
+    return lines
+
+
+def duty_digest(digest: DutyDigest, *, app: Brand) -> RenderedEmail:
+    """Sent to every coordinator and admin on a working day, about that day
+    and the days off that follow it. With nobody at all, no schedule in force
+    reaches these days, and the mail says so. A holder on leave is marked on
+    the role's line; today's are asked to be replaced, and whoever is on leave
+    today and the duties of people on leave in the week ahead follow."""
+    today = digest.days[0]
+    first, last = today.day, digest.days[-1].day
+    series = len(digest.days) > 1
     if series:
         since = str(first.day) if first.month == last.month else _day_of_month(first)
         title = f"Dyżury od {since} do {_day_of_month(last)}"
@@ -1109,33 +1154,47 @@ def duty_digest(
         lead = f"Dziś ({format_day(first)}) na dyżurze:"
     # One block per day; a single day needs no heading over its own.
     blocks = "\n\n".join(
-        (f"{format_day(day)}:\n" if series else "")
-        + "\n".join(f"- {ROLE_LABELS[role]}: {holder}" for role, holder in holders)
-        for day, holders in days
+        (f"{format_day(duties.day)}:\n" if series else "")
+        + "\n".join(
+            f"- {ROLE_LABELS[role]}: {holder}{_leave_mark(duties, role)}"
+            for role, holder in duties.holders
+        )
+        for duties in digest.days
     )
+    urgent = _replace_today(today)
+    leave = _leave_lines(digest)
     may_change = "Grafik na kolejne dni może się jeszcze zmienić." if series else None
-    everybody = [holder for _, holders in days for _, holder in holders]
+    everybody = [holder for duties in digest.days for _, holder in duties.holders]
     note = None
     if all(isinstance(holder, Gap) for holder in everybody):
         when = "te dni" if series else "dziś"
         note = Note(f"Na {when} nie ma opublikowanego grafiku.", Tone.bad)
     elif any(holder is Gap.unstaffed for holder in everybody):
         note = Note("Nie wszystkie dyżury są obsadzone.", Tone.bad)
+    # The plea and the leave lines are each a paragraph of their own.
+    about_leave = "".join(
+        f"{paragraph}\n\n"
+        for paragraph in (*(plea.body for plea in urgent), "\n".join(leave))
+        if paragraph
+    )
     closing = "".join(f"{line}\n" for line in (may_change, note and note.body) if line)
     action = _schedule_action(app)
     return _render(
         app=app,
         subject=subject,
         body=(
-            f"{lead}\n{'\n' if series else ''}{blocks}\n\n{closing}{action.label}: {action.url}\n"
+            f"{lead}\n{'\n' if series else ''}{blocks}\n\n"
+            f"{about_leave}{closing}{action.label}: {action.url}\n"
         ),
         eyebrow="Dyżury",
         title=title,
         lead=text(lead),
         slots=[
-            _slot(day, role, _holder(holder)) for day, holders in days for role, holder in holders
+            _slot(duties.day, role, _holder(holder, _leave_mark(duties, role)))
+            for duties in digest.days
+            for role, holder in duties.holders
         ],
-        paragraphs=[text(may_change)] if may_change else None,
+        paragraphs=[*urgent, *(text(line) for line in (*leave, may_change) if line)],
         note=note,
         action=action,
     )

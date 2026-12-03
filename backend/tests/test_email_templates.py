@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from oncall.domain.digest import Gap
+from oncall.domain.digest import DayDuties, DutyDigest, Gap
 from oncall.domain.forwarding.job import ForwardingFailure, ForwardingTarget, Receiver
 from oncall.domain.forwarding.models import NumberHandover
 from oncall.domain.vocabulary import AssignmentRole
@@ -386,24 +386,50 @@ RENDERINGS: dict[str, Callable[[], RenderedEmail]] = {
         handover=HANDOVER, primary_name=None, app=APP
     ),
     "duty_digest": lambda: templates.duty_digest(
-        days=[
-            (
-                DAY,
-                [
-                    (AssignmentRole.primary, "Anna Kowalska"),
-                    (AssignmentRole.secondary, Gap.unstaffed),
-                    (AssignmentRole.late_shift, Gap.day_off),
-                ],
+        DutyDigest(
+            days=(
+                DayDuties(
+                    DAY,
+                    (
+                        (AssignmentRole.primary, "Anna Kowalska"),
+                        (AssignmentRole.secondary, Gap.unstaffed),
+                        (AssignmentRole.late_shift, Gap.day_off),
+                    ),
+                ),
             )
-        ],
+        ),
         app=APP,
     ),
     "duty_digest_of_a_series": lambda: templates.duty_digest(
-        days=[(day, [(role, "Anna Kowalska") for role in AssignmentRole]) for day in (DAY, NEXT)],
+        DutyDigest(
+            days=tuple(
+                DayDuties(day, tuple((role, "Anna Kowalska") for role in AssignmentRole))
+                for day in (DAY, NEXT)
+            )
+        ),
         app=APP,
     ),
     "duty_digest_without_a_schedule": lambda: templates.duty_digest(
-        days=[(DAY, [(role, Gap.unstaffed) for role in AssignmentRole])], app=APP
+        DutyDigest(days=(DayDuties(DAY, tuple((role, Gap.unstaffed) for role in AssignmentRole)),)),
+        app=APP,
+    ),
+    "duty_digest_with_leave": lambda: templates.duty_digest(
+        DutyDigest(
+            days=(
+                DayDuties(
+                    DAY,
+                    (
+                        (AssignmentRole.primary, "Anna Kowalska"),
+                        (AssignmentRole.secondary, "Marek Nowak"),
+                        (AssignmentRole.late_shift, "Marek Nowak"),
+                    ),
+                    held_on_leave=frozenset({AssignmentRole.secondary, AssignmentRole.late_shift}),
+                ),
+            ),
+            on_leave=(("Marek Nowak", date(2026, 9, 25)),),
+            leave_duties=((date(2026, 9, 25), AssignmentRole.primary, "Marek Nowak"),),
+        ),
+        app=APP,
     ),
     "backup_failed": lambda: templates.backup_failed(
         host="oncall-prod",
@@ -514,6 +540,30 @@ def test_a_handover_ended_by_the_roster_says_where_the_number_went() -> None:
     )
 
 
+def test_the_digest_says_who_holds_a_duty_on_leave() -> None:
+    """The line of the role, one sentence that asks for the change, who is on
+    leave today and the duties of people on leave in the week ahead."""
+    digest = RENDERINGS["duty_digest_with_leave"]()
+
+    assert digest.text == (
+        "Dziś (czw 24-09-2026) na dyżurze:\n"
+        "- PRIMARY: Anna Kowalska\n"
+        "- SECONDARY: Marek Nowak (na urlopie, bez zastępstwa)\n"
+        "- 11–19: Marek Nowak (na urlopie, bez zastępstwa)\n"
+        "\n"
+        "Marek Nowak ma dziś SECONDARY i 11–19 i jest na urlopie. Zmień obsadę.\n"
+        "\n"
+        "Na urlopie: Marek Nowak (do pt 25 wrz).\n"
+        "Dyżury osób na urlopie w najbliższych 7 dniach: pt 25 wrz PRIMARY, Marek Nowak.\n"
+        "\n"
+        "Aktualny grafik: https://oncall.example.com/\n"
+    )
+    # The plea and both leave lines, each said in the HTML as in the text.
+    for line in filter(None, digest.text.splitlines()[5:9]):
+        assert escape(line) in digest.html
+    assert digest.html.count("(na urlopie, bez zastępstwa)") == 2
+
+
 def test_dates_read_as_the_screens_print_them() -> None:
     """`frontend/src/lib/dates.ts`: DD-MM-RRRR, the weekday in front of one day."""
     assert format_day(DAY) == "czw 24-09-2026"
@@ -521,7 +571,10 @@ def test_dates_read_as_the_screens_print_them() -> None:
     assert format_range(DAY, END) == "24-09-2026 – 21-10-2026"
 
 
-@pytest.mark.parametrize("name", ["swap_requested", "roles_swapped", "assignment_overridden_roles"])
+@pytest.mark.parametrize(
+    "name",
+    ["swap_requested", "roles_swapped", "assignment_overridden_roles", "duty_digest_with_leave"],
+)
 def test_the_html_matches_the_snapshot(name: str) -> None:
     html = RENDERINGS[name]().html
     snapshot = SNAPSHOTS / f"email_{name}.html"

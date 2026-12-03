@@ -3,6 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from oncall.domain.digest import DigestPorts, DutyDigest
+from oncall.infrastructure.sqlalchemy.calendar import SqlAlchemyCalendarRoster
 from oncall.infrastructure.sqlalchemy.roster import SqlAlchemyPublishedRoster
 from oncall.notifications.triggers import enqueue_duty_digest
 
@@ -17,5 +18,7 @@ class SqlAlchemyDigestRecipients:
 
 def digest_ports(session: AsyncSession) -> DigestPorts:
     return DigestPorts(
-        roster=SqlAlchemyPublishedRoster(session), recipients=SqlAlchemyDigestRecipients(session)
+        roster=SqlAlchemyPublishedRoster(session),
+        team=SqlAlchemyCalendarRoster(session),
+        recipients=SqlAlchemyDigestRecipients(session),
     )

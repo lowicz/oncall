@@ -120,6 +120,17 @@ it at most once per working day, including a coordinator added after that
 hour. Without a configured SMTP host this message is not queued at all,
 so turning mail on sends no overdue messages for days gone by.
 
+The message also speaks of leave, when there is any. A duty whose holder has
+leave entered on the day of the duty carries “(na urlopie, bez zastępstwa)”
+(on leave, no replacement) after the name. When that is one of today's duties,
+a separate sentence asks for the change: “Marek Nowak ma dziś SECONDARY
+i 11–19 i jest na urlopie. Zmień obsadę.” (Marek Nowak holds SECONDARY and
+11–19 today and is on leave. Change the staffing.) The message then names the
+people on leave today, each with the last day of the leave (“Na urlopie: Marek
+Nowak (do pt 11 gru).”), and the duties of people on leave in the next 7 days.
+It says only that there is a leave, never its note. A “nie mogę” entry changes
+nothing in this message, and without any leave it reads as before.
+
 ## On-call number forwarding (Orange WCO)
 
 The on-call number is forwarded in the Orange WCO switchboard to the phone

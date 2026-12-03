@@ -936,10 +936,7 @@ async def enqueue_duty_digest(db: AsyncSession, digest: DutyDigest) -> int:
     settings = get_settings()
     if not settings.smtp_host:
         return 0
-    rendered = templates.duty_digest(
-        days=[(duties.day, duties.holders) for duties in digest.days],
-        app=Brand.from_settings(settings),
-    )
+    rendered = templates.duty_digest(digest, app=Brand.from_settings(settings))
     sent_on = digest.sent_on.isoformat()
     context = {"event": "duty_digest", "day": sent_on}
     queued = 0
