@@ -82,6 +82,34 @@ def test_the_pair_is_not_named_when_one_of_its_roles_is_worse_off() -> None:
     assert counts(team) == [(PRIMARY, 0, 1)]
 
 
+def test_the_pair_is_not_named_when_its_other_role_is_covered() -> None:
+    """One person is left for the pair, and SECONDARY is not what is missing."""
+    team = [on_leave("Anna", roles=PRIMARY), member("Beata", roles=SECONDARY)]
+
+    assert counts(team) == [(PRIMARY, 0, 1)]
+
+
+def test_a_short_role_and_one_with_no_reserve_each_speak_for_themselves() -> None:
+    celina = on_leave("Celina", roles=SECONDARY)
+    team = [
+        on_leave("Anna", roles=PRIMARY),
+        on_leave("Beata", roles=PRIMARY),
+        celina,
+        member("Daria", roles=SECONDARY),
+    ]
+
+    assert counts(team) == [(PRIMARY, 0, 1), (SECONDARY, 1, 1)]
+    assert [
+        row.roles for row in staffing_without_reserve(team, DAY, DAY) if celina in row.away
+    ] == [SECONDARY]
+
+
+def test_a_role_nobody_is_qualified_for_is_not_put_down_to_entries() -> None:
+    team = [on_leave("Anna", roles=SECONDARY), member("Beata", roles=SECONDARY)]
+
+    assert counts(team) == [(SECONDARY, 1, 1)]
+
+
 def test_the_last_person_for_one_role_is_no_reserve_for_that_role() -> None:
     team = [
         on_leave("Anna", roles=PRIMARY),

@@ -224,7 +224,8 @@ Grafiku, także znaczniki rezerwy. Dla każdego dnia od dziś aplikacja liczy
 osoby z uprawnieniem do roli, które nie mają tego dnia ani urlopu, ani „nie
 mogę”, i porównuje je z tym, ilu osób dzień potrzebuje: jednej do `PRIMARY`,
 jednej do `SECONDARY`, dwóch różnych do obu tych ról razem i, w dzień
-roboczy, jednej do `11–19`.
+roboczy, jednej do `11–19`. Jeśli osoby brakuje tylko do jednej z ról
+`PRIMARY` i `SECONDARY`, każda z nich jest oceniana osobno.
 
 - Zostaje dokładnie tyle osób, ile trzeba: ostrzeżenie, na przykład „10 – 11
   gru: PRIMARY i SECONDARY bez rezerwy (2 osoby)”. Jeszcze jedna nieobecność

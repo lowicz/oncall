@@ -38,9 +38,8 @@ def _counts(
     role_sets: Iterable[tuple[AssignmentRole, ...]],
     needed: int,
 ) -> list[Staffing]:
-    """The count for each set of roles that an entry leaves with no reserve.
-    People eligible for none of the roles are not counted, and a team this
-    small with everyone available has nothing to say about entries."""
+    """The count for each set of roles. People eligible for none of the roles
+    are not counted."""
     rows = []
     for roles in role_sets:
         qualified = [
@@ -48,8 +47,7 @@ def _counts(
         ]
         away = tuple(member for member in qualified if member.is_unavailable(day))
         available = len(qualified) - len(away)
-        if away and available <= needed:
-            rows.append(Staffing(day, roles, available, needed, away))
+        rows.append(Staffing(day, roles, available, needed, away))
     return rows
 
 
@@ -60,20 +58,21 @@ def staffing_without_reserve(
     short of people, by day.
 
     A day needs one person for each on-call role and two different people for
-    the pair, as the generator requires; the pair speaks for its two roles
-    when it is at least as badly off as either, otherwise each role speaks for
-    itself. The 11-19 shift needs one person on a working day, who may be on
-    call as well."""
+    the pair, as the generator requires; a pair with no reserve speaks for its
+    two roles unless exactly one of them is short, otherwise each role speaks
+    for itself. The 11-19 shift needs one person on a working day, who may be
+    on call as well. A day with everyone available has nothing to say, however
+    small the team."""
     people = list(members)
     holidays = polish_holidays(starts_on, ends_on)
     result: list[Staffing] = []
     for offset in range((ends_on - starts_on).days + 1):
         day = starts_on + timedelta(days=offset)
         rows = _counts(people, day, [(role,) for role in ONCALL_ROLES], 1)
-        pair = _counts(people, day, [ONCALL_ROLES], 2)
-        if pair and all(pair[0].short >= row.short for row in rows):
-            rows = pair
+        [pair] = _counts(people, day, [ONCALL_ROLES], 2)
+        if pair.available <= pair.needed and sum(row.short for row in rows) != 1:
+            rows = [pair]
         if is_working_day(day, holidays):
             rows += _counts(people, day, [(AssignmentRole.late_shift,)], 1)
-        result += rows
+        result += [row for row in rows if row.away and row.available <= row.needed]
     return result

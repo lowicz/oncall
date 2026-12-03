@@ -233,7 +233,8 @@ administrator also see the reserve badges. For every day from today on the
 application counts the people eligible for a role who have neither leave nor
 “Unavailable” that day, and compares them with how many the day needs: one
 for `PRIMARY`, one for `SECONDARY`, two different people for those two roles
-together and, on a working day, one for `11–19`.
+together and, on a working day, one for `11–19`. If only one of `PRIMARY`
+and `SECONDARY` is short of people, each of the two is judged separately.
 
 - Exactly as many people are left as needed: a warning, for example “10 – 11
   Dec: PRIMARY and SECONDARY with no reserve (2 people)”. One more absence
