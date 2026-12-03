@@ -760,6 +760,44 @@ describe('CalendarMatrix risk chips', () => {
     expect(screen.queryByRole('list', { name: 'Ryzyka w zakresie' })).not.toBeInTheDocument()
   })
 
+  const PAIR: AssignmentRole[] = ['primary', 'secondary']
+  const left = (service_date: string, roles: AssignmentRole[], available: number, needed: number) => ({ service_date, roles, available, needed })
+
+  it('names the roles that entries leave with no reserve or short of people, a run of days as one chip', async () => {
+    vi.spyOn(api, 'calendar').mockResolvedValue(week({ staffing: [
+      left('2026-09-09', PAIR, 2, 2),
+      left('2026-09-10', PAIR, 2, 2),
+      left('2026-09-10', ['late_shift'], 1, 1),
+      left('2026-09-12', ['secondary'], 0, 1),
+      left('2026-09-13', PAIR, 0, 2),
+    ] }))
+    renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} />)
+
+    const chips = await within(await screen.findByRole('list', { name: 'Ryzyka w zakresie' })).findAllByRole('button', { name: /rezerwy|brakuje/ })
+    expect(chips.map((chip) => [chip.childNodes[1].textContent, chip.classList.contains('chip-bad') ? 'bad' : 'warn'])).toEqual([
+      ['9 – 10 wrz: PRIMARY i SECONDARY bez rezerwy (2 osoby)', 'warn'],
+      ['10 wrz: 11–19 bez rezerwy (1 osoba)', 'warn'],
+      ['12 wrz: brakuje osoby do SECONDARY', 'bad'],
+      ['13 wrz: brakuje 2 osób do PRIMARY i SECONDARY', 'bad'],
+    ])
+    expect(chips[0]).toHaveClass('chip-warn')
+    expect(chips[2]).toHaveAccessibleDescription('Pokaż pierwszy z tych dni')
+    // The week is staffed all the same: the count is about who is left, not who holds what.
+    expect(within(riskRow()).getByText('Pełna obsada w całym zakresie')).toBeInTheDocument()
+
+    fireEvent.click(chips[2])
+    expect(await screen.findByRole('dialog', { name: /^sob 12-09-2026/ })).toBeInTheDocument()
+  })
+
+  it('keeps those chips on the full schedule, which draws no other risk', async () => {
+    vi.spyOn(api, 'calendar').mockResolvedValue(week({ assignments: [], staffing: [left('2026-09-09', PAIR, 2, 2)] }))
+    renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} showRisks={false} />)
+
+    const row = await screen.findByRole('list', { name: 'Ryzyka w zakresie' })
+    expect(within(row).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(row).getByRole('button', { name: '9 wrz: PRIMARY i SECONDARY bez rezerwy (2 osoby)' })).toHaveClass('chip-warn')
+  })
+
   it('opens the first gap in the day list too', async () => {
     vi.spyOn(api, 'calendar').mockResolvedValue(week({ assignments: covered(DATES.slice(0, 6)) }))
     renderScreen(<CalendarMatrix role="coordinator" displayName="Koordynator" range={WEEK_OF_TODAY} view="list" />)

@@ -29,12 +29,14 @@ from oncall.domain.availability.models import (
     MemberRef,
     NewAvailabilityEntry,
     RangeSnapshot,
+    StaffingNote,
 )
 from oncall.domain.availability.ports import AvailabilityReadPorts, AvailabilityWritePorts
 from oncall.domain.clock import business_today
 from oncall.domain.errors import NotATeamMember
 from oncall.domain.ports import TeamDirectory
-from oncall.domain.team import Actor, Member
+from oncall.domain.staffing import staffing_without_reserve
+from oncall.domain.team import Actor, AvailabilityPeriod, Member
 from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
 from oncall.fairness import window
 from oncall.i18n import translate
@@ -88,6 +90,41 @@ def _validate_range(
         _refuse_closed_days(starts_on, today, kind=kind, actor=actor)
 
 
+async def _staffing_notes(
+    member: Member,
+    entry: NewAvailabilityEntry,
+    today: date,
+    scheduled: set[date],
+    team: TeamDirectory,
+) -> tuple[StaffingNote, ...]:
+    """The days from today on which the new entry is one of those that leave
+    a role with no reserve."""
+    absent = replace(
+        member, availability=(AvailabilityPeriod(entry.kind, entry.starts_on, entry.ends_on),)
+    )
+    colleagues = await team.colleagues_of(member.id)
+    return tuple(
+        StaffingNote(
+            staffing=row,
+            scheduled=row.service_date in scheduled,
+            also_on_leave=tuple(
+                person.display_name
+                for person in row.away
+                if person != absent
+                and any(
+                    item.kind == AvailabilityKind.leave
+                    and item.starts_on <= row.service_date <= item.ends_on
+                    for item in person.availability
+                )
+            ),
+        )
+        for row in staffing_without_reserve(
+            [absent, *colleagues], max(entry.starts_on, today), entry.ends_on
+        )
+        if absent in row.away
+    )
+
+
 async def declare_availability(
     declaration: AvailabilityDeclaration,
     ports: AvailabilityWritePorts,
@@ -122,8 +159,10 @@ async def declare_availability(
     # A duty on a day that has passed was served: nobody can take it over any
     # more, so it is never a collision to announce, and a leave is refused there.
     duty_conflicts = []
+    scheduled: set[date] = set()
     if declaration.kind.blocks_duty:
         duties = await ports.roster.duties_in_force(declaration.starts_on, declaration.ends_on)
+        scheduled = {duty.service_date for duty in duties.values()}
         held = [duty for duty in duties.values() if duty.held_by(member.id, member.display_name)]
         served = {duty.slot for duty in held if duty.service_date < today}
         if served and declaration.kind == AvailabilityKind.leave:
@@ -164,6 +203,11 @@ async def declare_availability(
         on_behalf=on_behalf,
         duty_conflicts=tuple(duty_conflicts),
         warning=warning,
+        staffing=(
+            await _staffing_notes(member, new_entry, today, scheduled, ports.team)
+            if declaration.kind.blocks_duty
+            else ()
+        ),
     )
 
 

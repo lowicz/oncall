@@ -1,5 +1,5 @@
 import type { CollidingEntries } from '../../lib/calendar'
-import { pluralPl } from '../../lib/plural'
+import { pluralFormPl, pluralPl } from '../../lib/plural'
 
 /** The member's own screen (`src/screens/Mine.tsx`): duties, the availability calendar, points, swaps, the ICS feeds. */
 export const mine = {
@@ -128,6 +128,21 @@ export const mine = {
       body: 'Generator może Ci wtedy przydzielić dyżur.',
       bodyFor: (name: string) => `Generator może wtedy przydzielić dyżur: ${name}.`,
       add: 'Dodaj weekend do urlopu',
+    },
+    /** After a save that leaves roles with exactly as many qualified people
+     *  as the days need, or with fewer: a notice, never a refusal. */
+    staffing: {
+      /** The days, and who else is on leave then: "too" only when the saved entry is itself leave. */
+      when: (range: string, alsoOnLeave: string[], savedLeave: boolean) => {
+        if (alsoOnLeave.length === 0) return `${range}:`
+        const too = savedLeave ? ' też' : ''
+        return `${range} urlop ${pluralFormPl(alsoOnLeave.length, ['ma', 'mają', 'mają'])}${too} ${alsoOnLeave.join(', ')}.`
+      },
+      noReserve: (roles: string, people: number) => `Do ${roles} ${pluralFormPl(people, ['zostaje', 'zostają', 'zostaje'])} wtedy ${pluralPl(people, ['osoba', 'osoby', 'osób'])}, bez rezerwy.`,
+      short: (roles: string, missing: number) => (missing === 1 ? `Do ${roles} brakuje wtedy osoby.` : `Do ${roles} brakuje wtedy ${missing} osób.`),
+      /** Days no schedule covers yet: the count is what the generator will have. */
+      unscheduled: (days: number, roles: string, people: number) => `${days === 1 ? 'Grafik na ten dzień' : 'Grafik na te dni'} nie jest jeszcze ułożony. Generator będzie miał ${pluralPl(people, ['osobę', 'osoby', 'osób'])} na ${roles}.`,
+      coordinatorsSee: 'Koordynatorzy widzą to w grafiku.',
     },
     /** Days that have passed: closed, except for a leave a coordinator or an
      *  admin writes or clears after the fact. */

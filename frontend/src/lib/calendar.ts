@@ -1,5 +1,5 @@
-import { Assignment, AssignmentRole, AvailabilityKind, CalendarData, LateShiftAnchor } from '../api'
-import { formatMonth, isMonday, monthsShort } from './dates'
+import { Assignment, AssignmentRole, AvailabilityKind, CalendarData, LateShiftAnchor, Staffing } from '../api'
+import { addDays, formatMonth, isMonday, monthsShort } from './dates'
 import { messages } from '../i18n/messages'
 
 /** Roles that must be staffed every single day. The 11-19 shift is working-days
@@ -26,6 +26,19 @@ export function groupByKey<T>(items: readonly T[], key: (item: T) => string): Ma
     else groups.set(key(item), [item])
   }
   return groups
+}
+
+/** Days in a row that say the same about the same roles, joined into one
+ *  run from `service_date` to `ends_on`, earliest first. `alike` adds what
+ *  else the days of a run must share. */
+export function staffingRuns<T extends Staffing>(rows: readonly T[], alike: (row: T) => string = () => ''): Array<T & { ends_on: string }> {
+  const same = groupByKey(rows, (row) => `${row.roles}|${row.available}|${row.needed}|${alike(row)}`)
+  return [...same.values()].flatMap((days) => days.reduce<Array<T & { ends_on: string }>>((runs, row) => {
+    const last = runs.at(-1)
+    if (last && addDays(last.ends_on, 1) === row.service_date) last.ends_on = row.service_date
+    else runs.push({ ...row, ends_on: row.service_date })
+    return runs
+  }, [])).sort((a, b) => a.service_date.localeCompare(b.service_date))
 }
 
 /** Each person's duties of a day under `date|name`, in role order whatever

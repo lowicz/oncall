@@ -219,6 +219,23 @@ export interface SwapRequest {
 
 export type AvailabilityKind = 'unavailable' | 'leave' | 'prefer_not' | 'prefer'
 
+/** Roles that "unavailable" and leave entries leave, on one day, with exactly
+ *  as many qualified people as the day needs (no reserve) or with fewer. */
+export interface Staffing {
+  service_date: string
+  roles: AssignmentRole[]
+  available: number
+  needed: number
+}
+
+/** A day of a saved entry that is among those leaving the roles without reserve. */
+export interface StaffingNote extends Staffing {
+  /** Whether a schedule already covers the day. */
+  scheduled: boolean
+  /** The others away that day who are on leave. */
+  also_on_leave: string[]
+}
+
 export interface AvailabilityEntry {
   id: string
   kind: AvailabilityKind
@@ -228,6 +245,8 @@ export interface AvailabilityEntry {
   created_at: string
   warning?: string | null
   created_by_name?: string | null
+  /** In the answer to a save: a notice for whoever saved, never a refusal. */
+  staffing?: StaffingNote[]
 }
 
 export interface AvailabilityInput {
@@ -523,6 +542,8 @@ export interface CalendarData {
      *  the end of the leave, earliest first. */
     duties: Array<{ service_date: string; role: AssignmentRole }>
   }>
+  /** From today on, for coordinators only: who is qualified is theirs to read. */
+  staffing?: Staffing[]
 }
 
 export type ForwardingMode = 'off' | 'dry_run' | 'live'

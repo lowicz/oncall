@@ -32,6 +32,8 @@ from oncall.domain.calendar.models import (
 )
 from oncall.domain.calendar.ports import CalendarPorts
 from oncall.domain.roster import Duty
+from oncall.domain.staffing import staffing_without_reserve
+from oncall.domain.team import AvailabilityPeriod, Member
 from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
 from oncall.workdays import polish_holiday_names, polish_holidays, polish_working_days
 
@@ -96,8 +98,24 @@ async def delete_event(event_id: uuid.UUID, ports: CalendarPorts) -> None:
     await ports.events.remove(event.id)
 
 
+def _rotation_member(member: CalendarMember) -> Member:
+    """The member as the rotation's rules read one."""
+    return Member(
+        id=member.id,
+        display_name=member.display_name,
+        user_id=member.user_id,
+        active_from=member.active_from,
+        active_until=member.active_until,
+        eligibility=member.eligibility,
+        availability=tuple(
+            AvailabilityPeriod(entry.kind, entry.starts_on, entry.ends_on)
+            for entry in member.availability
+        ),
+    )
+
+
 async def calendar_matrix(
-    audience: Audience, starts_on: date, ends_on: date, ports: CalendarPorts
+    audience: Audience, starts_on: date, ends_on: date, ports: CalendarPorts, *, today: date
 ) -> CalendarMatrix:
     duration = (ends_on - starts_on).days
     if duration < 0 or duration > MAX_RANGE_DAYS - 1:
@@ -177,6 +195,11 @@ async def calendar_matrix(
         duties=duties,
         availability=availability,
         leaves=await _leaves(readable, in_force.values(), starts_on, ends_on, ports),
+        staffing=staffing_without_reserve(
+            map(_rotation_member, members), max(starts_on, today), ends_on
+        )
+        if coordinates
+        else [],
     )
 
 

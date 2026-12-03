@@ -572,6 +572,13 @@
             ],
             "title": "Note"
           },
+          "staffing": {
+            "items": {
+              "$ref": "#/components/schemas/StaffingNoteResponse"
+            },
+            "title": "Staffing",
+            "type": "array"
+          },
           "starts_on": {
             "format": "date",
             "title": "Starts On",
@@ -1285,6 +1292,13 @@
             "title": "Members",
             "type": "array"
           },
+          "staffing": {
+            "items": {
+              "$ref": "#/components/schemas/StaffingResponse"
+            },
+            "title": "Staffing",
+            "type": "array"
+          },
           "starts_on": {
             "format": "date",
             "title": "Starts On",
@@ -1303,7 +1317,8 @@
           "team_has_members",
           "assignments",
           "availability",
-          "leaves"
+          "leaves",
+          "staffing"
         ],
         "title": "CalendarResponse",
         "type": "object"
@@ -4424,6 +4439,84 @@
           "expires_at"
         ],
         "title": "ShareSessionInfo",
+        "type": "object"
+      },
+      "StaffingNoteResponse": {
+        "properties": {
+          "also_on_leave": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Also On Leave",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "scheduled": {
+            "title": "Scheduled",
+            "type": "boolean"
+          },
+          "service_date": {
+            "format": "date",
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_date",
+          "roles",
+          "available",
+          "needed",
+          "scheduled",
+          "also_on_leave"
+        ],
+        "title": "StaffingNoteResponse",
+        "type": "object"
+      },
+      "StaffingResponse": {
+        "description": "Roles that entries leave with exactly as many people as the day needs\n(no reserve) or with fewer (they cannot be staffed).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "service_date": {
+            "format": "date",
+            "title": "Service Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_date",
+          "roles",
+          "available",
+          "needed"
+        ],
+        "title": "StaffingResponse",
         "type": "object"
       },
       "SwapAcknowledgementRequest": {

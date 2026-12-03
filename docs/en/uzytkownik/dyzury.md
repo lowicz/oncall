@@ -25,7 +25,8 @@ a range starting the day after the end of the published schedule.
 
 Under the header is a row of risk badges, about the visible range only: days
 without full coverage, days outside the published range and, for a
-coordinator, duties of people who are on leave or “Unavailable” that day. A
+coordinator, duties of people who are on leave or “Unavailable” that day, and
+the roles that leave and “Unavailable” leave with too few people. A
 badge that leads to a day ends in an arrow.
 
 Below is the **Next 4 weeks** section with the same matrix as on the Schedule
@@ -223,9 +224,30 @@ outside the published range, duties of people who are on leave or
 by people on leave”; clicking jumps to the first such day), or **Full coverage**
 when everything is fine.
 Narrowing the view cannot hide an active conflict without this message. The
-Schedule shows the same matrix without the risk row; days without coverage
+Schedule shows the same matrix without these badges; days without coverage
 are marked in red in the column header and in the day panel there, and the
 section header gives their number with a link to the first.
+
+Above the matrix, on the Now screen and on the Schedule, a coordinator and an
+administrator also see the reserve badges. For every day from today on the
+application counts the people eligible for a role who have neither leave nor
+“Unavailable” that day, and compares them with how many the day needs: one
+for `PRIMARY`, one for `SECONDARY`, two different people for those two roles
+together and, on a working day, one for `11–19`. If only one of `PRIMARY`
+and `SECONDARY` is short of people, each of the two is judged separately.
+
+- Exactly as many people are left as needed: a warning, for example “10 – 11
+  Dec: PRIMARY and SECONDARY with no reserve (2 people)”. One more absence
+  and the day cannot be staffed.
+- Fewer are left: an alarm, for example “24 Dec: one person short for
+  SECONDARY”.
+
+Days in a row with the same result are one badge, and clicking it opens the
+first of them; the day panel shows who is on leave or “Unavailable” then.
+Only entries count: a day on which everyone is available has no badge even
+in a small team, and a person eligible for no role is not counted. The result
+is the same for days with a published schedule and for days the generator has
+yet to lay out.
 
 ### Day details
 

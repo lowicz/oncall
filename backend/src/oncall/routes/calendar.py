@@ -14,7 +14,7 @@ from oncall.bootstrap.providers import (
 from oncall.domain.calendar import errors as calendar_errors
 from oncall.domain.calendar import use_cases as calendar_use_cases
 from oncall.domain.calendar.models import CalendarEventChange, NewCalendarEvent
-from oncall.domain.clock import utc_now
+from oncall.domain.clock import business_today, utc_now
 from oncall.domain.forwarding import use_cases as forwarding_use_cases
 from oncall.domain.overrides import errors as override_errors
 from oncall.domain.overrides import use_cases as override_use_cases
@@ -134,7 +134,7 @@ async def calendar_matrix(
 ) -> CalendarResponse:
     with calendar_errors_as_http():
         matrix = await calendar_use_cases.calendar_matrix(
-            audience_of(principal), starts_on, ends_on, ports
+            audience_of(principal), starts_on, ends_on, ports, today=business_today()
         )
     return calendar_response(matrix)
 

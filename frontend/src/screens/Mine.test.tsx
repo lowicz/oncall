@@ -8,10 +8,12 @@ import { renderScreen } from '../test/render'
 import { NowStrip } from '../components/NowStrip'
 import { MineScreen } from './Mine'
 import { api, ApiError } from '../api'
+import { setLanguage } from '../i18n/language'
 import type { AvailabilityRangeInput, CalendarData, CurrentUser, FairnessReport, SwapRequest } from '../api'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  setLanguage('pl')
   focusManager.setFocused(undefined)
 })
 
@@ -1787,6 +1789,107 @@ describe('MineScreen leave', () => {
     await waitFor(() => expect(replace).toHaveBeenCalled())
     expect(await screen.findByRole('gridcell', { name: /^pt 18-09-2026, Urlop$/ })).toBeInTheDocument()
     expect(screen.queryByText(weekendHint)).not.toBeInTheDocument()
+  })
+
+  it('says after a save which roles it leaves with no reserve, without refusing it', async () => {
+    stub()
+    const undo = vi.spyOn(api, 'undoAvailabilityRange').mockResolvedValue(undefined)
+    const replace = saving()
+    const pair = { roles: ['primary' as const, 'secondary' as const], needed: 2 }
+    replace.mockImplementationOnce(async (input: AvailabilityRangeInput) => ({
+      ...entry('leave', input.starts_on, input.ends_on),
+      staffing: [
+        { service_date: '2026-09-22', ...pair, available: 2, scheduled: true, also_on_leave: ['Marek Nowak'] },
+        { service_date: '2026-09-23', ...pair, available: 2, scheduled: true, also_on_leave: ['Marek Nowak'] },
+        { service_date: '2026-09-24', ...pair, available: 1, scheduled: true, also_on_leave: ['Marek Nowak', 'Piotr Lis'] },
+        { service_date: '2026-09-24', roles: ['late_shift' as const], needed: 1, available: 1, scheduled: true, also_on_leave: [] },
+        { service_date: '2026-09-25', ...pair, available: 0, scheduled: true, also_on_leave: [] },
+        { service_date: '2026-09-26', ...pair, available: 2, scheduled: false, also_on_leave: [] },
+        { service_date: '2026-09-27', ...pair, available: 2, scheduled: false, also_on_leave: [] },
+        { service_date: '2026-09-28', roles: ['secondary' as const], needed: 1, available: 1, scheduled: false, also_on_leave: [] },
+      ],
+    }))
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    await idleCalendar()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'urlop' }))
+    paintRange(/wt 22-09-2026/, /pon 28-09-2026/)
+
+    const notice = (await screen.findByText('Koordynatorzy widzą to w grafiku.')).closest('.box') as HTMLElement
+    expect(notice).toHaveAttribute('role', 'status')
+    expect(notice).toHaveClass('box-sig')
+    // The saved fact first, then one line per run of days that read alike.
+    expect([...notice.children].map((line) => line.textContent)).toEqual([
+      'Zapisano: 22 – 28 wrz „urlop”',
+      '22 – 23 wrz urlop ma też Marek Nowak. Do PRIMARY i SECONDARY zostają wtedy 2 osoby, bez rezerwy.',
+      'czw 24 wrz urlop mają też Marek Nowak, Piotr Lis. Do PRIMARY i SECONDARY brakuje wtedy osoby.',
+      'czw 24 wrz: Do 11–19 zostaje wtedy 1 osoba, bez rezerwy.',
+      'pt 25 wrz: Do PRIMARY i SECONDARY brakuje wtedy 2 osób.',
+      '26 – 27 wrz: Grafik na te dni nie jest jeszcze ułożony. Generator będzie miał 2 osoby na PRIMARY i SECONDARY.',
+      'pon 28 wrz: Grafik na ten dzień nie jest jeszcze ułożony. Generator będzie miał 1 osobę na SECONDARY.',
+      'Koordynatorzy widzą to w grafiku.',
+    ])
+
+    // The Undo of that stroke takes the notice with it.
+    fireEvent.click(await screen.findByRole('button', { name: 'Cofnij' }))
+    await waitFor(() => expect(undo).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText('Koordynatorzy widzą to w grafiku.')).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['pl', 'urlop', ['wt 22 wrz urlop ma też Marek Nowak.', 'śr 23 wrz urlop mają też Marek Nowak, Piotr Lis.']],
+    ['pl', 'nie mogę', ['wt 22 wrz urlop ma Marek Nowak.', 'śr 23 wrz urlop mają Marek Nowak, Piotr Lis.']],
+    ['en', 'leave', ['Tue 22 Sep: Marek Nowak is on leave too.', 'Wed 23 Sep: Marek Nowak, Piotr Lis are on leave too.']],
+    ['en', 'unavailable', ['Tue 22 Sep: Marek Nowak is on leave.', 'Wed 23 Sep: Marek Nowak, Piotr Lis are on leave.']],
+  ] as const)('says that a colleague is on leave "too" only after a saved leave (%s, %s)', async (language, brush, leads) => {
+    setLanguage(language)
+    stub()
+    const pair = { roles: ['primary' as const, 'secondary' as const], needed: 2, available: 2, scheduled: true }
+    saving().mockImplementationOnce(async (input: AvailabilityRangeInput) => ({
+      ...entry(input.kind!, input.starts_on, input.ends_on),
+      staffing: [
+        { service_date: '2026-09-22', ...pair, also_on_leave: ['Marek Nowak'] },
+        { service_date: '2026-09-23', ...pair, also_on_leave: ['Marek Nowak', 'Piotr Lis'] },
+      ],
+    }))
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    const grid = await screen.findByRole('grid')
+    await waitFor(() => expect(grid).not.toHaveAttribute('aria-busy'))
+
+    fireEvent.click(screen.getByRole('radio', { name: brush }))
+    paintRange(/22-09-2026/, /23-09-2026/)
+
+    for (const lead of leads) expect(await screen.findByText(lead)).toBeInTheDocument()
+  })
+
+  it('drops the notice with the next stroke and keeps it to the person it is about', async () => {
+    stub()
+    vi.spyOn(api, 'team').mockResolvedValue(TEAM)
+    vi.spyOn(api, 'availability').mockResolvedValue([])
+    vi.spyOn(api, 'memberAvailability').mockResolvedValue([])
+    const staffing = [{ service_date: '2026-09-22', roles: ['primary' as const, 'secondary' as const], needed: 2, available: 2, scheduled: true, also_on_leave: [] }]
+    const replace = vi.spyOn(api, 'replaceMemberAvailabilityRange')
+      .mockImplementation(async () => null)
+      .mockImplementationOnce(async (_member, input) => ({ ...entry('unavailable', input.starts_on, input.ends_on), staffing }))
+    renderScreen(<MineScreen role="coordinator" hasTeamMember displayName="Adam Nowicki" />)
+    const person = await screen.findByRole('combobox', { name: 'Osoba' })
+    const beata = (await screen.findByRole('option', { name: 'Beata Lis' })).getAttribute('value')
+    fireEvent.change(person, { target: { value: beata } })
+    await idleCalendar()
+
+    fireEvent.click(cell(/wt 22-09-2026/))
+    const notice = (await screen.findByText('Koordynatorzy widzą to w grafiku.')).closest('.box') as HTMLElement
+    expect(notice).toHaveTextContent('Zapisano: wt 22 wrz „nie mogę”wt 22 wrz: Do PRIMARY i SECONDARY zostają wtedy 2 osoby, bez rezerwy.')
+
+    // It is about Beata's days: the coordinator's own calendar does not carry it.
+    fireEvent.change(person, { target: { value: '' } })
+    await waitFor(() => expect(screen.queryByText('Koordynatorzy widzą to w grafiku.')).not.toBeInTheDocument())
+    fireEvent.change(person, { target: { value: beata } })
+    expect(await screen.findByText('Koordynatorzy widzą to w grafiku.')).toBeInTheDocument()
+
+    fireEvent.click(cell(/śr 23-09-2026/))
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('Koordynatorzy widzą to w grafiku.')).not.toBeInTheDocument())
   })
 
   it('says that duties handed over stay where they are when a leave is erased', async () => {

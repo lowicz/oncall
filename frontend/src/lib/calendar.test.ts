@@ -16,6 +16,7 @@ import {
   lateShiftLink,
   staffChanges,
   staffingCandidates,
+  staffingRuns,
   startsWeek,
 } from './calendar'
 
@@ -563,5 +564,31 @@ describe('staffChanges', () => {
       { role: 'late_shift', from: 'Celina', restoreTo: null },
     ])
     expect(staffChanges(calendar, '2026-09-02', ['primary'])).toEqual([{ role: 'primary', from: null, restoreTo: null }])
+  })
+})
+
+describe('staffingRuns', () => {
+  const pair = (service_date: string, available = 2) => ({ service_date, roles: ['primary' as const, 'secondary' as const], available, needed: 2 })
+  const shift = (service_date: string) => ({ service_date, roles: ['late_shift' as const], available: 1, needed: 1 })
+
+  it('joins days in a row that say the same about the same roles', () => {
+    const runs = staffingRuns([pair('2026-12-10'), shift('2026-12-10'), pair('2026-12-11'), pair('2026-12-12', 1), pair('2026-12-14')])
+
+    expect(runs.map((run) => [run.service_date, run.ends_on, run.roles.join('+'), run.available])).toEqual([
+      ['2026-12-10', '2026-12-11', 'primary+secondary', 2],
+      ['2026-12-10', '2026-12-10', 'late_shift', 1],
+      // One person fewer is another fact; a day's break ends a run.
+      ['2026-12-12', '2026-12-12', 'primary+secondary', 1],
+      ['2026-12-14', '2026-12-14', 'primary+secondary', 2],
+    ])
+  })
+
+  it('parts a run where the days differ in what the caller reads beside the count', () => {
+    const rows = [{ ...pair('2026-12-10'), scheduled: true }, { ...pair('2026-12-11'), scheduled: false }, { ...pair('2026-12-12'), scheduled: false }]
+
+    expect(staffingRuns(rows, (row) => String(row.scheduled)).map((run) => [run.service_date, run.ends_on, run.scheduled])).toEqual([
+      ['2026-12-10', '2026-12-10', true],
+      ['2026-12-11', '2026-12-12', false],
+    ])
   })
 })

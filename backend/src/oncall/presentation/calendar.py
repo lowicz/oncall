@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from oncall.domain.calendar.models import CalendarMatrix
 from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind, CalendarEventColor
 from oncall.i18n import translate
+from oncall.presentation.staffing import StaffingResponse
 
 
 class CalendarEventRef(BaseModel):
@@ -118,6 +119,7 @@ class CalendarResponse(BaseModel):
     assignments: list[CalendarAssignmentResponse]
     availability: list[CalendarAvailabilityResponse]
     leaves: list[CalendarLeaveResponse]
+    staffing: list[StaffingResponse]
 
 
 def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
@@ -197,4 +199,5 @@ def calendar_response(matrix: CalendarMatrix) -> CalendarResponse:
             )
             for leave in matrix.leaves
         ],
+        staffing=[StaffingResponse.model_validate(row) for row in matrix.staffing],
     )

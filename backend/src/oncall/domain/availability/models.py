@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from oncall.domain.roster import Duty
+from oncall.domain.staffing import Staffing
 from oncall.domain.team import Actor, Member
 from oncall.domain.vocabulary import AvailabilityKind
 
@@ -136,6 +137,19 @@ class RangeSnapshot:
 
 
 @dataclass(frozen=True)
+class StaffingNote:
+    """A day on which the entry just saved is one of those that leave roles
+    with no reserve. It is told to whoever saved it; it never refuses the
+    entry."""
+
+    staffing: Staffing
+    #: Whether a schedule already covers the day, or the generator has yet to fill it.
+    scheduled: bool
+    #: The others counted away that day who are on leave, by name.
+    also_on_leave: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class AvailabilityDeclared:
     entry: AvailabilityEntry
     member: Member
@@ -144,6 +158,7 @@ class AvailabilityDeclared:
     #: remove them.
     duty_conflicts: tuple[Duty, ...]
     warning: str | None
+    staffing: tuple[StaffingNote, ...] = ()
 
 
 @dataclass(frozen=True)

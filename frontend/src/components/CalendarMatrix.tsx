@@ -20,6 +20,7 @@ import {
   monthGroups,
   orderMembers,
   slotOf,
+  staffingRuns,
   startsWeek,
 } from '../lib/calendar'
 import { locale, messages, useMessages } from '../i18n'
@@ -113,7 +114,8 @@ export function CalendarMatrix({
    *  function receives whether the range has loaded, how many people it holds,
    *  how many of them have a duty in it and the first day without full coverage. */
   heading?: ReactNode | ((summary: MatrixSummary) => ReactNode)
-  /** The "Teraz" screen carries the risk chips; the full schedule does not. */
+  /** The "Teraz" screen carries the risk chips; the full schedule only those
+   *  that say which roles are left with no reserve. */
   showRisks?: boolean
 }) {
   const queryClient = useQueryClient()
@@ -229,6 +231,9 @@ export function CalendarMatrix({
     // Runs when the conflicts change; the rest is read as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dutyConflicts])
+  // The roles that entries leave with no reserve or short of people: the
+  // server counts them for coordinators only, and from today on.
+  const staffing = useMemo(() => staffingRuns(data?.staffing ?? []), [data])
   const gapDates = useMemo(() => new Set(gaps.map((gap) => gap.service_date)), [gaps])
   const dayByDate = useMemo(() => new Map((data?.days ?? []).map((day) => [day.service_date, day])), [data])
   // What the cells and the inspector read, looked up instead of searched for
@@ -356,7 +361,7 @@ export function CalendarMatrix({
     ? data?.assignments.find((item) => item.service_date === selected.day.service_date && item.assignee_name === displayName)?.role
     : undefined
 
-  const riskChips = data && showRisks && (gaps.length > 0 || (canCoordinate && dutyConflicts.length > 0) || publishedGaps.length === 0)
+  const riskChips = data && (staffing.length > 0 || showRisks)
 
   return (
     <>
@@ -364,7 +369,7 @@ export function CalendarMatrix({
         <ChipRow label={t.risks.label}>
           {/* Only the staffable kind is a jump target; jumping to a day nobody
               can fix was the trap behind HGH-02. */}
-          {publishedGaps.length > 0 && (
+          {showRisks && publishedGaps.length > 0 && (
             <Chip tone="bad" onClick={() => jumpToDate(data.days, publishedGaps[0].service_date)} title={t.risks.showFirstGap}>
               {t.risks.gapDays(publishedGaps.length)}
               {' · '}
@@ -372,17 +377,26 @@ export function CalendarMatrix({
               {publishedGaps.length > 3 ? '…' : ''}
             </Chip>
           )}
-          {outsideGaps.length > 0 && (
+          {showRisks && outsideGaps.length > 0 && (
             <Chip tone="warn" title={canCoordinate ? t.risks.outsideNeedsPublishing : t.risks.outsideNotPublished}>
               {t.risks.outsideDays(outsideGaps.length)}
             </Chip>
           )}
-          {canCoordinate && dutyConflicts.length > 0 && (
+          {showRisks && canCoordinate && dutyConflicts.length > 0 && (
             <Chip tone="bad" onClick={() => jumpToDate(data.days, dutyConflicts[0].service_date)} title={t.risks.showFirstConflict}>
               {t.risks.conflictDuties(dutyConflicts.every((item) => item.kind === dutyConflicts[0].kind) ? dutyConflicts[0].kind : 'both', dutyConflicts.length)}
             </Chip>
           )}
-          {gaps.length === 0 && (!canCoordinate || dutyConflicts.length === 0) && (
+          {staffing.map((run) => {
+            const range = formatRange(run.service_date, run.ends_on)
+            const roles = roleList(run.roles)
+            return (
+              <Chip key={`${run.service_date}|${run.roles}`} tone={run.available < run.needed ? 'bad' : 'warn'} onClick={() => jumpToDate(data.days, run.service_date)} title={t.risks.showStaffingDay}>
+                {run.available < run.needed ? t.risks.shortOfPeople(range, roles, run.needed - run.available) : t.risks.noReserve(range, roles, run.available)}
+              </Chip>
+            )
+          })}
+          {showRisks && gaps.length === 0 && (!canCoordinate || dutyConflicts.length === 0) && (
             <Chip tone="ok">{t.risks.fullCoverage}</Chip>
           )}
         </ChipRow>

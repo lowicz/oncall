@@ -6,10 +6,11 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from oncall.domain.availability.models import AvailabilityEntry
+from oncall.domain.availability.models import AvailabilityEntry, StaffingNote
 from oncall.domain.team import Member
 from oncall.domain.vocabulary import AvailabilityKind
 from oncall.i18n import translate
+from oncall.presentation.staffing import StaffingResponse
 
 
 class _AvailabilityRange(BaseModel):
@@ -39,6 +40,13 @@ class AvailabilityRangeReplace(_AvailabilityRange):
     undo_id: uuid.UUID | None = None
 
 
+class StaffingNoteResponse(StaffingResponse):
+    #: Whether a schedule already covers the day.
+    scheduled: bool
+    #: The others away that day who are on leave.
+    also_on_leave: list[str]
+
+
 class AvailabilityResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -50,10 +58,16 @@ class AvailabilityResponse(BaseModel):
     created_at: datetime
     warning: str | None = None
     created_by_name: str | None = None
+    #: The days this entry leaves a role with no reserve: a notice for whoever
+    #: saved it, never a refusal.
+    staffing: list[StaffingNoteResponse] = Field(default_factory=list)
 
 
 def availability_response(
-    entry: AvailabilityEntry, member: Member, warning: str | None = None
+    entry: AvailabilityEntry,
+    member: Member,
+    warning: str | None = None,
+    staffing: tuple[StaffingNote, ...] = (),
 ) -> AvailabilityResponse:
     """Translate a domain entry into the established HTTP representation."""
     return AvailabilityResponse(
@@ -65,4 +79,15 @@ def availability_response(
         created_at=entry.created_at,
         warning=warning,
         created_by_name=entry.filed_for(member),
+        staffing=[
+            StaffingNoteResponse(
+                service_date=note.staffing.service_date,
+                roles=list(note.staffing.roles),
+                available=note.staffing.available,
+                needed=note.staffing.needed,
+                scheduled=note.scheduled,
+                also_on_leave=list(note.also_on_leave),
+            )
+            for note in staffing
+        ],
     )

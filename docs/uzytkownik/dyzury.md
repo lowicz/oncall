@@ -23,7 +23,8 @@ po końcu opublikowanego grafiku.
 
 Pod nagłówkiem jest rząd znaczników ryzyka, tylko o widocznym zakresie: dni
 bez pełnej obsady, dni poza opublikowanym zakresem i, dla koordynatora,
-dyżury osób, które mają tego dnia urlop albo „nie mogę”. Znacznik, który
+dyżury osób, które mają tego dnia urlop albo „nie mogę”, oraz role, do
+których urlopy i „nie mogę” zostawiają za mało osób. Znacznik, który
 prowadzi do dnia, kończy się strzałką.
 
 Niżej jest sekcja **Najbliższe 4 tygodnie** z tą samą macierzą co na ekranie
@@ -214,9 +215,29 @@ dni poza opublikowanym zakresem, dyżury osób, które mają tego dnia urlop alb
 „nie mogę” (znacznik liczy dyżury, na przykład „4 dyżury osób na urlopie”;
 kliknięcie przeskakuje do pierwszego takiego dnia) albo **Pełna
 obsada**, gdy wszystko gra. Zawężenie widoku nie może ukryć aktywnego konfliktu bez tego
-komunikatu. Grafik pokazuje tę samą macierz bez rzędu ryzyk; dni bez obsady
+komunikatu. Grafik pokazuje tę samą macierz bez tych znaczników; dni bez obsady
 są w nim zaznaczone na czerwono w nagłówku kolumny i w panelu dnia, a
 nagłówek sekcji podaje ich liczbę z linkiem do pierwszego.
+
+Koordynator i administrator widzą nad macierzą, na ekranie Teraz i na
+Grafiku, także znaczniki rezerwy. Dla każdego dnia od dziś aplikacja liczy
+osoby z uprawnieniem do roli, które nie mają tego dnia ani urlopu, ani „nie
+mogę”, i porównuje je z tym, ilu osób dzień potrzebuje: jednej do `PRIMARY`,
+jednej do `SECONDARY`, dwóch różnych do obu tych ról razem i, w dzień
+roboczy, jednej do `11–19`. Jeśli osoby brakuje tylko do jednej z ról
+`PRIMARY` i `SECONDARY`, każda z nich jest oceniana osobno.
+
+- Zostaje dokładnie tyle osób, ile trzeba: ostrzeżenie, na przykład „10 – 11
+  gru: PRIMARY i SECONDARY bez rezerwy (2 osoby)”. Jeszcze jedna nieobecność
+  i dnia nie da się obsadzić.
+- Zostaje mniej: alarm, na przykład „24 gru: brakuje osoby do SECONDARY”.
+
+Kolejne dni z tym samym wynikiem są jednym znacznikiem, a kliknięcie otwiera
+pierwszy z nich; kto ma wtedy urlop albo „nie mogę”, pokazuje panel dnia.
+Liczą się tylko wpisy: dzień, w który wszyscy są dostępni, nie ma znacznika
+nawet w małym zespole, a osoba bez uprawnień do żadnej roli nie jest
+liczona. Wynik jest taki sam dla dni z opublikowanym grafikiem i dla dni,
+które generator dopiero ułoży.
 
 ### Szczegóły dnia
 
