@@ -92,6 +92,9 @@ export const schedule: Messages['schedule'] = {
       return entry === 'both' ? `${duties} despite “unavailable” or leave` : `${duties} despite “unavailable”`
     },
     fullCoverage: 'Full coverage across the whole range',
+    noReserve: (range: string, roles: string, people: number) => `${range}: ${roles} with no reserve (${pluralEn(people, ['person', 'people'])})`,
+    shortOfPeople: (range: string, roles: string, missing: number) => `${range}: ${missing === 1 ? 'one person' : `${missing} people`} short for ${roles}`,
+    showStaffingDay: 'Show the first of these days',
   },
   loading: 'Loading the schedule…',
   empty: {

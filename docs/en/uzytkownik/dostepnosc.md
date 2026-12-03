@@ -101,6 +101,17 @@ is not covered by the leave”, because the generator may assign a duty then.
 The **Add the weekend to the leave** button extends the leave by those two
 days.
 
+Leave and “unavailable” are always saved, also when they leave a role with
+too few people. If on some day a role you are eligible for is left with
+exactly as many people as needed, or fewer, a notice under the calendar says
+so, for example “10 – 11 Dec: Marek Nowak is on leave too. That leaves 2
+people for PRIMARY and SECONDARY, with no reserve. Coordinators see this in
+the schedule.” For days whose schedule is not laid out yet, the notice says
+how many people the generator will have. There is nothing you have to do:
+the coordinators have those days on the Now and Schedule screens. How the
+application counts people is described in
+[Risks in the range](dyzury.md#risks-in-the-range).
+
 ### What each mode means
 
 - **Unavailable** - a **hard** rule. The generator will not assign you a duty

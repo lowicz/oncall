@@ -5,6 +5,7 @@ from typing import Any
 
 from oncall.domain.clock import business_date
 from oncall.domain.roster import Duty
+from oncall.domain.staffing import Staffing
 from oncall.domain.team import Actor, RolePeriod
 from oncall.domain.vocabulary import (
     AvailabilityKind,
@@ -177,6 +178,9 @@ class CalendarMatrix:
     duties: list[CalendarDuty]
     availability: list[MemberAvailability]
     leaves: list[MemberLeave]
+    #: The days from today on that entries leave with no reserve for a role;
+    #: for coordinators only, like eligibility.
+    staffing: list[Staffing]
 
 
 @dataclass(frozen=True)

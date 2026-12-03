@@ -122,7 +122,8 @@ kolejny zakres</strong>, który otwiera Generator z zakresem zaczynającym się 
 po końcu opublikowanego grafiku.</p>
 <p>Pod nagłówkiem jest rząd znaczników ryzyka, tylko o widocznym zakresie: dni
 bez pełnej obsady, dni poza opublikowanym zakresem i, dla koordynatora,
-dyżury osób, które mają tego dnia urlop albo „nie mogę”. Znacznik, który
+dyżury osób, które mają tego dnia urlop albo „nie mogę”, oraz role, do
+których urlopy i „nie mogę” zostawiają za mało osób. Znacznik, który
 prowadzi do dnia, kończy się strzałką.</p>
 <p>Niżej jest sekcja <strong>Najbliższe 4 tygodnie</strong> z tą samą macierzą co na ekranie
 Grafik i tym samym pasem kontrolek w nagłówku sekcji: długość 2 / 4 / 8
@@ -318,9 +319,27 @@ dni poza opublikowanym zakresem, dyżury osób, które mają tego dnia urlop alb
 „nie mogę” (znacznik liczy dyżury, na przykład „4 dyżury osób na urlopie”;
 kliknięcie przeskakuje do pierwszego takiego dnia) albo <strong>Pełna
 obsada</strong>, gdy wszystko gra. Zawężenie widoku nie może ukryć aktywnego konfliktu bez tego
-komunikatu. Grafik pokazuje tę samą macierz bez rzędu ryzyk; dni bez obsady
+komunikatu. Grafik pokazuje tę samą macierz bez tych znaczników; dni bez obsady
 są w nim zaznaczone na czerwono w nagłówku kolumny i w panelu dnia, a
 nagłówek sekcji podaje ich liczbę z linkiem do pierwszego.</p>
+<p>Koordynator i administrator widzą nad macierzą, na ekranie Teraz i na
+Grafiku, także znaczniki rezerwy. Dla każdego dnia od dziś aplikacja liczy
+osoby z uprawnieniem do roli, które nie mają tego dnia ani urlopu, ani „nie
+mogę”, i porównuje je z tym, ilu osób dzień potrzebuje: jednej do <code>PRIMARY</code>,
+jednej do <code>SECONDARY</code>, dwóch różnych do obu tych ról razem i, w dzień
+roboczy, jednej do <code>11–19</code>.</p>
+<ul>
+<li>Zostaje dokładnie tyle osób, ile trzeba: ostrzeżenie, na przykład „10 – 11
+gru: PRIMARY i SECONDARY bez rezerwy (2 osoby)”. Jeszcze jedna nieobecność
+i dnia nie da się obsadzić.</li>
+<li>Zostaje mniej: alarm, na przykład „24 gru: brakuje osoby do SECONDARY”.</li>
+</ul>
+<p>Kolejne dni z tym samym wynikiem są jednym znacznikiem, a kliknięcie otwiera
+pierwszy z nich; kto ma wtedy urlop albo „nie mogę”, pokazuje panel dnia.
+Liczą się tylko wpisy: dzień, w który wszyscy są dostępni, nie ma znacznika
+nawet w małym zespole, a osoba bez uprawnień do żadnej roli nie jest
+liczona. Wynik jest taki sam dla dni z opublikowanym grafikiem i dla dni,
+które generator dopiero ułoży.</p>
 <h3 id="szczegóły-dnia">Szczegóły dnia</h3>
 <p>Kliknięcie komórki (albo <code>Enter</code> na zaznaczonej komórce) otwiera panel dnia:
 obsada każdej roli, wydarzenia kalendarza i zgłoszona dostępność. Po siatce

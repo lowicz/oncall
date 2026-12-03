@@ -22,8 +22,8 @@ from oncall.domain.availability.use_cases import (
     withdraw_availability,
 )
 from oncall.domain.errors import NotATeamMember
-from oncall.domain.team import Actor
-from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind, UserRole
+from oncall.domain.team import Actor, AvailabilityPeriod
+from oncall.domain.vocabulary import ONCALL_ROLES, AssignmentRole, AvailabilityKind, UserRole
 from tests.domain.fakes import World, member
 
 DAY = date(2030, 3, 13)
@@ -531,3 +531,92 @@ async def test_listing_resolves_whose_entries_are_read(world) -> None:
     )
     assert result.member == world.anna
     assert len(result.entries) == 1
+
+
+def leave_of(name: str, starts_on: date, ends_on: date, kind=AvailabilityKind.leave):
+    return member(name, availability=[AvailabilityPeriod(kind, starts_on, ends_on)])
+
+
+def notes(declared) -> list[tuple]:
+    return [
+        (
+            note.staffing.service_date,
+            note.staffing.roles,
+            note.staffing.available,
+            note.staffing.needed,
+            note.scheduled,
+            note.also_on_leave,
+        )
+        for note in declared.staffing
+    ]
+
+
+async def test_a_leave_that_leaves_no_reserve_is_told_to_whoever_saved_it(world) -> None:
+    """Anna and Marek away: Ola and Piotr are the pair, with nobody to spare."""
+    world.team.add(leave_of("Marek", DAY, DAY + timedelta(days=1)))
+    ola = world.team.add(member("Ola"))
+    world.team.add(member("Piotr"))
+    # A schedule covers the first day only; the second is the generator's still.
+    world.roster.assign(DAY, AssignmentRole.primary, ola)
+
+    declared = await declare(world, own(world), OwnMember(), AvailabilityKind.leave)
+
+    # On the third day Marek is back and three people are left.
+    assert notes(declared) == [
+        (DAY, ONCALL_ROLES, 2, 2, True, ("Marek",)),
+        (DAY + timedelta(days=1), ONCALL_ROLES, 2, 2, False, ("Marek",)),
+    ]
+    assert declared.warning is None
+
+
+async def test_a_colleague_who_is_unavailable_is_counted_but_not_named(world) -> None:
+    world.team.add(leave_of("Marek", DAY, DAY, AvailabilityKind.unavailable))
+    world.team.add(member("Ola"))
+
+    declared = await declare(
+        world, world.coordinator, MemberById(world.anna.id), AvailabilityKind.unavailable
+    )
+
+    assert notes(declared)[:2] == [
+        (DAY, ONCALL_ROLES, 1, 2, False, ()),
+        (DAY, (AssignmentRole.late_shift,), 1, 1, False, ()),
+    ]
+
+
+async def test_a_wish_leaves_everyone_available(world) -> None:
+    world.team.add(leave_of("Marek", DAY, DAY))
+
+    declared = await declare(world, own(world), OwnMember(), AvailabilityKind.prefer_not)
+
+    assert declared.staffing == ()
+
+
+async def test_days_that_have_passed_are_not_counted(world) -> None:
+    world.team.add(leave_of("Marek", TODAY - timedelta(days=2), TODAY))
+
+    declared = await declare(
+        world,
+        world.coordinator,
+        MemberById(world.anna.id),
+        AvailabilityKind.leave,
+        starts_on=TODAY - timedelta(days=2),
+        ends_on=TODAY,
+    )
+
+    assert {note.staffing.service_date for note in declared.staffing} == {TODAY}
+
+
+async def test_a_role_the_member_cannot_take_is_not_theirs_to_hear_about(world) -> None:
+    """Zofia only works the 11-19: the pair is short without her doing."""
+    zofia = world.team.add(member("Zofia", roles=[AssignmentRole.late_shift]))
+    world.team.add(leave_of("Marek", DAY, DAY))
+
+    declared = await declare(
+        world,
+        Actor(zofia.user_id, "Zofia", UserRole.member),
+        OwnMember(),
+        AvailabilityKind.leave,
+        ends_on=DAY,
+    )
+
+    assert notes(declared) == [(DAY, (AssignmentRole.late_shift,), 1, 1, False, ("Marek",))]

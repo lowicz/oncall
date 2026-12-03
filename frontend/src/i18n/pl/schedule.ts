@@ -106,6 +106,11 @@ export const schedule = {
       return entry === 'both' ? `${duties} mimo „nie mogę” lub urlopu` : `${duties} mimo „nie mogę”`
     },
     fullCoverage: 'Pełna obsada w całym zakresie',
+    /** Roles that "nie mogę" and leave entries leave with exactly as many
+     *  qualified people as the days need, or with fewer. */
+    noReserve: (range: string, roles: string, people: number) => `${range}: ${roles} bez rezerwy (${pluralPl(people, ['osoba', 'osoby', 'osób'])})`,
+    shortOfPeople: (range: string, roles: string, missing: number) => `${range}: ${missing === 1 ? 'brakuje osoby' : `brakuje ${missing} osób`} do ${roles}`,
+    showStaffingDay: 'Pokaż pierwszy z tych dni',
   },
   loading: 'Wczytywanie grafiku…',
   empty: {

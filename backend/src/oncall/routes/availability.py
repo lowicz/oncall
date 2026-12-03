@@ -88,7 +88,9 @@ async def _create(
             ),
             ports,
         )
-    return availability_response(declared.entry, declared.member, declared.warning)
+    return availability_response(
+        declared.entry, declared.member, declared.warning, declared.staffing
+    )
 
 
 async def _replace_range(
@@ -112,7 +114,9 @@ async def _replace_range(
         )
     if declared is None:
         return None
-    return availability_response(declared.entry, declared.member, declared.warning)
+    return availability_response(
+        declared.entry, declared.member, declared.warning, declared.staffing
+    )
 
 
 async def _undo_range(

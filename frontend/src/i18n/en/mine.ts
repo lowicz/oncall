@@ -116,6 +116,15 @@ export const mine: Messages['mine'] = {
       bodyFor: (name: string) => `The generator may then assign a duty to ${name}.`,
       add: 'Add the weekend to the leave',
     },
+    staffing: {
+      when: (range: string, alsoOnLeave: string[]) => (alsoOnLeave.length === 0
+        ? `${range}:`
+        : `${range}: ${alsoOnLeave.join(', ')} ${alsoOnLeave.length === 1 ? 'is' : 'are'} on leave too.`),
+      noReserve: (roles: string, people: number) => `That leaves ${pluralEn(people, ['person', 'people'])} for ${roles}, with no reserve.`,
+      short: (roles: string, missing: number) => (missing === 1 ? `${roles} is then one person short.` : `${roles} is then ${missing} people short.`),
+      unscheduled: (days: number, roles: string, people: number) => `The schedule for ${days === 1 ? 'this day' : 'these days'} is not laid out yet. The generator will have ${pluralEn(people, ['person', 'people'])} for ${roles}.`,
+      coordinatorsSee: 'Coordinators see this in the schedule.',
+    },
     past: {
       coordinator: 'Leave can also be added, or removed with the eraser, for past days, up to 12 months back. Other entries only from today.',
       member: 'Days that have passed are corrected by a coordinator.',

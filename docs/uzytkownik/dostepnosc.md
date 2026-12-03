@@ -96,6 +96,16 @@ piątek albo zaczyna w poniedziałek, pod kalendarzem jest podpowiedź „Weeken
 12 – 13 gru nie jest objęty urlopem”, bo generator może wtedy przydzielić
 dyżur. Przycisk **Dodaj weekend do urlopu** wydłuża urlop o te dwa dni.
 
+Urlop i „nie mogę” zapisują się zawsze, także wtedy, gdy przez nie do roli
+zostaje za mało osób. Jeśli w któryś dzień do roli, do której masz
+uprawnienia, zostaje dokładnie tyle osób, ile trzeba, albo mniej, pod
+kalendarzem jest informacja, na przykład „10 – 11 gru urlop ma też Marek
+Nowak. Do PRIMARY i SECONDARY zostają wtedy 2 osoby, bez rezerwy.
+Koordynatorzy widzą to w grafiku.” Dla dni, na które grafik nie jest jeszcze
+ułożony, informacja mówi, ile osób będzie miał generator. Nie musisz nic
+robić: to koordynatorzy mają te dni na ekranach Teraz i Grafik. Jak aplikacja
+liczy osoby, opisuje sekcja [Ryzyka w zakresie](dyzury.md#ryzyka-w-zakresie).
+
 ### Co znaczy który tryb
 
 - **Nie mogę** - reguła **twarda**. Generator nie przydzieli Ci dyżuru w tym

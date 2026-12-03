@@ -10,6 +10,7 @@ import {
   CalendarData,
   FeedToken,
   FeedTokenCreated,
+  StaffingNote,
   SwapRequest,
   UserRole,
   api,
@@ -17,7 +18,7 @@ import {
 import { messages, useMessages } from '../i18n'
 import { meKey } from '../session'
 import { isPolishPhone, phoneText } from '../lib/phone'
-import { blocksDuty } from '../lib/calendar'
+import { blocksDuty, staffingRuns } from '../lib/calendar'
 import { availabilityCodes, availabilityLabels, availabilityTone, firstName, roleLabels, swapStatusLabels } from '../lib/labels'
 import { roleLabels as accountRoleLabels } from '../lib/nav'
 import { DEVIATION_SCALE, deviationWords, monthlyTotals, totalBalance } from '../lib/fairness'
@@ -533,7 +534,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   target: string
   onTarget: (target: string) => void
 }) {
-  const { mine: m, common } = useMessages()
+  const { mine: m, common, schedule } = useMessages()
   const t = m.availability
   const reasonOf = m.calendar.reason
   const roleWords = roleLabels()
@@ -596,6 +597,9 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
   // The leave saved by the last stroke, until the next stroke or its Undo:
   // what it changes and the weekends it leaves open are said below the calendar.
   const [paintedLeave, setPaintedLeave] = useState<PaintCommand | null>(null)
+  // The roles the last stroke leaves with no reserve, as the server counted
+  // them when it saved: a notice until the next stroke or its Undo.
+  const [staffing, setStaffing] = useState<{ command: PaintCommand; rows: StaffingNote[] } | null>(null)
   const config = usePublicConfig()
   const save = (command: PaintCommand) => {
     const input: AvailabilityRangeInput = {
@@ -622,7 +626,10 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     mutationFn: ({ command }) => (command.member
       ? api.undoMemberAvailabilityRange(command.member, command.undoId)
       : api.undoAvailabilityRange(command.undoId)),
-    onSuccess: (_result, { command }) => setPaintedLeave((leave) => (leave?.undoId === command.undoId ? null : leave)),
+    onSuccess: (_result, { command }) => {
+      setPaintedLeave((leave) => (leave?.undoId === command.undoId ? null : leave))
+      setStaffing((notice) => (notice?.command.undoId === command.undoId ? null : notice))
+    },
     onSettled: (_result, _error, { command }) => reload(command),
   })
   const paint = useMutation<AvailabilityEntry | null, Error, PaintCommand>({
@@ -660,8 +667,9 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
       if (command.brush === 'leave' && error instanceof ApiError && error.status === 409) setRefusal({ member: command.member, range, reason: error.message })
       else toast.error(t.notSaved(range), { description: error.message })
     },
-    onSettled: (_result, error, command) => {
+    onSettled: (saved, error, command) => {
       setPaintedLeave(!error && command.brush === 'leave' ? command : null)
+      setStaffing(saved?.staffing?.length ? { command, rows: saved.staffing } : null)
       return reload(command)
     },
   })
@@ -680,6 +688,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
     if (kind === 'leave') closeIntro()
     setRefusal(null)
     setPaintedLeave(null)
+    setStaffing(null)
     paint.mutate({
       member,
       startsOn,
@@ -873,6 +882,22 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
                   )
                 })}
               </div>
+            </Box>
+          )}
+          {staffing?.command.member === member && (
+            <Box tone="sig" role="status" title={t.saved(rangeText(staffing.command.startsOn, staffing.command.endsOn), t.brushes[staffing.command.brush])}>
+              {/* One line per run of days that say the same: who else is on leave, and how many people are left. */}
+              {staffingRuns(staffing.rows, (row) => `${row.scheduled}|${row.also_on_leave}`).map((run) => {
+                const roles = schedule.staffChange.roleList(run.roles.map((item) => roleWords[item]))
+                let left = t.staffing.unscheduled(daysBetween(run.service_date, run.ends_on) + 1, roles, run.available)
+                if (run.scheduled) left = run.available < run.needed ? t.staffing.short(roles, run.needed - run.available) : t.staffing.noReserve(roles, run.available)
+                return (
+                  <div key={`${run.service_date}|${run.roles}`}>
+                    <b>{t.staffing.when(rangeText(run.service_date, run.ends_on), run.also_on_leave)}</b> {left}
+                  </div>
+                )
+              })}
+              <div>{t.staffing.coordinatorsSee}</div>
             </Box>
           )}
         </div>

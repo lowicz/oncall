@@ -40,8 +40,8 @@ function zoomOf(query: URLSearchParams, range: CalendarRange | null): MatrixZoom
 }
 
 /**
- * The full schedule: the same matrix as on "Teraz" without the risk row,
- * over any range, two to eight weeks per screen, as a matrix or a day list,
+ * The full schedule: the same matrix as on "Teraz" with no risk chips but
+ * those of roles left without reserve, over any range, two to eight weeks per screen, as a matrix or a day list,
  * with the day inspector. The start, the zoom, the "only on duty" filter and
  * the view live in the URL (`grafik?od=2026-09-14&zoom=8&tylko=z-dyzurem&widok=lista`)
  * so a view survives a refresh and can be sent as a link; an older link with `od` and
