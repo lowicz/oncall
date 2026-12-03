@@ -135,7 +135,7 @@ export const mine = {
       /** The days, and who else is on leave then. */
       when: (range: string, alsoOnLeave: string[]) => (alsoOnLeave.length === 0
         ? `${range}:`
-        : `${range} urlop ${alsoOnLeave.length === 1 ? 'ma' : 'mają'} też ${alsoOnLeave.join(', ')}.`),
+        : `${range} urlop ${pluralFormPl(alsoOnLeave.length, ['ma', 'mają', 'mają'])} też ${alsoOnLeave.join(', ')}.`),
       noReserve: (roles: string, people: number) => `Do ${roles} ${pluralFormPl(people, ['zostaje', 'zostają', 'zostaje'])} wtedy ${pluralPl(people, ['osoba', 'osoby', 'osób'])}, bez rezerwy.`,
       short: (roles: string, missing: number) => (missing === 1 ? `Do ${roles} brakuje wtedy osoby.` : `Do ${roles} brakuje wtedy ${missing} osób.`),
       /** Days no schedule covers yet: the count is what the generator will have. */
