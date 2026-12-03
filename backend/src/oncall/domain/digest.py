@@ -14,13 +14,14 @@ sent and the duties such people still hold in the seven days after it.
 """
 
 import uuid
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Protocol
 
-from oncall.domain.calendar.models import CalendarMember
+from oncall.domain.calendar.models import leave_runs
 from oncall.domain.ports import PublishedRoster
 from oncall.domain.roster import Duty
 from oncall.domain.vocabulary import AssignmentRole
@@ -78,10 +79,12 @@ class DigestRecipients(Protocol):
 
 
 class DigestTeam(Protocol):
-    async def members_for_range(
+    async def leave_entries(
         self, starts_on: date, ends_on: date, holding: Iterable[uuid.UUID]
-    ) -> list[CalendarMember]:
-        """Members active in the range, plus anyone holding a duty in it, by name."""
+    ) -> list[tuple[uuid.UUID, str, date, date]]:
+        """The leave entries that end on `starts_on` or later, also those past
+        `ends_on`, of members active in the range and anyone holding a duty in
+        it: member, name, first and last day, by name."""
         ...
 
 
@@ -99,17 +102,24 @@ async def digest_for(working_day: date, ports: DigestPorts) -> DutyDigest:
     following = next_working_day(working_day)
     last_day = max(following - timedelta(days=1), working_day + LEAVE_HORIZON)
     duties = await ports.roster.duties_in_force(working_day, last_day)
-    members = await ports.team.members_for_range(
+    entries = await ports.team.leave_entries(
         working_day,
         last_day,
         {duty.member_id for duty in duties.values() if duty.member_id is not None},
     )
-    leaves = [(member, first, last) for member in members for first, last in member.leave_runs()]
+    by_member: defaultdict[tuple[uuid.UUID, str], list[tuple[date, date]]] = defaultdict(list)
+    for member_id, name, first, last in entries:
+        by_member[member_id, name].append((first, last))
+    leaves = [
+        (member_id, name, first, last)
+        for (member_id, name), ranges in by_member.items()
+        for first, last in leave_runs(ranges)
+    ]
 
     def on_leave(duty: Duty) -> bool:
         return any(
-            first <= duty.service_date <= last and duty.held_by(member.id, member.display_name)
-            for member, first, last in leaves
+            first <= duty.service_date <= last and duty.held_by(member_id, name)
+            for member_id, name, first, last in leaves
         )
 
     held_on_leave = {slot for slot, duty in duties.items() if on_leave(duty)}
@@ -138,9 +148,7 @@ async def digest_for(working_day: date, ports: DigestPorts) -> DutyDigest:
     return DutyDigest(
         days=tuple(days),
         on_leave=tuple(
-            (member.display_name, last)
-            for member, first, last in leaves
-            if first <= working_day <= last
+            (name, last) for _, name, first, last in leaves if first <= working_day <= last
         ),
         leave_duties=tuple(
             (day, role, duties[day, role].assignee_name)
