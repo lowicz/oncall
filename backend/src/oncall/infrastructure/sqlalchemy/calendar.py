@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -113,6 +113,17 @@ class SqlAlchemyCalendarEvents:
         )
 
 
+def _active_or_holding(
+    starts_on: date, ends_on: date, holding: Iterable[uuid.UUID]
+) -> ColumnElement[bool]:
+    return and_(
+        TeamMember.active_from <= ends_on,
+        TeamMember.active_until.is_(None)
+        | (TeamMember.active_until >= starts_on)
+        | TeamMember.id.in_(set(holding)),
+    )
+
+
 class SqlAlchemyCalendarRoster:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -126,14 +137,7 @@ class SqlAlchemyCalendarRoster:
                 joinedload(TeamMember.availability).joinedload(Availability.created_by),
                 joinedload(TeamMember.eligibility),
             )
-            .where(
-                TeamMember.active_from <= ends_on,
-                (
-                    TeamMember.active_until.is_(None)
-                    | (TeamMember.active_until >= starts_on)
-                    | TeamMember.id.in_(set(holding))
-                ),
-            )
+            .where(_active_or_holding(starts_on, ends_on, holding))
             .order_by(TeamMember.display_name)
         )
         return [
@@ -160,6 +164,26 @@ class SqlAlchemyCalendarRoster:
             )
             for row in rows.unique()
         ]
+
+    async def leave_entries(
+        self, starts_on: date, ends_on: date, holding: Iterable[uuid.UUID]
+    ) -> list[tuple[uuid.UUID, str, date, date]]:
+        rows = await self._session.execute(
+            select(
+                TeamMember.id,
+                TeamMember.display_name,
+                Availability.starts_on,
+                Availability.ends_on,
+            )
+            .join(Availability, Availability.member_id == TeamMember.id)
+            .where(
+                Availability.kind == AvailabilityKind.leave,
+                Availability.ends_on >= starts_on,
+                _active_or_holding(starts_on, ends_on, holding),
+            )
+            .order_by(TeamMember.display_name)
+        )
+        return [(member_id, name, first, last) for member_id, name, first, last in rows]
 
     async def on_leave(self, member_ids: Iterable[uuid.UUID], day: date) -> set[uuid.UUID]:
         rows = await self._session.scalars(

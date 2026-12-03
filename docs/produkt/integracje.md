@@ -116,6 +116,16 @@ roboczym, także koordynator dodany już po tej godzinie. Bez
 skonfigurowanego hosta SMTP ta wiadomość w ogóle nie trafia do kolejki, więc
 po włączeniu poczty nie wychodzą zaległe wiadomości z minionych dni.
 
+Wiadomość mówi też o urlopach, jeśli jakieś są. Dyżur osoby, która w dniu
+dyżuru ma wpisany urlop, ma przy nazwisku dopisek „(na urlopie, bez
+zastępstwa)”. Gdy dotyczy to dzisiejszego dyżuru, osobne zdanie prosi o zmianę:
+„Marek Nowak ma dziś SECONDARY i 11–19 i jest na urlopie. Zmień obsadę.” Dalej
+wiadomość wymienia osoby, które są dziś na urlopie, z ostatnim dniem urlopu
+(„Na urlopie: Marek Nowak (do pt 11 gru).”), oraz dyżury osób na urlopie
+w najbliższych 7 dniach. O urlopie mówi tylko tyle, że jest - bez notatki. Wpis
+„nie mogę” niczego w tej wiadomości nie zmienia, a bez urlopów nie ma w niej
+żadnego z tych zdań ani dopisków.
+
 ## Przełączanie numeru on-call (Orange WCO)
 
 Numer on-call jest przekierowywany w centrali Orange WCO na telefon osoby,

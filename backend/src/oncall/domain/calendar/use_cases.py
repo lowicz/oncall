@@ -34,7 +34,7 @@ from oncall.domain.calendar.ports import CalendarPorts
 from oncall.domain.roster import Duty
 from oncall.domain.staffing import staffing_without_reserve
 from oncall.domain.team import AvailabilityPeriod, Member
-from oncall.domain.vocabulary import AssignmentRole, AvailabilityKind
+from oncall.domain.vocabulary import AssignmentRole
 from oncall.workdays import polish_holiday_names, polish_holidays, polish_working_days
 
 
@@ -215,7 +215,7 @@ async def _leaves(
     found = [
         (member, first, last)
         for member in members
-        for first, last in _leave_runs(member)
+        for first, last in member.leave_runs()
         if first <= ends_on and last >= starts_on
     ]
     duties = list(in_range)
@@ -240,21 +240,6 @@ async def _leaves(
         )
         for member, first, last in found
     ]
-
-
-def _leave_runs(member: CalendarMember) -> list[tuple[date, date]]:
-    """The member's leave entries, those on consecutive days joined into one."""
-    runs: list[tuple[date, date]] = []
-    for first, last in sorted(
-        (entry.starts_on, entry.ends_on)
-        for entry in member.availability
-        if entry.kind == AvailabilityKind.leave
-    ):
-        if runs and runs[-1][1] + timedelta(days=1) == first:
-            runs[-1] = (runs[-1][0], last)
-        else:
-            runs.append((first, last))
-    return runs
 
 
 async def dashboard(
