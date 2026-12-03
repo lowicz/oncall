@@ -129,7 +129,8 @@ i 11–19 i jest na urlopie. Zmień obsadę.” (Marek Nowak holds SECONDARY and
 people on leave today, each with the last day of the leave (“Na urlopie: Marek
 Nowak (do pt 11 gru).”), and the duties of people on leave in the next 7 days.
 It says only that there is a leave, never its note. A “nie mogę” entry changes
-nothing in this message, and without any leave it reads as before.
+nothing in this message, and without any leave it has none of these lines or
+marks.
 
 ## On-call number forwarding (Orange WCO)
 

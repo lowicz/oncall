@@ -123,8 +123,8 @@ zastępstwa)”. Gdy dotyczy to dzisiejszego dyżuru, osobne zdanie prosi o zmia
 wiadomość wymienia osoby, które są dziś na urlopie, z ostatnim dniem urlopu
 („Na urlopie: Marek Nowak (do pt 11 gru).”), oraz dyżury osób na urlopie
 w najbliższych 7 dniach. O urlopie mówi tylko tyle, że jest - bez notatki. Wpis
-„nie mogę” niczego w tej wiadomości nie zmienia, a bez urlopów wygląda ona jak
-dotąd.
+„nie mogę” niczego w tej wiadomości nie zmienia, a bez urlopów nie ma w niej
+żadnego z tych zdań ani dopisków.
 
 ## Przełączanie numeru on-call (Orange WCO)
 
