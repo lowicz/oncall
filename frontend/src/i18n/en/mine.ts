@@ -117,9 +117,11 @@ export const mine: Messages['mine'] = {
       add: 'Add the weekend to the leave',
     },
     staffing: {
-      when: (range: string, alsoOnLeave: string[]) => (alsoOnLeave.length === 0
-        ? `${range}:`
-        : `${range}: ${alsoOnLeave.join(', ')} ${pluralFormEn(alsoOnLeave.length, ['is', 'are'])} on leave too.`),
+      when: (range: string, alsoOnLeave: string[], savedLeave: boolean) => {
+        if (alsoOnLeave.length === 0) return `${range}:`
+        const too = savedLeave ? ' too' : ''
+        return `${range}: ${alsoOnLeave.join(', ')} ${pluralFormEn(alsoOnLeave.length, ['is', 'are'])} on leave${too}.`
+      },
       noReserve: (roles: string, people: number) => `That leaves ${pluralEn(people, ['person', 'people'])} for ${roles}, with no reserve.`,
       short: (roles: string, missing: number) => (missing === 1 ? `${roles} is then one person short.` : `${roles} is then ${missing} people short.`),
       unscheduled: (days: number, roles: string, people: number) => `The schedule for ${days === 1 ? 'this day' : 'these days'} is not laid out yet. The generator will have ${pluralEn(people, ['person', 'people'])} for ${roles}.`,

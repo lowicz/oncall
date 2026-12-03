@@ -893,7 +893,7 @@ function AvailabilitySection({ role, hasTeamMember, displayName, month, onStepMo
                 if (run.scheduled) left = run.available < run.needed ? t.staffing.short(roles, run.needed - run.available) : t.staffing.noReserve(roles, run.available)
                 return (
                   <div key={`${run.service_date}|${run.roles}`}>
-                    <b>{t.staffing.when(rangeText(run.service_date, run.ends_on), run.also_on_leave)}</b> {left}
+                    <b>{t.staffing.when(rangeText(run.service_date, run.ends_on), run.also_on_leave, staffing.command.brush === 'leave')}</b> {left}
                   </div>
                 )
               })}

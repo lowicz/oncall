@@ -132,10 +132,12 @@ export const mine = {
     /** After a save that leaves roles with exactly as many qualified people
      *  as the days need, or with fewer: a notice, never a refusal. */
     staffing: {
-      /** The days, and who else is on leave then. */
-      when: (range: string, alsoOnLeave: string[]) => (alsoOnLeave.length === 0
-        ? `${range}:`
-        : `${range} urlop ${pluralFormPl(alsoOnLeave.length, ['ma', 'mają', 'mają'])} też ${alsoOnLeave.join(', ')}.`),
+      /** The days, and who else is on leave then: "too" only when the saved entry is itself leave. */
+      when: (range: string, alsoOnLeave: string[], savedLeave: boolean) => {
+        if (alsoOnLeave.length === 0) return `${range}:`
+        const too = savedLeave ? ' też' : ''
+        return `${range} urlop ${pluralFormPl(alsoOnLeave.length, ['ma', 'mają', 'mają'])}${too} ${alsoOnLeave.join(', ')}.`
+      },
       noReserve: (roles: string, people: number) => `Do ${roles} ${pluralFormPl(people, ['zostaje', 'zostają', 'zostaje'])} wtedy ${pluralPl(people, ['osoba', 'osoby', 'osób'])}, bez rezerwy.`,
       short: (roles: string, missing: number) => (missing === 1 ? `Do ${roles} brakuje wtedy osoby.` : `Do ${roles} brakuje wtedy ${missing} osób.`),
       /** Days no schedule covers yet: the count is what the generator will have. */

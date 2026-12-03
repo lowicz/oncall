@@ -8,10 +8,12 @@ import { renderScreen } from '../test/render'
 import { NowStrip } from '../components/NowStrip'
 import { MineScreen } from './Mine'
 import { api, ApiError } from '../api'
+import { setLanguage } from '../i18n/language'
 import type { AvailabilityRangeInput, CalendarData, CurrentUser, FairnessReport, SwapRequest } from '../api'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  setLanguage('pl')
   focusManager.setFocused(undefined)
 })
 
@@ -1832,6 +1834,32 @@ describe('MineScreen leave', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cofnij' }))
     await waitFor(() => expect(undo).toHaveBeenCalled())
     await waitFor(() => expect(screen.queryByText('Koordynatorzy widzą to w grafiku.')).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['pl', 'urlop', ['wt 22 wrz urlop ma też Marek Nowak.', 'śr 23 wrz urlop mają też Marek Nowak, Piotr Lis.']],
+    ['pl', 'nie mogę', ['wt 22 wrz urlop ma Marek Nowak.', 'śr 23 wrz urlop mają Marek Nowak, Piotr Lis.']],
+    ['en', 'leave', ['Tue 22 Sep: Marek Nowak is on leave too.', 'Wed 23 Sep: Marek Nowak, Piotr Lis are on leave too.']],
+    ['en', 'unavailable', ['Tue 22 Sep: Marek Nowak is on leave.', 'Wed 23 Sep: Marek Nowak, Piotr Lis are on leave.']],
+  ] as const)('says that a colleague is on leave "too" only after a saved leave (%s, %s)', async (language, brush, leads) => {
+    setLanguage(language)
+    stub()
+    const pair = { roles: ['primary' as const, 'secondary' as const], needed: 2, available: 2, scheduled: true }
+    saving().mockImplementationOnce(async (input: AvailabilityRangeInput) => ({
+      ...entry(input.kind!, input.starts_on, input.ends_on),
+      staffing: [
+        { service_date: '2026-09-22', ...pair, also_on_leave: ['Marek Nowak'] },
+        { service_date: '2026-09-23', ...pair, also_on_leave: ['Marek Nowak', 'Piotr Lis'] },
+      ],
+    }))
+    renderScreen(<MineScreen hasTeamMember displayName="Julia Nowak" />)
+    const grid = await screen.findByRole('grid')
+    await waitFor(() => expect(grid).not.toHaveAttribute('aria-busy'))
+
+    fireEvent.click(screen.getByRole('radio', { name: brush }))
+    paintRange(/22-09-2026/, /23-09-2026/)
+
+    for (const lead of leads) expect(await screen.findByText(lead)).toBeInTheDocument()
   })
 
   it('drops the notice with the next stroke and keeps it to the person it is about', async () => {
