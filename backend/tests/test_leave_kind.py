@@ -25,6 +25,7 @@ from oncall.infrastructure.sqlalchemy.notification_models import NotificationOut
 from oncall.infrastructure.sqlalchemy.scheduling_team import SqlAlchemySchedulingTeam
 from oncall.scheduler import GeneratedAssignment, SolverMember, _hard_unavailability_conflict
 from tests.conftest import create_member, create_published_schedule, create_user, login
+from tests.frozen_clock import FrozenClock
 
 DAY = date(2030, 6, 3)
 
@@ -263,8 +264,9 @@ async def _on_leave_by_role(client: AsyncClient) -> dict[str, bool]:
 
 
 async def test_the_team_is_told_that_todays_holder_is_on_leave(
-    client: AsyncClient, db: AsyncSession
+    client: AsyncClient, db: AsyncSession, frozen_clock: FrozenClock
 ) -> None:
+    # The frozen day is a working day: on a weekend or holiday no late shift is held.
     await _beata_on_duty(db)
     await login(client, "beata")
     assert await _on_leave_by_role(client) == {
