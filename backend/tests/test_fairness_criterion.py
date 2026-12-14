@@ -8,6 +8,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from oncall.domain.clock import business_today
 from oncall.domain.vocabulary import UserRole
 from tests.conftest import create_member, create_user, generate_draft_directly, login
 
@@ -89,12 +90,14 @@ async def test_departed_member_is_visible_but_excluded_from_criterion(
 
 
 @pytest.mark.anyio
+# An ordinary week: a long holiday block changes what a three-person team can cover.
+@pytest.mark.usefixtures("frozen_clock")
 async def test_impact_carries_spreads_before_after_and_no_floor_when_criterion_holds(
     client: AsyncClient, db: AsyncSession
 ) -> None:
     await _team(db)
     await login(client, "koord")
-    draft_start = date.today() + timedelta(days=1)
+    draft_start = business_today() + timedelta(days=1)
     draft = await generate_draft_directly(db, "koord", draft_start, draft_start + timedelta(days=6))
 
     impact = (await client.get(f"/api/v1/scheduling/{draft['id']}/fairness-impact")).json()

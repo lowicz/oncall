@@ -5,7 +5,7 @@ state, so a refresh orphaned the draft in the database permanently.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -13,9 +13,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from oncall.domain.vocabulary import ScheduleStatus, UserRole
 from oncall.infrastructure.sqlalchemy.scheduling_models import Schedule
-from tests.conftest import create_member, create_user, generate_draft_directly, login
+from tests.conftest import FROZEN_AT, create_member, create_user, generate_draft_directly, login
 
-START = date.today() + timedelta(days=1)
+# A three-person team cannot cover a week running into a long holiday block,
+# so the drafts are generated from an ordinary week.
+pytestmark = pytest.mark.usefixtures("frozen_clock")
+START = FROZEN_AT.date() + timedelta(days=1)
 
 
 async def _team(db: AsyncSession) -> None:

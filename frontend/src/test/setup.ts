@@ -24,20 +24,18 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// jsdom does not implement matchMedia; components that switch layouts on it
-// get a desktop default in tests.
-if (!window.matchMedia) {
-  window.matchMedia = (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  })
-}
+// Components switch layouts and themes on matchMedia; tests get a desktop
+// default. It replaces jsdom's own, which answers for a 1024 px window.
+window.matchMedia = (query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+})
 
 // jsdom lays nothing out, so it has no `scrollIntoView` either; a component
 // that keeps its selection in view calls it, and a test that cares spies on it.
