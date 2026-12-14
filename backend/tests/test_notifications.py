@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
@@ -270,7 +270,9 @@ async def test_batch_size_limits_rows(db, db_factory) -> None:
     assert pending == 3
 
 
-async def test_attempts_accumulate_across_drains_until_the_row_gives_up(db, db_factory) -> None:
+async def test_attempts_accumulate_across_drains_until_the_row_gives_up(
+    db, db_factory, frozen_clock
+) -> None:
     """`max_attempts` is a count kept across drains, and nothing was checking it.
 
     Every existing test here drains once, so a row whose attempt counter failed
@@ -281,7 +283,7 @@ async def test_attempts_accumulate_across_drains_until_the_row_gives_up(db, db_f
     await enqueue_notification(db, message())
     await db.commit()
     provider = FakeProvider(error=TemporaryNotificationError("SMTP padło"))
-    start = datetime(2027, 3, 1, tzinfo=UTC)
+    start = frozen_clock.utc_now()
 
     seen = []
     for drain in range(4):
