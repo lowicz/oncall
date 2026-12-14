@@ -150,7 +150,7 @@ class _RecordingProvider:
 
 
 def _first_weekday(offset_days: int) -> date:
-    day = date.today() + timedelta(days=offset_days)
+    day = business_today() + timedelta(days=offset_days)
     while day.weekday() >= 5:
         day += timedelta(days=1)
     return day
@@ -591,6 +591,8 @@ async def test_approval_and_publication_of_the_same_days_never_deadlock(
     assert retired == ScheduleStatus.superseded
 
 
+# An ordinary week: correcting one day of a holiday block would split the block.
+@pytest.mark.usefixtures("frozen_clock")
 async def test_approval_racing_an_override_never_undoes_the_override(pg, monkeypatch) -> None:
     roster = await _roster(pg)
     swap_id = await _swap_waiting_for_coordinator(roster)
