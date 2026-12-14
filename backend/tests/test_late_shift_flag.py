@@ -2,12 +2,13 @@
 lens balanced on its own (anchor `independent`) or a count that follows the
 anchor role. The per-member numbers stay filled either way."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from oncall.domain.clock import business_today
 from oncall.domain.vocabulary import UserRole
 from tests.conftest import create_member, create_user, generate_draft_directly, login
 
@@ -50,13 +51,15 @@ async def test_fairness_report_carries_the_late_shift_balanced_flag(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(("anchor", "expected"), [("secondary", False), ("independent", True)])
+# An ordinary week: a long holiday block changes what a three-person team can cover.
+@pytest.mark.usefixtures("frozen_clock")
 async def test_draft_impact_carries_the_late_shift_balanced_flag(
     client: AsyncClient, db: AsyncSession, anchor: str, expected: bool
 ) -> None:
     await _team(db)
     await login(client, "koord")
     await _set_anchor(client, anchor)
-    draft_start = date.today() + timedelta(days=1)
+    draft_start = business_today() + timedelta(days=1)
     draft = await generate_draft_directly(db, "koord", draft_start, draft_start + timedelta(days=6))
 
     impact = await client.get(f"/api/v1/scheduling/{draft['id']}/fairness-impact")

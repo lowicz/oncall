@@ -25,12 +25,14 @@ from oncall.presentation.scheduling import ScheduleTransitionRequest
 from oncall.routes.scheduling import publication_preview, publish_schedule
 from oncall.workdays import is_working_day, polish_holidays
 from tests.conftest import create_member, create_published_schedule
+from tests.frozen_clock import FrozenClock
 
 
 @pytest.mark.anyio
 async def test_publish_requires_acknowledgement_and_cancels_pending_swap(
-    db: AsyncSession,
+    db: AsyncSession, frozen_clock: FrozenClock
 ) -> None:
+    # An ordinary week: the rest rules asserted below are waived over a long holiday block.
     start = business_today() + timedelta(days=(7 - business_today().weekday()) % 7 or 7)
     members = {}
     for username, name in (
@@ -168,6 +170,8 @@ async def test_publish_requires_acknowledgement_and_cancels_pending_swap(
     # review), so the fixture has to be something that really is stale.
     # `prefer_not`, not `unavailable`: a hard conflict would trip an earlier
     # gate (UNAVAILABLE) than the one this test means to exercise.
+    # The change counts as stale only if it is recorded after the draft.
+    frozen_clock.advance(timedelta(minutes=1))
     new_availability = Availability(
         member_id=members["Anna Kowalska"].id,
         kind=AvailabilityKind.prefer_not,

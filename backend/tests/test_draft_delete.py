@@ -1,7 +1,7 @@
 """Abandoned drafts must be removable; published history must not be."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from httpx import AsyncClient
@@ -12,6 +12,7 @@ from oncall.domain.vocabulary import ScheduleStatus, UserRole
 from oncall.infrastructure.sqlalchemy.audit_model import AuditEvent
 from oncall.infrastructure.sqlalchemy.scheduling_models import Assignment, Schedule
 from tests.conftest import (
+    FROZEN_AT,
     create_member,
     create_published_schedule,
     create_user,
@@ -19,7 +20,10 @@ from tests.conftest import (
     login,
 )
 
-START = date.today() + timedelta(days=1)
+# A three-person team cannot cover a week running into a long holiday block,
+# so the drafts are generated from an ordinary week.
+pytestmark = pytest.mark.usefixtures("frozen_clock")
+START = FROZEN_AT.date() + timedelta(days=1)
 
 
 async def _team(db: AsyncSession) -> None:
