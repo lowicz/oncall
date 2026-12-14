@@ -190,6 +190,8 @@ async def test_a_rename_and_a_pseudonym_follow_the_origin(db: AsyncSession) -> N
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("renamed", [False, True])
+# An ordinary week: correcting one day of a holiday block would split the block.
+@pytest.mark.usefixtures("frozen_clock")
 async def test_a_rename_between_a_correction_and_a_republish_keeps_the_carry(
     client: AsyncClient, db: AsyncSession, renamed: bool
 ) -> None:

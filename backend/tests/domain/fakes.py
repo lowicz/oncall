@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 from oncall.domain.availability.models import AvailabilityEntry, RangeSnapshot
 from oncall.domain.availability.ports import AvailabilityReadPorts, AvailabilityWritePorts
@@ -37,7 +37,8 @@ def member(
     unavailable: Iterable[date] = (),
     availability: Iterable[AvailabilityPeriod] = (),
 ) -> Member:
-    since = date.today() - timedelta(days=400)
+    # Fixed: counted back from today, it would in time pass the tests' fixed dates.
+    since = date(2025, 9, 15)
     return Member(
         id=uuid.uuid4(),
         display_name=name,

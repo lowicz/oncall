@@ -187,7 +187,8 @@ async def create_member(
     member = TeamMember(
         user_id=user.id,
         display_name=display_name,
-        active_from=active_from or (business_today() - timedelta(days=365)),
+        # Fixed: counted back from today, it would in time pass the tests' fixed dates.
+        active_from=active_from or date(2025, 9, 15),
     )
     member.eligibility = [
         Eligibility(role=role, starts_on=member.active_from) for role in AssignmentRole
