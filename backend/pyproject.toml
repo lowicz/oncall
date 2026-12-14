@@ -19,16 +19,16 @@ dependencies = [
   "asyncpg==0.32.0",
   "cryptography==51.0.1",
   "email-validator==2.4.0",
-  "fastapi==0.165.0",
-  "holidays==0.109",
+  "fastapi==0.167.0",
+  "holidays==0.110",
   "httpx==0.29.0",
   "ldap3==2.9.1",
   "ortools==9.15.6755",
-  "pydantic-settings==2.16.3",
+  "pydantic-settings==2.16.4",
   "pyjwt[crypto]==2.15.1",
   "python-multipart==0.0.34",
-  "sqlalchemy[asyncio]==2.1.9",
-  "uvicorn[standard]==0.55.0",
+  "sqlalchemy[asyncio]==2.1.10",
+  "uvicorn[standard]==0.56.0",
 ]
 
 [project.optional-dependencies]
@@ -38,8 +38,8 @@ dev = [
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "pytest-cov==7.1.0",
-  "pytest-xdist==3.8.0",
-  "ruff==0.17.6",
+  "pytest-xdist==3.9.0",
+  "ruff==0.17.7",
 ]
 
 [tool.hatch.build.targets.wheel]
