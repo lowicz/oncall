@@ -4,8 +4,8 @@ state, and the day's pair handing the on-call number over."""
 
 import uuid
 from collections.abc import Iterable
-from dataclasses import replace
 from datetime import date, datetime
+from typing import Any
 
 from oncall.domain.access.models import SignInRequest
 from oncall.domain.access.use_cases import verify_own_password
@@ -257,7 +257,8 @@ def _status(
 
 def _without_starter(handover: NumberHandover) -> NumberHandover:
     """The handover as told to anyone but the administrator (NP-11)."""
-    return replace(handover, started_by_name=None)
+    fields: dict[str, Any] = {**vars(handover), "started_by_name": None}
+    return NumberHandover(**fields)
 
 
 async def forwarding_now(
