@@ -52,7 +52,7 @@
   },
   "overrides": {
     "@webantic/nginx-config-parser": {
-      "glob": "^14.0.6"
+      "glob": "14.0.9"
     }
   }
 }
