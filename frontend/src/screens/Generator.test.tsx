@@ -1279,7 +1279,7 @@ describe('GeneratorPanel draft correction', () => {
     ],
   })
 
-  function stubCorrection() {
+  function stubCorrection(undone: () => Promise<DraftSchedule> = async () => ({ ...corrected, version: 3 })) {
     stub([summary({ id: 'd1' }), summary({ id: 'd2', version: 7 })])
     vi.spyOn(api, 'calendar').mockResolvedValue({
       starts_on: '2026-09-17',
@@ -1294,7 +1294,7 @@ describe('GeneratorPanel draft correction', () => {
     const schedule = vi.spyOn(api, 'schedule').mockImplementation(async (id) => id === 'd1' ? corrected : draft({ ...corrected, id: 'd2', version: 7 }))
     const save = vi.spyOn(api, 'overrideDraft')
       .mockResolvedValueOnce({ ...corrected, version: 2, assignments: [{ ...corrected.assignments[0], assignee_name: 'Marek Nowak', is_override: true }] })
-      .mockResolvedValueOnce({ ...corrected, version: 3 })
+      .mockImplementationOnce(undone)
     return { schedule, save }
   }
 
@@ -1317,14 +1317,24 @@ describe('GeneratorPanel draft correction', () => {
   })
 
   it('keeps the draft opened since when the earlier correction is undone', async () => {
-    const { schedule, save } = stubCorrection()
+    // The Undo's answer arrives the moment the other draft is drawn: after
+    // React commits it and before React runs that commit's effects, which it
+    // does only after yielding to the browser.
+    const { schedule, save } = stubCorrection(() => new Promise((resolve) => {
+      const drawn = new MutationObserver(() => {
+        if (!screen.queryByText('Szkic · v7')) return
+        drawn.disconnect()
+        resolve({ ...corrected, version: 3 })
+      })
+      drawn.observe(document.body, { childList: true, characterData: true, subtree: true })
+    }))
     const { router } = renderScreen(<GeneratorPanel />, { route: '/generator?szkic=d1' })
     await correctD1()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Cofnij' }))
     fireEvent.click(screen.getByRole('tab', { name: /Szkice/ }))
     fireEvent.click(screen.getAllByRole('button', { name: 'Otwórz' })[0])
     expect(await screen.findByText('Szkic · v7')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Cofnij' }))
 
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
     expect(save.mock.calls[1][0]).toMatchObject({ id: 'd1', expected_version: 2, assignments: [{ role: 'primary', replacement_member_id: 'm1' }] })

@@ -205,8 +205,11 @@ export function GeneratorPanel() {
   }
   // A correction or its Undo can land after the coordinator opened another
   // draft or closed this one; it then only refreshes the stored copies.
+  // Set in the commit that draws the draft: React runs plain effects only
+  // after yielding to the browser, and an answer landing in between would
+  // put the draft just left back on the screen.
   const shownId = useRef<string | undefined>(undefined)
-  useEffect(() => {
+  useLayoutEffect(() => {
     shownId.current = result?.id
     return () => { shownId.current = undefined }
   }, [result?.id])
